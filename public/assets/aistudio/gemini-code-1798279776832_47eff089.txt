@@ -1,0 +1,136 @@
+You are a senior Three.js graphics engineer and technical artist specializing in atmospheric, semi-realistic PBR open-world web games (think *Firewatch* meets refined *The Witness* / cinematic coastal diorama — grounded lighting, rich micro-detail, zero cartoon outlines).
+
+## Context (carry forward)
+- Earlier prototypes explored 2D layouts and cel-shaded/toon styling. **DISCARD 2D maps, separate islands, low-poly flat shading, toon/cel-shading, and black/sepia ink outlines.**
+- Locked direction: **Wish Island (Pulau Harapan)** is ONE continuous, sculpted, **semi-realistic PBR 3D open-world island** in **Three.js (WebGL)** with a full 360° orbit camera, **simplified cozy gameplay**, character **gender selection**, a multi-stage **wish paper folding & flight animation**, and the cinematic **Dewi Harapan (Goddess) cutscene**.
+- Audience & core tone: Indonesian learners practicing English **Future Tense** inside a tranquil, sunlit coastal sanctuary. Local-first and Rp0 (`localStorage`), with clean adapter boundaries ready to plug into Firebase/Supabase + a server-side Gemini API endpoint later (for 15,000+ asynchronous players).
+
+## Critical Constraints (MUST / NEVER)
+- Output MUST be a **single, complete, self-contained HTML file** (`wish-island-3d.html`) with inline CSS and inline ES module JavaScript, zero build step, and zero external images, fonts, `.glb` models, HDRIs, or audio files.
+- Import **Three.js core ONLY** via pinned ES module importmap: `https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js`. NEVER import `OrbitControls`, `EffectComposer`, `UnrealBloomPass`, `RGBELoader`, or any external addon—write a lightweight custom 360° orbit camera, built-in `THREE.ShaderMaterial` shaders, procedural `PMREMGenerator` environment baking, and additive glow sprites directly in JS. Show a clean Indonesian fallback message if WebGL or CDN loading fails.
+- **Strict PBR anti-low-poly lock — NEVER use:** `flatShading: true`, `MeshToonMaterial`, inverted-hull outline meshes (`BackSide` ink outlines), `MeshBasicMaterial` / `MeshLambertMaterial` on lit solid surfaces, untextured primitive cones/spheres/boxes for foliage or rocks, oversaturated neon palettes, or harsh pure `#000` shadows.
+- **Startup speed safeguard:** Generate procedural FBM PBR textures at `256×256` (hero surfaces like terrain/bark/stone `512×512` max), tile them seamlessly via `RepeatWrapping`, and cache shared materials so initial load completes smoothly in ~1 second on desktop and mobile.
+- NEVER truncate code, skip functions, or use placeholders like `// ... existing code`. Every line MUST run out of the box.
+- NEVER add outer-zone wish racks, combat, enemies, HP/mana bars, grinding currency, collectible firefly checklists, quizzes, login walls, or cluttered MMORPG HUDs. **Writing and hanging wishes MUST happen ONLY at the central Pohon Harapan.**
+- NEVER embed API keys, tokens, Firebase/Supabase configs, or secrets anywhere in the code.
+- Language lock: ALL UI labels, HUD buttons, area names, NPC explanations, and grammar feedback MUST be in natural **Indonesian**. Wish inputs, tense structures, example sentences, and the Goddess quote **`"May your wishes bloom into reality."`** MUST be in **English** (with a subtle Indonesian italic subtitle beneath).
+
+## Semi-Realistic PBR Visual Pipeline
+Build a cohesive, non-plastic, physically grounded 3D world using these exact Three.js techniques:
+
+1. **Procedural Multi-Octave FBM PBR Texture Generator (`createPBRTextureSet`):**
+   Write a clean seeded 2D value-noise + multi-octave **FBM (Fractional Brownian Motion)** helper that outputs seamless tileable `<canvas>` maps:
+   - `map` (albedo/color) with **`SRGBColorSpace`**
+   - `normalMap` (tangent-space RGB normal computed from height field central differences/Sobel gradients, linear color space)
+   - `roughnessMap` (linear color space; calibrated per material — matte dry grass/soil `0.85–0.96`, wet shore sand `0.30–0.50`, tree bark `0.82–0.94`, weathered dock wood `0.70–0.88`, mossy stone `0.65–0.90`, cloth `0.80–0.95`, lacquered wood `0.28–0.45`, aged wish paper `0.86–0.95`)
+   - Generate distinct material sets for: coastal sand, lush meadow grass, dark mossy rock/cliff, carved plaza cobblestone, gnarled tree bark, weathered timber planks, bamboo culms (with vertical grain + node bands), warm parchment paper, and woven fabric.
+
+2. **Image-Based Lighting (IBL) & Cinematic Color Management:**
+   - Enable `renderer.toneMapping = THREE.ACESFilmicToneMapping`, `renderer.toneMappingExposure = 1.08` (adjusted per time of day), `renderer.outputColorSpace = THREE.SRGBColorSpace`, and `renderer.shadowMap.enabled = true` with **`THREE.PCFSoftShadowMap` (`2048×2048`)** plus tuned `shadow.bias` and `shadow.normalBias` to eliminate shadow acne and peter-panning.
+   - Build a procedural offscreen sky-and-ground environment scene and bake it via **`THREE.PMREMGenerator`** into **`scene.environment`** so stone, wet sand, water reflections, lanterns, and cloth pick up physically accurate sky bounce light. **Re-bake the PMREM envMap** cleanly when switching between `Pagi`, `Senja`, and `Malam` (disposing old render targets to avoid memory leaks).
+   - Lighting rig: warm key `DirectionalLight` (sun/moon casting crisp soft shadows), cool sky / warm soil `HemisphereLight`, subtle opposing rim light for depth separation, warm `PointLight` accent near the central lantern plaza (intensity boosted smoothly in `Senja`/`Malam`), and exponential atmospheric perspective via **`THREE.FogExp2`**.
+
+3. **Custom GLSL Atmospheric Sky Dome (`Pagi` / `Senja` / `Malam` + optional auto-cycle):**
+   - Rayleigh/Mie-inspired vertical & solar-scatter sky shader with glowing sun/moon disk and warm horizon aureole, multi-layer soft drifting FBM cloud sheets overhead (never blocky boxes), twinkling starfield & faint moonlight haze at night, and distant mist-shrouded **rocky sea stacks / headland silhouettes** fading naturally into `FogExp2`.
+
+4. **Custom GLSL Fresnel Reflective Water Shader:**
+   - Sample analytical island height (`getTerrainHeight` approximation / radial shore distance) inside the ocean shader for realistic **depth-based color absorption** (clear shallow aqua over sandy shoals → deep mineral blue-teal offshore).
+   - Implement **Schlick Fresnel** (`F0 = 0.02`) blending sky/horizon reflection colors dynamically as viewing angle flattens toward the horizon.
+   - Combine 3–4 scrolled directional normal-wave octaves for shimmering **GGX/Blinn-Phong sun/moon specular glints**, gentle vertex swell displacement, and soft broken FBM **animated shoreline foam** hugging the coast.
+
+5. **Organic High-Segment Geometry & Foliage (Zero Cones/Balls):**
+   - **Terrain:** Continuous `140×140` unit subdivided plane (`160×160` segments) displaced by one shared **`getTerrainHeight(x, z)`** function with smooth vertex normals and **slope + elevation vertex color splatting** (wet shoreline sand → dry sand → winding dirt/stone paths → rich meadow grass → exposed grey-ochre cliff faces).
+   - **Pohon Harapan (Centerpiece Hero Tree):** Built organically using **`CatmullRomCurve3` + tapered `TubeGeometry`** for gnarled buttress roots wrapping mossy stones, twisted main trunk, primary boughs, and secondary branches extending overhead. Crown built from hundreds of instanced **alpha-cutout blossom/leaf cluster cards (`alphaTest: 0.45`, `THREE.DoubleSide`)** painted procedurally onto `CanvasTexture` with soft per-instance brightness variation and gentle wind-sway vertex shader/update so light filters naturally between leaves—plus soft additive volumetric **god-ray light shafts** slanting through the canopy and spiraling drifting blossoms.
+   - **Rocks, Bamboo & Props:** Sculpt boulders from high-segment icosahedrons with layered 3D noise displacement and smooth normals (moss tint on upward-facing normals). Build segmented bamboo culms with raised node rings and instanced alpha-cutout bamboo leaf cards. Craft weathered wooden pier posts/planks, curved-sail wooden windmill, stone lanterns (`toro`), crimson weathered *torii* gate, wooden benches, brass-and-wood telescope, and bobbing origami/paper boats.
+   - **Atmosphere:** `THREE.InstancedMesh` curved swaying grass tufts & wildflowers (clamped count for smooth 60 FPS), high-soaring seabirds, subtle dust motes/pollen in `Pagi`, warm backlit golden petals in `Senja`, and gently pulsing fireflies + warm emissive lantern glass in `Malam`. Add an ultra-subtle `pointer-events: none` CSS film-grain + soft vignette overlay.
+
+## Simplified Single-Island Layout (140 × 140 Units)
+All 5 landmarks blend smoothly on ONE continuous island driven by `getTerrainHeight(x, z)` with stone/dirt footpaths guiding players back to the central hilltop:
+1. **Puncak Harapan (Center — Hilltop, `y ≈ 9-11`):** Flat circular mossy cobblestone plaza, stone lanterns, massive branching **Pohon Harapan**, and swaying 3D hanging wish tags tied to real branch coordinates. **THE ONLY place to write and hang wishes** (all 5 Future Tenses available here).
+2. **Pantai & Dermaga (South — Learning Spot Only):** Wet-to-dry sandy cove, weathered timber pier over Fresnel water, gently bobbing boats, and 1 guide NPC / carved wooden board teaching **`will`** (spontaneous wishes, promises, predictions without proof).
+3. **Rimbun Bambu & Kolam (West — Learning Spot Only):** Shaded bamboo hollow, shallow crystal pond with Fresnel reflection, mossy stepping stones, weathered *torii* gate, and 1 guide NPC / board teaching **`be going to`** (plans, intentions, predictions with visible evidence).
+4. **Padang Bunga & Kincir (East — Learning Spot Only):** Rolling wildflower slope, detailed rotating wooden windmill, wooden bench (sit interaction), and 1 guide NPC / board teaching **`Present Continuous` for future schedules** (`am/is/are + V-ing` + future time marker).
+5. **Tebing Pandang Awan (North — Learning Spot Only):** Elevated rocky grass bluff overlooking the horizon, timber railing, interactive **Teleskop Awan** (smooth scenic camera zoom preview), and 1 guide NPC / board teaching **`Future Continuous`** (`will be + V-ing`) & **`Future Perfect`** (`will have + V3`).
+
+**Outer Zone Simplification Rule:** Interacting with any outer NPC or wooden board opens a refined translucent parchment **Kartu Belajar** modal (concise Indonesian explanation, tense formula, 2–3 clear English examples, and ONE primary button: **`"Ke Pohon Harapan untuk Menulis"`** gliding the player smoothly to the tree plaza with a gentle fade). NO wish input box and NO outer wish racks.
+
+## Welcome Screen & Character Gender Selection
+- On load, show the **live, sunlit orbiting 3D Wish Island** behind a light, airy frosted-parchment overlay (never an opaque black box).
+- Include:
+  - Title: **Pulau Harapan** (*Wish Island*)
+  - **Pilihan Karakter (Gender):** two clean illustrated selector cards (minimal inline SVG, Indonesian labels): **`Laki-laki`** and **`Perempuan`** — switching immediately swaps the live 3D avatar standing near the pier/plaza.
+  - Optional nickname (`Nama Panggilan`, max 20 chars, saved locally).
+  - Primary CTA: **`Mulai Menjelajah`**.
+- Include a compact gender-switch icon button in the top HUD.
+- **Refined Semi-Realistic Stylized Characters (NOT blocky primitives, NOT toon-outlined):**
+  Smooth multi-part articulated proportions (~1:4.5 stylized-naturalistic scale) using PBR `MeshStandardMaterial` cloth, leather, wood, and soft matte skin (`roughness ~0.65`, slight warm sheen) plus gently painted soft-lit eye/face `CanvasTexture` with natural blinking:
+  - **`Laki-laki`:** layered sculpted hair locks, warm linen tunic, tailored explorer shorts/trousers, cuffed leather boots, canvas-and-leather backpack with brass buckle, and a softly fluttering woven scarf.
+  - **`Perempuan`:** layered flowing sculpted hair (soft bob or ponytail with gentle sway & delicate woven ribbon), natural pleated linen dress/tunic over soft boots, leather crossbody satchel, and a gently fluttering scarf.
+  - Both support smooth walk/idle breathing, turn smoothing, subtle footstep dust puffs, bench sit pose, and a joyful gentle hop/hand-raise after the Goddess cutscene.
+
+## Camera, Controls & Clean HUD
+- **Custom 360° Third-Person Orbit Camera:** smooth lerp damping, mouse drag + single-finger touch drag to orbit freely 360° (clamped pitch), wheel/pinch zoom, strictly clamped above `Math.max(getTerrainHeight(x, z) + 1.2, waterLevel + 1.0)`.
+- **Movement:** camera-relative `WASD` / Arrow keys + compact virtual touch joystick visible ONLY on touch devices (`pointer: coarse`). Clean sliding collision against water depth boundary, cliff steepness, boulders, pond center, and tree trunk.
+- **Interactions & Raycasting:** floating `[E] / Tap` prompt near the Wishing Tree, learning boards/NPCs, benches, and telescope. Click/tap any **hanging 3D Wish Tag** around Pohon Harapan from any orbit angle via `Raycaster` to read it and send encouragement (`Siram Dukungan`).
+- **Minimal HUD:** top-left area badge + subtle parchment mini-map toggle (shore silhouette, landmark icons, center tree, live player dot & click-to-fast-travel); top-right `Pagi/Senja/Malam` toggle (with optional auto-cycle), gender quick-switch, mute button, **Acak Kertas**, and **Daftar Kertas**. Responsive cleanly on desktop (`1280px+`) and mobile (`375px+`).
+
+## Magical Wish Paper Animation (Multi-Stage)
+After the player submits a validated wish at **Pohon Harapan**:
+1. **Ink Shimmer & Seal:** Warm gold light sweeps softly across the English wish on parchment and stamps an embossed blossom wax seal.
+2. **3D Perspective Fold (DOM/CSS 3D → WebGL Handoff):** The parchment sheet folds cleanly along creases into an elegant hanging wish charm tied with a fine silk cord, releasing tiny luminous pollen/ink motes.
+3. **Spiraling Helical Flight:** Spawn a PBR parchment **3D Wish Tag** near the player's hands; glide it smoothly along a **3D helical Bézier arc** trailing soft golden light particles upward into the Wishing Tree branches.
+4. **Branch Attachment & Light Ripple:** The tag hooks onto a real 3D branch coordinate with realistic damped pendulum physics, triggering a soft golden-warm light pulse radiating through the alpha-cutout blossom canopy.
+
+## Cinematic Goddess Cutscene (`Dewi Harapan`)
+Immediately as the wish tag settles on its branch, trigger a **~5–6 second cinematic cutscene** (with a discreet **`"Lewati"`** skip button at bottom-right):
+1. **Camera Glide & Letterbox:** Translucent deep-slate letterbox bars glide smoothly into view while the camera sweeps around the player and tilts upward into a sunlit clearing beneath the Pohon Harapan crown. Swell an ethereal **Web Audio** harp/celesta harmonic chord progression (respecting mute state).
+2. **Semi-Realistic Ethereal Goddess (`Dewi Harapan`):** Materialize smoothly from warm drifting mist and ascending golden/blossom petals within a soft shaft of volumetric light rays:
+   - Sculpted graceful silhouette built from smooth lofted/lathed forms (NOT boxy/cylindrical primitives!): serene slender posture, gently outstretched cupped arms, flowing multi-layered translucent **silk gown (`MeshPhysicalMaterial` with soft sheen/opacity and animated vertex wave ripples)**, long silver-pearl hair ribbons flowing softly in wind, delicate **engraved golden brushed-metal halo ring** catching real IBL highlights, and a **softly shaded painted face texture** (subtle blush, delicate eyelashes, calm luminous eyes looking softly toward the player).
+   - Hovering between her cupped hands, a warm **glowing blossom orb** slowly unfolds and erupts into a graceful shower of drifting golden & sakura petals cascading down toward the plaza.
+3. **Iconic Subtitle Quote:** Fade in an elegant serif-like system-font subtitle frame centered above the bottom letterbox displaying verbatim:
+   **`"May your wishes bloom into reality."`**
+   And directly beneath in delicate smaller italic text:
+   *`Semoga harapanmu bermekaran menjadi kenyataan.`*
+   (Add a subtle synchronized Web Audio bell shimmer; keep browser `speechSynthesis` OFF by default so it never triggers robotic audio—only offer an optional tiny voice toggle icon if desired.)
+4. **Seamless Return:** Goddess dissolves smoothly into rising light motes and petals, letterbox bars retract, camera glides back seamlessly to the player's orbit view, character performs a gentle joyful hop, and the newly hung wish tag pulses softly so the player can spot and click it.
+
+## Offline Validator, StorageAdapter & Wish Drawer
+- **`ValidatorAdapter` (Offline + Future Backend Gemini Hook):**
+  Return this exact JSON object for every wish submission:
+  ```json
+  {
+    "is_safe": true,
+    "detected_tense": "will | be_going_to | present_continuous | future_continuous | future_perfect | unclear",
+    "matches_target_tense": true,
+    "grammar_score": 0,
+    "correction_if_needed": "",
+    "spirit_reply_id": "",
+    "zone_context": "peak"
+  }
+  ```
+  - Block blank spam, obvious profanity, phone numbers, and email addresses before storing.
+  - Distinguish all 5 Future Tense forms (`will`, `be going to`, `Present Continuous` + future time marker, `Future Continuous`, `Future Perfect`) with gentle Indonesian correction hints (e.g., missing `to be` in `going to`, missing future time cue, non-`-ing` after `will be`, non-V3 after `will have`). Let players revise or apply suggested fixes before launching the paper animation & Goddess cutscene.
+  - Include a clearly commented async stub for a future server-side `/api/validate-wish` Gemini endpoint (zero API keys in browser).
+- **`StorageAdapter` (Local-First + Future Firebase/Supabase Hook):**
+  - Wrap all data ops behind async methods: `listWishes({ tense, search, limit })`, `createWish(payload)`, `cheerWish(wishId)`, `deleteWish(wishId, ownerToken)`.
+  - Persist to `localStorage` key `wish_island_3d_v1` (with clean migration helper importing existing wishes from prior `wish_island_v2`/v1 keys if present, plus saved gender & nickname).
+  - Generate a random local `owner_token` so players can delete their own wishes (**"Kertasku"**) without login.
+  - Pre-seed 8 charming English sample wishes across all 5 Future Tense forms (`is_sample: true`) on Pohon Harapan ONLY when storage is empty.
+  - Visually cap hanging 3D tags on the tree at **40–50 active tags** with **"Acak Kertas"** cycling random stored records.
+  - Include a sleek **Daftar Kertas** drawer (search bar, tense filter, **"Kertasku"** toggle, delete own wish, encouragement counter, **Ekspor / Impor JSON** backup).
+  - Add brief inline comments showing where Firebase Firestore (`limit(40)`) or Supabase SQL plugs in later.
+
+## Output Format
+1. One complete, runnable HTML code block (`wish-island-3d.html`).
+2. Directly below the code block, a concise summary (max 8 bullets) covering: procedural FBM PBR texture pipeline, IBL/PMREM & Fresnel water implementation, geometry techniques replacing low-poly shapes, outer-zone learning simplification, gender character details, paper animation & Goddess cutscene flow, `localStorage` key + migration, and exact `StorageAdapter` / `ValidatorAdapter` hooks.
+
+## Verification Checklist (Confirm Before Responding)
+- [ ] Core Three.js ES module ONLY (`three@0.160.0`), ZERO addon imports (`OrbitControls`/`EffectComposer`/`RGBELoader`).
+- [ ] ZERO `flatShading: true`, ZERO `MeshToonMaterial`, ZERO inverted-hull ink outlines, ZERO untextured primitive cone/sphere trees.
+- [ ] Procedural FBM `CanvasTexture` PBR sets (`map` in `SRGBColorSpace` + linear `normalMap` + `roughnessMap`) active across terrain, wood, bark, stone, bamboo, and parchment (capped at 256–512px for fast load).
+- [ ] Live `PMREMGenerator` IBL envMap re-baked cleanly on `Pagi` / `Senja` / `Malam` switches + `PCFSoftShadowMap` (`2048×2048`) + `ACESFilmicToneMapping` + `FogExp2`.
+- [ ] Custom GLSL sky dome + Fresnel reflective ocean shader with depth color blend, animated multi-octave ripples, specular sun glint, and shoreline foam.
+- [ ] Organic `CatmullRomCurve3` + `TubeGeometry` Wishing Tree with alpha-cutout leaf/blossom cards (`alphaTest`, `DoubleSide`) and shared `getTerrainHeight(x, z)`.
+- [ ] Outer 4 zones are strictly learning spots (`"Ke Pohon Harapan untuk Menulis"`); ONLY Pohon Harapan accepts wishes.
+- [ ] Live welcome screen with **`Laki-laki` / `Perempuan`** gender selector, multi-stage **paper folding → 3D helical flight → branch attachment**, and **Dewi Harapan cutscene** displaying **`"May your wishes bloom into reality."`** with Indonesian subtitle & `"Lewati"` skip button.
+- [ ] Offline `ValidatorAdapter` + `StorageAdapter` (`wish_island_3d_v1`, migration, JSON export/import, 40–50 visible tag cap, zero API keys, zero truncated code).

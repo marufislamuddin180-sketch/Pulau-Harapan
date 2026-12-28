@@ -1,0 +1,59 @@
+You are a senior Three.js gameplay camera and VFX engineer refining an existing single-file 3D browser game.
+
+## Context (carry forward)
+- Existing project: `wish-island-3d.html` (active in this conversation or attached below) — **Pulau Harapan (Wish Island)**, single-file core **Three.js `0.160.0`** ES module ONLY, locked Palette 1 (sunlit coastal meadow + soft sakura & cream blossoms), `Pagi / Senja / Malam` lighting, `PMREMGenerator` IBL, `PCFSoftShadowMap`, Fresnel GLSL ocean, 3-tier **`Ringan / Medium / Tinggi`** graphics presets (`GRAPHICS_PRESETS`), gender selection (`Laki-laki` / `Perempuan`), existing character/NPC/Goddess models, **Mirror Sanctuary** FPP cutscene → **Sky-Fall Return** → **FPP Wake-Up Leaning Under Pohon Harapan** (Stages 1–9), **Teleskop Bintang**, **Meja Harapan** (left of tree — write trigger) and **Genta Angin / Suzu Harapan** (right of tree — shuffle trigger with `Acak Kertas` HUD button already removed), `Daftar Kertas`, `ValidatorAdapter`, and `StorageAdapter` (`wish_island_3d_v1`).
+- **New enhancement requested:** Upgrade **Genta Angin (`triggerWindBellShuffle()`)** with **Option B — a brief `~2.0s` in-world Sakura Wind Micro-Cutscene** paired with an **anti-spam camera gate** so the first ring feels magical while rapid re-ringing stays snappy and fatigue-free.
+
+## Critical Scope Lock (MUST / NEVER)
+- **Task:** ONLY upgrade `triggerWindBellShuffle()` and its camera/petal/tag-swap choreography to support the `~2.0s` in-world micro-cutscene with a **`15s` camera-sweep cooldown**, instant cancellation on user input, and guaranteed wish-shuffle completion.
+- **NEVER change or break:** island terrain, Palette 1 colors, sky/ocean shaders, Pohon Harapan geometry, prop placement/collisions, **Meja Harapan** camera-ease flow, existing character/NPC/Goddess models, **Mirror Sanctuary + Sky-Fall + FPP Wake-Up** cutscene (Stages 1–9), **Teleskop Bintang**, outer-zone learning cards, **`Daftar Kertas`**, `Pagi / Senja / Malam`, `Ringan / Medium / Tinggi` presets, gender switcher, mute button, `ValidatorAdapter`, or `StorageAdapter` (`wish_island_3d_v1`).
+- **NEVER use:** a separate `THREE.Scene`, letterbox bars, black/white fade curtains, `camera.near` / `camera.fov` changes, player-mesh hiding, external addons (`OrbitControls`, `EffectComposer`, `UnrealBloomPass`, `Reflector`), external images/`.glb`/audio files, API keys, or truncated placeholders like `// ... existing code`. Keep core **`three@0.160.0`** ES module ONLY.
+- **Language lock:** Keep all prompts, UI labels, and toasts in natural **Indonesian**.
+
+## Genta Angin Micro-Cutscene Specification (Option B)
+
+### 1. Anti-Spam Camera Gate & Guards
+- Track `lastBellCutsceneAt` (via `performance.now()`, initialized to `-Infinity`) and a dedicated boolean `bellCutsceneActive` (kept separate from `cutsceneActive` so main wish-cutscene guards stay clean).
+- Block starting `triggerWindBellShuffle()` if `cutsceneActive === true`, `telescopeActive === true`, any modal/drawer is open, or the existing `~1.2s` bell shuffle cooldown is still active.
+- **Trigger decision on valid ring:**
+  - **Full Micro-Cutscene (`bellCutsceneActive = true`):** ONLY when `performance.now() - lastBellCutsceneAt >= 15000` (first ring of the session or `>= 15s` since the previous camera sweep). Update `lastBellCutsceneAt = performance.now()` immediately on start.
+  - **Quick In-Place Shuffle (`bellCutsceneActive = false`):** When `< 15s` since the last sweep — skip all camera movement completely and execute ONLY the instant bell pendulum swing, rope sway impulse, Web Audio *suzu* chime, canopy sakura petal gust, tag flutter/swap, and Indonesian toast.
+
+### 2. Exact `~2.0s` In-World Choreography (Single `requestAnimationFrame` Loop, Clamped `dt <= 0.05`)
+Compute keyframes dynamically from the actual world positions of **Genta Angin** `(bellX, bellY, bellZ)` and **Pohon Harapan** `(treeX, treeY, treeZ)` so the camera framing stays exact regardless of offset. Save the pre-trigger camera world position, look target, and current 3rd-person orbit yaw/pitch/distance right before starting.
+
+1. **Phase 1 — Bell Ring Close-Up (`0.00s – 0.45s`):**
+   - Smoothly ease the main `camera` from its current orbit view toward a clean front-side 3/4 view framing the **Genta Angin** wooden post and swinging brushed-brass *suzu* bell slightly off-center (leaving sightline open toward Pohon Harapan behind it).
+   - Fire the damped bell pendulum swing + silk rope impulse and the **Web Audio *suzu* chime + faint airy breeze puff** (respecting global mute state, safely wrapped in `try/catch`, all audio nodes auto-stopped/disconnected).
+2. **Phase 2 — Sakura Wind Sweep Around Canopy (`0.45s – 1.45s`):**
+   - Glide the camera smoothly upward along a graceful curved arc tracking an accelerated ribbon/burst of **swirling sakura petals** spiraling from the bell across **Pohon Harapan's** sunlit canopy (reuse the existing pooled petal system — zero per-frame geometry allocation or GC spikes).
+   - **Scale gust petal count via existing `GRAPHICS_PRESETS` without modifying it:** `Ringan` ~40%, `Medium` ~70%, `Tinggi` 100%.
+   - At peak canopy sweep (`t ≈ 0.90s`), execute the **live wish shuffle** once (guarded by a `bellShuffleExecuted` flag) using `StorageAdapter.listWishes(...)` (preserving the exact `40–50` visible tag cap and user-owned wish visibility policy). Trigger a brief synchronized **tag flutter/spin + soft warm sakura-gold emissive shimmer** across the hanging 3D wish tags so the replacement reads clearly on screen.
+3. **Phase 3 — Seamless Orbit Return (`1.45s – 2.05s`):**
+   - Return along one unbroken eased curve directly to the exact saved 3rd-person orbit camera position & look target behind the player.
+   - Sync the orbit controller's internal yaw/pitch/distance variables seamlessly at completion so the first frame of manual drag or movement produces **ZERO camera snap or jolt**, set `bellCutsceneActive = false`, and show the subtle Indonesian toast (e.g. **`"Angin membawa [N] harapan baru ke pohon..."`** matching actual displayed/loaded count).
+
+### 3. Instant Non-Blocking Cancel & Shuffle Guarantee
+- Define a single idempotent helper `cancelBellMicroCutscene({ completeShuffle = true } = {})`.
+- **Triggers that MUST cancel camera sweep immediately (zero cutscene fatigue):** any movement key (`WASD` / Arrow keys), touch joystick input, pointer drag (`>= 6px`), `[E]` on another prop, `Escape`, `Space`, opening **Meja Harapan**, **Daftar Kertas**, **Teleskop Bintang**, or any modal/drawer.
+- On cancel:
+  - Set `bellCutsceneActive = false` immediately.
+  - If `!bellShuffleExecuted && completeShuffle`, run the wish shuffle + tag flutter + toast right away so the player **never loses the shuffle** they tapped for.
+  - Smoothly hand camera control right back to normal 3rd-person orbit follow (or the newly triggered target such as **Meja Harapan**'s ease) with zero residual tilt, roll, or locked inputs.
+
+## Required Bug-Safety Guarantees
+- **Camera Terrain / Trunk Clearance:** Clamp every interpolated camera position strictly above `Math.max(getTerrainHeight(camX, camZ) + 1.0, waterLevel + 1.0)` and outside Pohon Harapan's trunk collision radius so foliage/bark/ground never block the lens.
+- **No `setTimeout` Desync:** Drive the entire `0.00s – 2.05s` sequence, petal swirl, tag shimmer, and shuffle trigger strictly from `requestAnimationFrame` with clamped `dt <= 0.05` (safe across browser tab switching).
+- **Zero Side Effects on Main World:** Do NOT hide `playerMesh`, do NOT change `camera.near` or `camera.fov`, do NOT touch `cutsceneActive`, and do NOT alter **Mirror Sanctuary / Sky-Fall / Wake-Up** or **Teleskop Bintang** state variables.
+- **Resize Safe:** If the window resizes/rotates mid-sweep, keep camera projection valid and exit/return cleanly to the resized orbit framing without distortion.
+
+## Verification Checklist (Confirm Before Responding)
+- [ ] First ring of **Genta Angin** (or any ring `>= 15s` after the last sweep) plays the seamless `~2.0s` **in-world** micro-cutscene: bell close-up → sakura wind arc across **Pohon Harapan** canopy → tag flutter/shimmer + live wish swap → smooth return to exact pre-trigger orbit (zero fade, zero letterbox, zero scene switch).
+- [ ] Ringing **Genta Angin** again within `< 15s` skips camera takeover and performs only the instant bell swing, *suzu* chime, petal gust, wish shuffle, and Indonesian toast (still respecting the `~1.2s` spam cooldown).
+- [ ] Moving (`WASD`/Arrows/joystick), dragging (`>= 6px`), pressing `Escape`, or opening another UI/prop mid-sweep cancels the camera instantly with zero snap while still completing the wish shuffle.
+- [ ] Camera stays strictly above ground/water and clear of tree trunk on both desktop `1280px+` and portrait mobile `375px+`; petal counts scale with `Ringan / Medium / Tinggi`; audio honors mute with clean node disposal.
+- [ ] All prior features (**Meja Harapan**, **Mirror Sanctuary → Sky-Fall → Wake-Up** Stages 1–9, **Teleskop Bintang**, **`Daftar Kertas`**, outer-zone learning cards, Palette 1, `ValidatorAdapter`, `StorageAdapter` `wish_island_3d_v1`) remain untouched with zero truncated code.
+
+## Output Format
+1. One complete, runnable HTML code block (`wish-island-3d.html`).
+2. Short bullet summary (max 5 bullets) covering: `15s` anti-spam camera gate, `~2.0s` 3-phase in-world camera & petal-gust choreography, synchronized wish-tag swap/shimmer, instant cancel & shuffle-completion safety, and confirmation that all other scenes/features remain intact.

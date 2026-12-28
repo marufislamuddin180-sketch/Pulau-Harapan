@@ -1,0 +1,4147 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Pulau Harapan — Kepulauan Future Tense</title>
+  <style>
+    :root {
+      --ink: #3d2f24;
+      --ink-soft: #6a5342;
+      --ink-muted: #8b7460;
+      --paper: #fcf5e6;
+      --paper-warm: #f6ebd4;
+      --paper-dark: #ebd9b8;
+      --paper-border: #c5ac84;
+      --will-bg: #f9d4a0;
+      --will-border: #c88639;
+      --going-bg: #c2e3be;
+      --going-border: #5a9456;
+      --pc-bg: #bee0f6;
+      --pc-border: #4a86b0;
+      --fc-bg: #d9c8f0;
+      --fc-border: #7860a4;
+      --fp-bg: #f7c9cb;
+      --fp-border: #b65e66;
+      --accent: #d98245;
+      --accent-dark: #ae5d28;
+      --shadow: 0 12px 30px rgba(49, 34, 21, 0.24);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #66aec2;
+      font-family: 'Trebuchet MS', 'Avenir Next', 'Segoe UI', system-ui, -apple-system, sans-serif;
+      color: var(--ink);
+      user-select: none;
+    }
+
+    canvas#world {
+      display: block;
+      width: 100vw;
+      height: 100vh;
+      touch-action: none;
+      cursor: default;
+    }
+    canvas#world.pointer { cursor: pointer; }
+
+    /* Lapisan vignette halus & transisi fade perjalanan cepat */
+    .paper-grain {
+      pointer-events: none;
+      position: fixed;
+      inset: 0;
+      z-index: 2;
+      opacity: 0.14;
+      background-image:
+        radial-gradient(rgba(61,47,36,0.22) 0.6px, transparent 0.6px),
+        radial-gradient(rgba(61,47,36,0.14) 0.6px, transparent 0.6px);
+      background-size: 24px 24px, 19px 19px;
+      background-position: 0 0, 11px 7px;
+    }
+
+    .vignette {
+      pointer-events: none;
+      position: fixed;
+      inset: 0;
+      z-index: 3;
+      background: radial-gradient(ellipse at center, rgba(40, 29, 20, 0) 58%, rgba(40, 29, 20, 0.22) 100%);
+    }
+
+    .fade-veil {
+      pointer-events: none;
+      position: fixed;
+      inset: 0;
+      z-index: 45;
+      background: #efe1c4;
+      opacity: 0;
+      transition: opacity 0.28s ease;
+    }
+    .fade-veil.active {
+      opacity: 0.92;
+      pointer-events: auto;
+    }
+
+    /* Layar Judul di atas dunia hidup */
+    .title-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 25;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: 36px 20px 28px;
+      pointer-events: none;
+      background: linear-gradient(180deg, rgba(252, 245, 230, 0.38) 0%, rgba(252, 245, 230, 0.04) 48%, rgba(42, 31, 22, 0.24) 100%);
+      transition: opacity 0.35s ease, transform 0.35s ease;
+    }
+    .title-overlay.hidden {
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(-10px);
+    }
+    body[data-state="playing"] .title-overlay {
+      display: none;
+    }
+
+    .title-top {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      margin-top: 8px;
+      text-align: center;
+      pointer-events: auto;
+    }
+
+    .title-crest {
+      width: min(390px, 88vw);
+      height: auto;
+      filter: drop-shadow(0 6px 14px rgba(56, 40, 26, 0.22));
+    }
+
+    .title-actions {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: min(4vh, 24px);
+      pointer-events: auto;
+    }
+
+    .btn-start {
+      border: 2.5px solid var(--ink);
+      background: #f5c375;
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 1.04rem;
+      font-weight: 700;
+      letter-spacing: 0.01em;
+      padding: 13px 34px;
+      border-radius: 999px;
+      cursor: pointer;
+      box-shadow: 0 5px 0 rgba(61, 47, 36, 0.28), 0 12px 24px rgba(45, 32, 20, 0.22);
+      transition: transform 0.14s ease, background 0.16s ease;
+    }
+    .btn-start:hover { background: #fad08c; transform: translateY(-2px); }
+    .btn-start:active { transform: translateY(2px); box-shadow: 0 2px 0 rgba(61, 47, 36, 0.28); }
+    .btn-start:focus-visible { outline: 3px solid #fff7e6; outline-offset: 3px; }
+
+    .title-hint {
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: #fff9ee;
+      text-shadow: 0 2px 6px rgba(42, 30, 20, 0.72);
+      text-align: center;
+    }
+
+    /* HUD Permainan — Tanpa backdrop-filter agar mulus 60 FPS */
+    .hud-layer {
+      position: fixed;
+      inset: 0;
+      z-index: 12;
+      pointer-events: none;
+      transition: opacity 0.25s ease;
+    }
+    body[data-state="title"] .hud-layer {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .hud-top {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      right: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+      pointer-events: none;
+    }
+
+    .hud-left, .hud-right {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      pointer-events: none;
+    }
+    .hud-right { justify-content: flex-end; max-width: 62vw; }
+    .hud-left > *, .hud-right > * { pointer-events: auto; }
+
+    .zone-card {
+      background: rgba(252, 245, 230, 0.94);
+      border: 2px solid var(--ink);
+      border-radius: 14px;
+      padding: 6px 12px;
+      box-shadow: 0 3px 0 rgba(61, 47, 36, 0.18);
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+      min-width: 148px;
+    }
+    .zone-name {
+      font-family: Georgia, 'Palatino Linotype', serif;
+      font-weight: 700;
+      font-size: 0.96rem;
+      color: var(--ink);
+      line-height: 1.2;
+      white-space: nowrap;
+    }
+    .zone-meta {
+      font-size: 0.72rem;
+      color: var(--ink-soft);
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .hud-btn {
+      appearance: none;
+      border: 2px solid var(--ink);
+      background: rgba(252, 245, 230, 0.94);
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 7px 11px;
+      min-height: 36px;
+      border-radius: 999px;
+      cursor: pointer;
+      box-shadow: 0 3px 0 rgba(61, 47, 36, 0.16);
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      white-space: nowrap;
+      transition: transform 0.12s ease, background 0.14s ease;
+    }
+    .hud-btn:hover { background: #fff9ee; transform: translateY(-1px); }
+    .hud-btn:active { transform: translateY(1px); }
+    .hud-btn.active { background: var(--ink); color: var(--paper); }
+    .hud-btn:focus-visible, .seg-btn:focus-visible, .btn-primary:focus-visible, .btn-secondary:focus-visible {
+      outline: 2.5px solid var(--accent-dark);
+      outline-offset: 2px;
+    }
+
+    .icon-btn {
+      padding: 6px 9px;
+      min-width: 36px;
+      justify-content: center;
+    }
+
+    .seg-group {
+      display: inline-flex;
+      align-items: center;
+      background: rgba(252, 245, 230, 0.94);
+      border: 2px solid var(--ink);
+      border-radius: 999px;
+      padding: 2px;
+      box-shadow: 0 3px 0 rgba(61, 47, 36, 0.16);
+    }
+    .seg-btn {
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: var(--ink-soft);
+      font-family: inherit;
+      font-size: 0.74rem;
+      font-weight: 700;
+      padding: 5px 9px;
+      min-height: 30px;
+      border-radius: 999px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+    .seg-btn:hover { color: var(--ink); }
+    .seg-btn.active { background: var(--ink); color: var(--paper); }
+
+    /* Mini-map perkamen */
+    .minimap-wrap {
+      position: absolute;
+      top: 68px;
+      left: 12px;
+      background: rgba(250, 241, 222, 0.95);
+      border: 2px solid var(--ink);
+      border-radius: 14px;
+      padding: 8px;
+      box-shadow: 0 6px 18px rgba(45, 32, 20, 0.22);
+      pointer-events: auto;
+      width: 214px;
+      display: none;
+    }
+    .minimap-wrap.open { display: block; }
+    .minimap-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--ink-soft);
+      margin-bottom: 5px;
+    }
+    canvas#minimap {
+      display: block;
+      width: 194px;
+      height: 146px;
+      border-radius: 8px;
+      border: 1.5px solid var(--paper-border);
+      cursor: pointer;
+      background: #92c2d0;
+    }
+    .minimap-hint {
+      font-size: 0.68rem;
+      color: var(--ink-soft);
+      text-align: center;
+      margin-top: 4px;
+      line-height: 1.25;
+    }
+
+    /* Tombol tulis cepat di bawah tengah */
+    .fab-write {
+      position: absolute;
+      bottom: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      pointer-events: auto;
+      border: 2.2px solid var(--ink);
+      background: #f5c375;
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 0.9rem;
+      font-weight: 700;
+      padding: 10px 20px;
+      border-radius: 999px;
+      cursor: pointer;
+      box-shadow: 0 4px 0 rgba(61, 47, 36, 0.24), 0 10px 20px rgba(49, 34, 21, 0.16);
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      white-space: nowrap;
+      transition: transform 0.14s ease, background 0.14s ease;
+    }
+    .fab-write:hover { background: #fad08c; transform: translateX(-50%) translateY(-2px); }
+    .fab-write:active { transform: translateX(-50%) translateY(1px); box-shadow: 0 2px 0 rgba(61, 47, 36, 0.24); }
+
+    /* Mode pengamatan teleskop */
+    .telescope-banner {
+      position: absolute;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      pointer-events: auto;
+      background: rgba(252, 245, 230, 0.95);
+      border: 2px solid var(--ink);
+      border-radius: 999px;
+      padding: 8px 16px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      display: none;
+      align-items: center;
+      gap: 10px;
+      box-shadow: 0 6px 18px rgba(42, 30, 20, 0.22);
+    }
+    .telescope-banner.open { display: inline-flex; }
+
+    /* Kontrol D-pad khusus perangkat sentuh */
+    .touch-dpad {
+      position: absolute;
+      left: 16px;
+      bottom: 18px;
+      pointer-events: auto;
+      display: none;
+      grid-template-columns: repeat(3, 44px);
+      grid-template-rows: repeat(3, 44px);
+      gap: 4px;
+      opacity: 0.88;
+    }
+    .touch-device .touch-dpad { display: grid; }
+    .touch-btn {
+      border: 2px solid var(--ink);
+      border-radius: 12px;
+      background: rgba(252, 245, 230, 0.86);
+      color: var(--ink);
+      font-size: 1rem;
+      font-weight: 700;
+      display: grid;
+      place-items: center;
+      touch-action: none;
+      user-select: none;
+    }
+    .touch-btn.pressed { background: var(--ink); color: var(--paper); }
+
+    /* Tombol interaksi sentuh di kanan bawah saat dekat objek */
+    .touch-action {
+      position: absolute;
+      right: 16px;
+      bottom: 22px;
+      pointer-events: auto;
+      display: none;
+      border: 2px solid var(--ink);
+      border-radius: 999px;
+      background: #f5c375;
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 0.84rem;
+      font-weight: 700;
+      padding: 12px 18px;
+      min-height: 46px;
+      box-shadow: 0 4px 0 rgba(61, 47, 36, 0.22);
+    }
+    .touch-device .touch-action.show { display: inline-flex; align-items: center; gap: 6px; }
+
+    /* Banner notifikasi singkat */
+    .toast {
+      position: fixed;
+      top: 72px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-10px);
+      z-index: 50;
+      background: var(--ink);
+      color: var(--paper);
+      padding: 8px 16px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.22s ease, transform 0.22s ease;
+      box-shadow: 0 8px 18px rgba(42, 30, 20, 0.24);
+      max-width: min(92vw, 440px);
+      text-align: center;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    /* Tooltip hover kertas */
+    .tag-tooltip {
+      position: fixed;
+      z-index: 18;
+      pointer-events: none;
+      background: rgba(252, 245, 230, 0.97);
+      border: 1.8px solid var(--ink);
+      border-radius: 12px;
+      padding: 7px 10px;
+      max-width: 230px;
+      box-shadow: 0 6px 16px rgba(49, 34, 21, 0.2);
+      font-size: 0.78rem;
+      color: var(--ink);
+      transform: translate(-50%, -115%);
+      display: none;
+    }
+    .tt-name {
+      font-weight: 700;
+      margin-bottom: 2px;
+    }
+    .tt-msg {
+      font-family: Georgia, serif;
+      font-style: italic;
+      color: var(--ink-soft);
+      line-height: 1.3;
+    }
+
+    /* Backdrop & Kartu Modal Perkamen */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 35;
+      background: rgba(42, 30, 20, 0.48);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+    }
+    .modal-backdrop.open { display: flex; }
+
+    .washi-modal {
+      position: relative;
+      width: min(560px, 100%);
+      max-height: 92vh;
+      overflow-y: auto;
+      background: var(--paper);
+      border: 2.5px solid var(--ink);
+      border-radius: 18px;
+      padding: 22px 20px 18px;
+      box-shadow: var(--shadow), inset 0 0 0 4px rgba(197, 172, 132, 0.26);
+      user-select: text;
+      animation: paperSettle 0.22s ease;
+    }
+    @keyframes paperSettle {
+      from { opacity: 0; transform: translateY(-10px) scale(0.98); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .washi-modal::before {
+      content: "";
+      position: absolute;
+      top: 9px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: #9f7e58;
+      border: 2px solid var(--ink);
+    }
+
+    .modal-close {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: 2px solid var(--ink);
+      background: var(--paper-dark);
+      color: var(--ink);
+      font-weight: 700;
+      font-size: 1rem;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+    }
+    .modal-close:hover { background: #e3cc9f; }
+
+    .modal-heading {
+      font-family: Georgia, 'Palatino Linotype', serif;
+      font-size: 1.28rem;
+      margin: 12px 0 4px;
+      text-align: center;
+    }
+    .modal-sub {
+      text-align: center;
+      font-size: 0.84rem;
+      color: var(--ink-soft);
+      margin: 0 0 12px;
+      line-height: 1.4;
+    }
+
+    .zone-cue-box {
+      border: 1.8px solid var(--paper-border);
+      background: var(--paper-warm);
+      border-radius: 12px;
+      padding: 9px 12px;
+      font-size: 0.8rem;
+      line-height: 1.4;
+      margin-bottom: 10px;
+      display: none;
+    }
+    .zone-cue-box.show { display: block; }
+    .zone-cue-example {
+      margin-top: 4px;
+      font-family: Georgia, serif;
+      font-style: italic;
+      color: var(--ink);
+      cursor: pointer;
+      text-decoration: underline;
+      text-decoration-style: dotted;
+    }
+
+    .field-label {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.8rem;
+      font-weight: 700;
+      margin: 9px 0 4px;
+      color: var(--ink);
+    }
+
+    input[type="text"], input[type="search"], select, textarea {
+      width: 100%;
+      font-family: inherit;
+      font-size: 0.92rem;
+      font-weight: 600;
+      color: var(--ink);
+      background: #fffcf5;
+      border: 2px solid var(--paper-border);
+      border-radius: 10px;
+      padding: 8px 11px;
+      outline: none;
+    }
+    input:focus, select:focus, textarea:focus {
+      border-color: var(--ink);
+    }
+    textarea {
+      font-family: Georgia, serif;
+      font-size: 0.98rem;
+      font-weight: 500;
+      resize: vertical;
+      min-height: 78px;
+      line-height: 1.45;
+    }
+
+    .tense-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 7px;
+    }
+    .tense-card {
+      border: 2px solid var(--paper-border);
+      border-radius: 11px;
+      padding: 7px 8px;
+      cursor: pointer;
+      background: #fffaf0;
+      text-align: left;
+      font-family: inherit;
+      color: var(--ink);
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      transition: transform 0.12s ease, border-color 0.14s ease;
+    }
+    .tense-card:hover { transform: translateY(-1px); }
+    .tense-card.selected { border-color: var(--ink); box-shadow: 0 3px 0 rgba(61, 47, 36, 0.18); }
+    .tense-card[data-tense="will"].selected { background: var(--will-bg); }
+    .tense-card[data-tense="be_going_to"].selected { background: var(--going-bg); }
+    .tense-card[data-tense="present_continuous"].selected { background: var(--pc-bg); }
+    .tense-card[data-tense="future_continuous"].selected { background: var(--fc-bg); }
+    .tense-card[data-tense="future_perfect"].selected { background: var(--fp-bg); }
+    .tense-card.recommended { border-style: dashed; border-color: var(--accent-dark); }
+    .tense-card.selected.recommended { border-style: solid; border-color: var(--ink); }
+
+    .tc-title { font-weight: 700; font-size: 0.78rem; }
+    .tc-formula { font-size: 0.68rem; color: var(--ink-soft); font-weight: 700; }
+    .tc-desc { font-size: 0.68rem; color: var(--ink-soft); line-height: 1.25; }
+
+    .spirit-box {
+      margin-top: 11px;
+      border-radius: 12px;
+      padding: 10px 12px;
+      border: 2px solid var(--paper-border);
+      background: #fffcf4;
+      font-size: 0.83rem;
+      line-height: 1.44;
+      display: none;
+    }
+    .spirit-box.show { display: block; }
+    .spirit-box.ok { border-color: #5a9456; background: #edf7ec; }
+    .spirit-box.warn { border-color: #c88639; background: #fff3dd; }
+    .spirit-box.err { border-color: #b65e66; background: #fceced; }
+    .spirit-title { font-weight: 700; margin-bottom: 3px; }
+    .spirit-score { font-size: 0.74rem; color: var(--ink-soft); margin-top: 4px; font-variant-numeric: tabular-nums; }
+    .spirit-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+
+    .modal-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 13px;
+    }
+    .btn-primary {
+      flex: 1;
+      border: 2px solid var(--ink);
+      background: #f3bf6d;
+      color: var(--ink);
+      font-family: inherit;
+      font-weight: 700;
+      font-size: 0.9rem;
+      padding: 10px 14px;
+      min-height: 42px;
+      border-radius: 12px;
+      cursor: pointer;
+      box-shadow: 0 3px 0 rgba(61, 47, 36, 0.2);
+    }
+    .btn-primary:hover { background: #f8cc82; }
+    .btn-primary:active { transform: translateY(1px); box-shadow: 0 1px 0 rgba(61, 47, 36, 0.2); }
+
+    .btn-secondary {
+      border: 2px solid var(--ink);
+      background: #fffaf0;
+      color: var(--ink);
+      font-family: inherit;
+      font-weight: 700;
+      font-size: 0.8rem;
+      padding: 8px 12px;
+      min-height: 36px;
+      border-radius: 10px;
+      cursor: pointer;
+    }
+    .btn-secondary:hover { background: var(--paper-dark); }
+
+    .proto-note {
+      margin-top: 9px;
+      text-align: center;
+      font-size: 0.71rem;
+      color: var(--ink-soft);
+    }
+
+    /* Kartu baca kertas & dialog NPC */
+    .read-card-paper {
+      border: 2px solid var(--ink);
+      border-radius: 14px;
+      padding: 18px 15px;
+      text-align: center;
+      margin: 10px 0;
+    }
+    .read-kicker {
+      font-size: 0.76rem;
+      font-weight: 700;
+      color: var(--ink-soft);
+      margin-bottom: 8px;
+    }
+    .read-message {
+      font-family: Georgia, 'Palatino Linotype', serif;
+      font-style: italic;
+      font-size: 1.32rem;
+      line-height: 1.38;
+      color: var(--ink);
+      margin: 6px 0 12px;
+      word-break: break-word;
+    }
+    .read-meta {
+      font-size: 0.78rem;
+      color: var(--ink-soft);
+      font-weight: 700;
+    }
+
+    .npc-example {
+      margin-top: 10px;
+      padding: 10px 12px;
+      border: 1.8px dashed var(--paper-border);
+      border-radius: 11px;
+      background: #fffaf0;
+      font-family: Georgia, serif;
+      font-style: italic;
+      font-size: 0.94rem;
+      color: var(--ink);
+      text-align: center;
+    }
+
+    /* Drawer Daftar Kertas */
+    .drawer-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 31;
+      background: rgba(42, 30, 20, 0.34);
+      display: none;
+    }
+    .drawer-backdrop.open { display: block; }
+
+    .drawer-panel {
+      position: fixed;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      width: min(400px, 94vw);
+      z-index: 32;
+      background: var(--paper);
+      border-left: 2.5px solid var(--ink);
+      box-shadow: -8px 0 28px rgba(42, 30, 20, 0.24);
+      transform: translateX(102%);
+      transition: transform 0.26s ease;
+      display: flex;
+      flex-direction: column;
+      padding: 14px;
+      user-select: text;
+    }
+    .drawer-panel.open { transform: translateX(0); }
+
+    .drawer-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+    .drawer-title {
+      font-family: Georgia, serif;
+      font-size: 1.14rem;
+      font-weight: 700;
+    }
+
+    .drawer-filters {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+    .drawer-filter-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+    .drawer-toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      font-size: 0.78rem;
+      font-weight: 700;
+    }
+    .chip-toggle {
+      border: 1.8px solid var(--paper-border);
+      background: #fffaf0;
+      color: var(--ink-soft);
+      font-family: inherit;
+      font-size: 0.74rem;
+      font-weight: 700;
+      padding: 5px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+    .chip-toggle.active {
+      background: var(--ink);
+      border-color: var(--ink);
+      color: var(--paper);
+    }
+
+    .drawer-list {
+      flex: 1;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding-right: 2px;
+    }
+    .wish-item {
+      border: 1.8px solid var(--ink);
+      border-radius: 12px;
+      padding: 9px 11px;
+      cursor: pointer;
+      transition: transform 0.12s ease;
+    }
+    .wish-item:hover { transform: translateX(-2px); }
+    .wish-item.t-will { background: #fbe1be; }
+    .wish-item.t-be_going_to { background: #d6edd4; }
+    .wish-item.t-present_continuous { background: #d5e9f9; }
+    .wish-item.t-future_continuous { background: #e6ddf6; }
+    .wish-item.t-future_perfect { background: #f9dbdd; }
+
+    .wi-top {
+      display: flex;
+      justify-content: space-between;
+      gap: 6px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      margin-bottom: 3px;
+    }
+    .wi-msg {
+      font-family: Georgia, serif;
+      font-size: 0.86rem;
+      line-height: 1.35;
+      margin-bottom: 4px;
+      word-break: break-word;
+    }
+    .wi-bottom {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.71rem;
+      color: var(--ink-soft);
+      font-variant-numeric: tabular-nums;
+    }
+    .btn-del {
+      border: 1.2px solid #a84d45;
+      background: rgba(182, 94, 102, 0.14);
+      color: #823532;
+      font-family: inherit;
+      font-size: 0.7rem;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    .btn-del:hover { background: rgba(182, 94, 102, 0.28); }
+
+    .drawer-footer {
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1.5px dashed var(--paper-border);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .drawer-btn-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+    .drawer-btn-grid button { font-size: 0.73rem; padding: 6px 8px; min-height: 34px; }
+
+    /* Tata letak responsif HP 375px+ */
+    @media (max-width: 720px) {
+      .hud-top {
+        top: 8px;
+        left: 8px;
+        right: 8px;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 6px;
+      }
+      .hud-left {
+        width: 100%;
+        flex-wrap: nowrap;
+        justify-content: space-between;
+      }
+      .zone-card {
+        flex: 1;
+        min-width: 0;
+        padding: 5px 10px;
+      }
+      .zone-name { font-size: 0.84rem; overflow: hidden; text-overflow: ellipsis; }
+      .zone-meta { font-size: 0.65rem; overflow: hidden; text-overflow: ellipsis; }
+      .hud-right {
+        width: 100%;
+        max-width: none;
+        flex-wrap: nowrap;
+        justify-content: space-between;
+        gap: 4px;
+      }
+      .seg-group { flex: 1; justify-content: space-between; }
+      .seg-btn { padding: 4px 7px; font-size: 0.68rem; min-height: 28px; flex: 1; text-align: center; }
+      .hud-btn { font-size: 0.72rem; padding: 5px 8px; min-height: 32px; }
+      .icon-btn { min-width: 32px; padding: 5px 7px; }
+      .label-desktop { display: none; }
+      .tense-grid { grid-template-columns: 1fr 1fr; }
+      .fab-write { font-size: 0.84rem; padding: 9px 18px; bottom: 14px; }
+      .touch-device .fab-write { left: auto; right: 14px; transform: none; bottom: 76px; font-size: 0.78rem; padding: 8px 13px; }
+      .touch-device .fab-write:hover { transform: translateY(-1px); }
+      .minimap-wrap { top: 96px; left: 8px; width: 186px; }
+      canvas#minimap { width: 166px; height: 125px; }
+    }
+    @media (max-width: 440px) {
+      .tense-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body data-state="title">
+  <canvas id="world" aria-label="Dunia kepulauan cat air Pulau Harapan"></canvas>
+  <div class="paper-grain" aria-hidden="true"></div>
+  <div class="vignette" aria-hidden="true"></div>
+  <div class="fade-veil" id="fadeVeil" aria-hidden="true"></div>
+
+  <!-- Layar Judul di atas dunia hidup -->
+  <section class="title-overlay" id="titleOverlay" aria-label="Layar pembuka Pulau Harapan">
+    <div class="title-top">
+      <svg class="title-crest" viewBox="0 0 420 124" role="img" aria-label="Pulau Harapan">
+        <defs>
+          <filter id="softDrop" x="-10%" y="-10%" width="120%" height="130%">
+            <feDropShadow dx="0" dy="3" stdDeviation="3" flood-color="#3d2f24" flood-opacity="0.22" />
+          </filter>
+        </defs>
+        <g filter="url(#softDrop)">
+          <path d="M26 62 C26 24, 62 14, 210 14 C358 14, 394 24, 394 62 C394 100, 358 108, 210 108 C62 108, 26 100, 26 62 Z" fill="#fcf5e6" stroke="#3d2f24" stroke-width="3" />
+          <path d="M36 62 C36 32, 68 23, 210 23 C352 23, 384 32, 384 62 C384 92, 352 99, 210 99 C68 99, 36 92, 36 62 Z" fill="none" stroke="#c5ac84" stroke-width="1.6" stroke-dasharray="5 4" />
+          <!-- Pohon kecil emblem kiri -->
+          <circle cx="62" cy="54" r="11" fill="#82b86d" stroke="#3d2f24" stroke-width="1.8" />
+          <circle cx="55" cy="59" r="7" fill="#a2cf83" stroke="#3d2f24" stroke-width="1.5" />
+          <rect x="60" y="64" width="5" height="12" rx="2" fill="#8c6443" stroke="#3d2f24" stroke-width="1.4" />
+          <!-- Lentera kecil emblem kanan -->
+          <line x1="358" y1="42" x2="358" y2="50" stroke="#3d2f24" stroke-width="1.8" />
+          <rect x="351" y="50" width="14" height="19" rx="5" fill="#f7c873" stroke="#3d2f24" stroke-width="1.8" />
+          <line x1="358" y1="69" x2="358" y2="76" stroke="#d96b4d" stroke-width="2" />
+          <text x="210" y="62" text-anchor="middle" font-family="Georgia, 'Palatino Linotype', serif" font-size="33" font-weight="700" fill="#3d2f24">Pulau Harapan</text>
+          <text x="210" y="84" text-anchor="middle" font-family="'Trebuchet MS', system-ui, sans-serif" font-size="12.5" font-weight="700" letter-spacing="1.4" fill="#6a5342">KEPULAUAN FUTURE TENSE</text>
+        </g>
+      </svg>
+    </div>
+
+    <div class="title-actions">
+      <button class="btn-start" id="btnStart" data-start="true">Mulai Jelajahi</button>
+      <div class="title-hint">WASD / Panah atau Tap Tanah · E Interaksi · M Peta · 5 Pulau untuk Ditemukan</div>
+    </div>
+  </section>
+
+  <!-- HUD Utama (minimal, bebas penghalang tengah) -->
+  <div class="hud-layer" id="hudLayer">
+    <div class="hud-top">
+      <div class="hud-left">
+        <div class="zone-card" aria-live="polite">
+          <div class="zone-name" id="hudZoneName">Pulau Harapan</div>
+          <div class="zone-meta" id="hudZoneMeta">Semua Tense · 0/12 Kunang · 8 Kertas</div>
+        </div>
+        <button class="hud-btn" id="btnToggleMap" aria-expanded="false" aria-controls="minimapWrap" title="Buka atau tutup peta kecil (M)">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#3d2f24" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"></polygon>
+            <line x1="9" y1="3" x2="9" y2="18"></line>
+            <line x1="15" y1="6" x2="15" y2="21"></line>
+          </svg>
+          <span class="label-desktop">Peta</span>
+        </button>
+      </div>
+
+      <div class="hud-right">
+        <div class="seg-group" role="group" aria-label="Pilih waktu suasana">
+          <button class="seg-btn active" data-time="pagi">Pagi</button>
+          <button class="seg-btn" data-time="senja">Senja</button>
+          <button class="seg-btn" data-time="malam">Malam</button>
+          <button class="seg-btn" id="btnAutoTime" title="Siklus waktu otomatis" aria-pressed="false">Otomatis</button>
+        </div>
+        <button class="hud-btn icon-btn" id="btnMute" aria-label="Matikan atau nyalakan suara" title="Suara efek & angin laut">
+          <svg id="iconSoundOn" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#3d2f24" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <path d="M15.5 8.5a5 5 0 0 1 0 7"></path>
+            <path d="M18.8 5.2a9 9 0 0 1 0 13.6"></path>
+          </svg>
+          <svg id="iconSoundOff" style="display:none" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#3d2f24" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <line x1="22" y1="9" x2="16" y2="15"></line>
+            <line x1="16" y1="9" x2="22" y2="15"></line>
+          </svg>
+        </button>
+        <button class="hud-btn" id="btnOpenDrawer" title="Buka Daftar Kertas">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#3d2f24" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+            <line x1="8" y1="13" x2="16" y2="13"></line>
+            <line x1="8" y1="17" x2="14" y2="17"></line>
+          </svg>
+          <span class="label-desktop">Daftar Kertas</span>
+        </button>
+        <button class="hud-btn icon-btn" id="btnHelp" aria-label="Buka panduan bermain" title="Panduan kontrol">?</button>
+      </div>
+    </div>
+
+    <!-- Mini-Map Perkamen -->
+    <div class="minimap-wrap" id="minimapWrap" aria-label="Peta mini kepulauan">
+      <div class="minimap-head">
+        <span>Peta Kepulauan</span>
+        <span id="minimapProgress">1/5 zona</span>
+      </div>
+      <canvas id="minimap" width="194" height="146" aria-label="Klik pulau yang sudah dikunjungi untuk berpindah cepat"></canvas>
+      <div class="minimap-hint">Klik pulau yang sudah ditemukan untuk berpindah cepat</div>
+    </div>
+
+    <button class="fab-write" id="fabWrite">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#3d2f24" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M12 20h9"></path>
+        <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
+      </svg>
+      <span>Tulis Harapan</span>
+    </button>
+
+    <div class="telescope-banner" id="telescopeBanner" aria-live="polite">
+      <span id="telescopeText">Mengintip cakrawala dari Teleskop Awan...</span>
+      <button class="btn-secondary" style="padding:4px 10px;min-height:28px;" id="btnCloseTelescope">Kembali</button>
+    </div>
+
+    <!-- D-Pad Sentuh (hanya muncul pada layar sentuh) -->
+    <div class="touch-dpad" id="touchDpad" aria-label="Kontrol arah sentuh">
+      <div></div>
+      <button class="touch-btn" data-dir="up" aria-label="Jalan ke atas">▲</button>
+      <div></div>
+      <button class="touch-btn" data-dir="left" aria-label="Jalan ke kiri">◄</button>
+      <div></div>
+      <button class="touch-btn" data-dir="right" aria-label="Jalan ke kanan">►</button>
+      <div></div>
+      <button class="touch-btn" data-dir="down" aria-label="Jalan ke bawah">▼</button>
+      <div></div>
+    </div>
+    <button class="touch-action" id="touchActionBtn">Interaksi</button>
+  </div>
+
+  <div class="tag-tooltip" id="tagTooltip">
+    <div class="tt-name" id="ttAuthor"></div>
+    <div class="tt-msg" id="ttMsg"></div>
+  </div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <!-- Modal Tulis Kertas Harapan (Sadar Zona) -->
+  <div class="modal-backdrop" id="writeModal">
+    <div class="washi-modal" role="dialog" aria-modal="true" aria-labelledby="writeTitle">
+      <button class="modal-close" data-close="writeModal" aria-label="Tutup modal tulis">×</button>
+      <h2 class="modal-heading" id="writeTitle">Tulis Kertas Harapan</h2>
+      <p class="modal-sub" id="writeSub">Tulis harapanmu dalam Bahasa Inggris menggunakan pola <i>Future Tense</i>.</p>
+
+      <div class="zone-cue-box" id="zoneCueBox">
+        <div id="zoneCueText"></div>
+        <div class="zone-cue-example" id="zoneCueExample" title="Klik untuk mengisi contoh kalimat"></div>
+      </div>
+
+      <label class="field-label" for="inputName">Nama Panggilan</label>
+      <input type="text" id="inputName" maxlength="24" placeholder="Misal: Nadia, Raka, Penjelajah..." />
+
+      <div class="field-label">
+        <span>Pilih Jenis Future Tense</span>
+        <span style="font-weight:600;color:var(--ink-soft);font-size:0.72rem;" id="tensePickerHint">Bebas memilih di Pulau Harapan</span>
+      </div>
+      <div class="tense-grid" id="tenseGrid">
+        <button type="button" class="tense-card selected" data-tense="will">
+          <span class="tc-title">will</span>
+          <span class="tc-formula">S + will + V1</span>
+          <span class="tc-desc">Janji, spontan, prediksi</span>
+        </button>
+        <button type="button" class="tense-card" data-tense="be_going_to">
+          <span class="tc-title">be going to</span>
+          <span class="tc-formula">am/is/are + going to + V1</span>
+          <span class="tc-desc">Rencana &amp; bukti nyata</span>
+        </button>
+        <button type="button" class="tense-card" data-tense="present_continuous">
+          <span class="tc-title">Present Cont.</span>
+          <span class="tc-formula">am/is/are + V-ing + waktu</span>
+          <span class="tc-desc">Jadwal pasti mendatang</span>
+        </button>
+        <button type="button" class="tense-card" data-tense="future_continuous">
+          <span class="tc-title">Future Cont.</span>
+          <span class="tc-formula">will be + V-ing</span>
+          <span class="tc-desc">Sedang berlangsung nanti</span>
+        </button>
+        <button type="button" class="tense-card" data-tense="future_perfect">
+          <span class="tc-title">Future Perfect</span>
+          <span class="tc-formula">will have + V3</span>
+          <span class="tc-desc">Tuntas sebelum waktu tertentu</span>
+        </button>
+      </div>
+
+      <label class="field-label" for="inputWish">
+        <span>Harapanmu (Bahasa Inggris)</span>
+        <span id="charCounter" style="color:var(--ink-soft);font-variant-numeric:tabular-nums;">0 / 160</span>
+      </label>
+      <textarea id="inputWish" maxlength="160" placeholder="Contoh: I will learn something new every peaceful morning."></textarea>
+
+      <div class="spirit-box" id="spiritBox">
+        <div class="spirit-title" id="spiritTitle"></div>
+        <div id="spiritMessage"></div>
+        <div class="spirit-score" id="spiritScore"></div>
+        <div class="spirit-actions" id="spiritActions"></div>
+      </div>
+
+      <div class="modal-actions">
+        <button class="btn-primary" id="btnCheckHang">Periksa &amp; Gantung Harapan</button>
+      </div>
+      <div class="proto-note">Pemeriksaan lokal aktif (tanpa API key). Siap disambungkan ke backend melalui ValidatorAdapter.</div>
+    </div>
+  </div>
+
+  <!-- Modal Baca Kertas -->
+  <div class="modal-backdrop" id="readModal">
+    <div class="washi-modal" role="dialog" aria-modal="true" aria-labelledby="readTitle">
+      <button class="modal-close" data-close="readModal" aria-label="Tutup modal baca">×</button>
+      <h2 class="modal-heading" id="readTitle">Kertas Harapan</h2>
+      <div class="read-card-paper" id="readPaperCard">
+        <div class="read-kicker" id="readBadge"></div>
+        <div class="read-message" id="readMessage"></div>
+        <div class="read-meta" id="readMeta"></div>
+      </div>
+      <div class="modal-actions" style="justify-content:center;">
+        <button class="btn-primary" id="btnEncourage" style="flex:0 1 auto;padding:10px 24px;">
+          Beri Semangat (<span id="readLikes">0</span>)
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Dialog NPC -->
+  <div class="modal-backdrop" id="npcModal">
+    <div class="washi-modal" role="dialog" aria-modal="true" aria-labelledby="npcName">
+      <button class="modal-close" data-close="npcModal" aria-label="Tutup dialog NPC">×</button>
+      <h2 class="modal-heading" id="npcName">Penjaga Pulau</h2>
+      <p class="modal-sub" id="npcRole"></p>
+      <div id="npcDialogue" style="font-size:0.9rem;line-height:1.55;margin-bottom:8px;"></div>
+      <div id="npcPrompt" style="font-size:0.84rem;color:var(--ink-soft);line-height:1.45;"></div>
+      <div class="npc-example" id="npcExample"></div>
+      <div class="modal-actions">
+        <button class="btn-secondary" data-close="npcModal">Terima kasih</button>
+        <button class="btn-primary" id="btnNpcWrite">Tulis Harapan di Zona Ini</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Catatan Kunang-Kunang Harapan -->
+  <div class="modal-backdrop" id="noteModal">
+    <div class="washi-modal" style="max-width:430px;" role="dialog" aria-modal="true" aria-labelledby="noteTitle">
+      <button class="modal-close" data-close="noteModal" aria-label="Tutup catatan">×</button>
+      <h2 class="modal-heading" id="noteTitle">Kunang-Kunang Harapan</h2>
+      <p class="modal-sub" id="noteCount"></p>
+      <div id="noteBody" style="font-size:0.9rem;line-height:1.55;background:var(--paper-warm);border:1.8px solid var(--paper-border);border-radius:12px;padding:12px 14px;"></div>
+      <div class="modal-actions">
+        <button class="btn-primary" data-close="noteModal">Simpan di Ingatan</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Panduan -->
+  <div class="modal-backdrop" id="helpModal">
+    <div class="washi-modal" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
+      <button class="modal-close" data-close="helpModal" aria-label="Tutup panduan">×</button>
+      <h2 class="modal-heading" id="helpTitle">Panduan Kepulauan Harapan</h2>
+      <p class="modal-sub">Jelajahi 5 pulau yang dihubungkan jembatan kayu &amp; tangga batu di atas laut awan.</p>
+      <div style="font-size:0.86rem;line-height:1.6;display:flex;flex-direction:column;gap:8px;">
+        <div><b>Berjalan:</b> Gunakan <b>WASD / Panah</b>, <b>klik/tap</b> tanah &amp; jembatan, atau gunakan tombol arah di layar sentuh.</div>
+        <div><b>Berinteraksi:</b> Saat dekat pohon, kuil, papan jadwal, gerbang langit, rak botol, NPC, bangku, atau teleskop, tekan <b>E</b> atau tap gelembung perintah.</div>
+        <div><b>5 Fokus Future Tense:</b>
+          <br />• <b>Pulau Harapan (Tengah):</b> Semua bentuk <i>Future Tense</i>
+          <br />• <b>Dermaga Lentera (Selatan):</b> <i>will</i>
+          <br />• <b>Hutan Bambu (Barat):</b> <i>be going to</i>
+          <br />• <b>Padang Angin (Timur):</b> <i>Present Continuous</i> + keterangan waktu
+          <br />• <b>Tebing Awan (Utara):</b> <i>Future Continuous</i> &amp; <i>Future Perfect</i>
+        </div>
+        <div><b>Peta Mini (M):</b> Klik pulau yang sudah dikunjungi untuk berpindah cepat.</div>
+        <div><b>Kunang-Kunang Harapan:</b> Temukan 12 cahaya kecil untuk membuka tips singkat Bahasa Inggris.</div>
+      </div>
+      <div class="modal-actions">
+        <button class="btn-primary" data-close="helpModal">Kembali Menjelajah</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Konfirmasi -->
+  <div class="modal-backdrop" id="confirmModal">
+    <div class="washi-modal" style="max-width:360px;" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
+      <h2 class="modal-heading" id="confirmTitle">Konfirmasi</h2>
+      <p class="modal-sub" id="confirmText" style="color:var(--ink);"></p>
+      <div class="modal-actions">
+        <button class="btn-secondary" style="flex:1;" id="btnConfirmCancel">Batal</button>
+        <button class="btn-primary" style="flex:1;" id="btnConfirmOk">Ya, lanjutkan</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Drawer Daftar Kertas -->
+  <div class="drawer-backdrop" id="drawerBackdrop"></div>
+  <aside class="drawer-panel" id="drawerPanel" aria-label="Daftar Kertas Harapan">
+    <div class="drawer-header">
+      <div class="drawer-title">Daftar Kertas</div>
+      <button class="modal-close" style="position:static;" id="btnCloseDrawer" aria-label="Tutup daftar kertas">×</button>
+    </div>
+
+    <div class="drawer-filters">
+      <input type="search" id="searchWish" placeholder="Cari nama atau isi harapan..." aria-label="Cari harapan" />
+      <div class="drawer-filter-row">
+        <select id="filterZone" aria-label="Filter zona">
+          <option value="all">Semua Pulau</option>
+          <option value="center">Pulau Harapan</option>
+          <option value="harbor">Dermaga Lentera</option>
+          <option value="bamboo">Hutan Bambu</option>
+          <option value="meadow">Padang Angin</option>
+          <option value="cliff">Tebing Awan</option>
+        </select>
+        <select id="filterTense" aria-label="Filter tense">
+          <option value="all">Semua Tense</option>
+          <option value="will">will</option>
+          <option value="be_going_to">be going to</option>
+          <option value="present_continuous">Present Cont.</option>
+          <option value="future_continuous">Future Cont.</option>
+          <option value="future_perfect">Future Perfect</option>
+        </select>
+      </div>
+      <div class="drawer-toggle-row">
+        <button type="button" class="chip-toggle" id="btnFilterMine" aria-pressed="false">Kertasku Saja</button>
+        <span id="drawerCountText" style="color:var(--ink-soft);font-variant-numeric:tabular-nums;">0 kertas</span>
+      </div>
+    </div>
+
+    <div class="drawer-list" id="drawerList"></div>
+
+    <div class="drawer-footer">
+      <div class="drawer-btn-grid">
+        <button class="btn-secondary" id="btnShuffleTags">Acak Kertas</button>
+        <button class="btn-secondary" id="btnExportJson">Ekspor JSON</button>
+        <button class="btn-secondary" id="btnImportJson">Impor JSON</button>
+        <button class="btn-secondary" id="btnResetSeed">Reset Contoh</button>
+      </div>
+      <input type="file" id="importFileInput" accept="application/json" style="display:none" />
+      <div style="font-size:0.7rem;color:var(--ink-soft);text-align:center;">
+        Data tersimpan lokal di kunci <b>wish_island_v2</b> (migrasi otomatis dari v1).
+      </div>
+    </div>
+  </aside>
+
+  <script>
+    (() => {
+      'use strict';
+
+      // ================================================================
+      // 1. KONSTANTA DUNIA (3200 x 2400) & METADATA ZONA / TENSE
+      // ================================================================
+      const WORLD_W = 3200;
+      const WORLD_H = 2400;
+      const INK = '#3d2f24';
+      const MAX_VISIBLE_TAGS_PER_LANDMARK = 40;
+      const STORAGE_KEY_V2 = 'wish_island_v2';
+      const LEGACY_STORAGE_KEY_V1 = 'wish_island_proto_v1';
+
+      const TENSE_META = {
+        will: {
+          label: 'will · Janji & Spontan',
+          short: 'will',
+          formula: 'S + will + V1',
+          bg: '#f9d4a0',
+          border: '#c88639'
+        },
+        be_going_to: {
+          label: 'be going to · Rencana',
+          short: 'be going to',
+          formula: 'am/is/are + going to + V1',
+          bg: '#c2e3be',
+          border: '#5a9456'
+        },
+        present_continuous: {
+          label: 'Present Cont. · Jadwal Pasti',
+          short: 'Present Cont.',
+          formula: 'am/is/are + V-ing + waktu',
+          bg: '#bee0f6',
+          border: '#4a86b0'
+        },
+        future_continuous: {
+          label: 'Future Cont. · Sedang Nanti',
+          short: 'Future Cont.',
+          formula: 'will be + V-ing',
+          bg: '#d9c8f0',
+          border: '#7860a4'
+        },
+        future_perfect: {
+          label: 'Future Perfect · Tuntas Nanti',
+          short: 'Future Perfect',
+          formula: 'will have + V3',
+          bg: '#f7c9cb',
+          border: '#b65e66'
+        }
+      };
+
+      const ZONES = {
+        center: {
+          id: 'center',
+          name: 'Pulau Harapan',
+          subtitle: 'Semua Future Tense',
+          cx: 1600, cy: 1200, rx: 460, ry: 330,
+          wobbleA: 0.045, wobbleB: 0.032, phase: 0.4,
+          spawn: { x: 1600, y: 1365 },
+          landmark: { id: 'tree', name: 'Pohon Harapan', x: 1600, y: 1145, radius: 132 },
+          allowedTenses: ['will', 'be_going_to', 'present_continuous', 'future_continuous', 'future_perfect'],
+          defaultTense: 'will',
+          cueId: 'Di Pulau Harapan, kamu bebas memilih bentuk Future Tense apa saja untuk digantung di dahan Pohon Harapan.',
+          exampleEn: 'I will keep practicing English every calm morning.',
+          grassTop: '#9ccf86', grassMid: '#80b970', grassBot: '#61985b'
+        },
+        harbor: {
+          id: 'harbor',
+          name: 'Dermaga Lentera',
+          subtitle: 'Fokus: will',
+          cx: 1600, cy: 1930, rx: 365, ry: 245,
+          wobbleA: 0.042, wobbleB: 0.03, phase: 1.8,
+          spawn: { x: 1600, y: 1755 },
+          landmark: { id: 'bottles', name: 'Rak Botol Harapan', x: 1600, y: 1890, radius: 108 },
+          allowedTenses: ['will'],
+          defaultTense: 'will',
+          cueId: 'Gunakan "will + V1" untuk harapan spontan, janji tulus, atau prediksi tanpa bukti terlihat.',
+          exampleEn: 'I will send a kind message to my friend tonight.',
+          grassTop: '#b7cb8d', grassMid: '#93b06f', grassBot: '#708e59'
+        },
+        bamboo: {
+          id: 'bamboo',
+          name: 'Hutan Bambu',
+          subtitle: 'Fokus: be going to',
+          cx: 640, cy: 1200, rx: 390, ry: 300,
+          wobbleA: 0.048, wobbleB: 0.032, phase: 2.9,
+          spawn: { x: 965, y: 1200 },
+          landmark: { id: 'shrine', name: 'Kuil Rencana', x: 635, y: 1120, radius: 118 },
+          allowedTenses: ['be_going_to'],
+          defaultTense: 'be_going_to',
+          cueId: 'Gunakan "am/is/are going to + V1" untuk rencana yang sudah dipikirkan matang atau prediksi dengan tanda nyata.',
+          exampleEn: 'I am going to read two English stories this weekend.',
+          grassTop: '#88bb82', grassMid: '#689d6b', grassBot: '#4a7a53'
+        },
+        meadow: {
+          id: 'meadow',
+          name: 'Padang Angin',
+          subtitle: 'Fokus: Present Cont.',
+          cx: 2560, cy: 1200, rx: 395, ry: 300,
+          wobbleA: 0.044, wobbleB: 0.028, phase: 0.9,
+          spawn: { x: 2235, y: 1200 },
+          landmark: { id: 'board', name: 'Papan Jadwal Festival', x: 2515, y: 1135, radius: 112 },
+          allowedTenses: ['present_continuous'],
+          defaultTense: 'present_continuous',
+          cueId: 'Gunakan "am/is/are + V-ing" disertai penanda waktu mendatang (tomorrow, next Sunday, at 7 PM) untuk jadwal pasti.',
+          exampleEn: 'We are meeting at the pier at 7 PM tomorrow.',
+          grassTop: '#b7d484', grassMid: '#94ba64', grassBot: '#70984d'
+        },
+        cliff: {
+          id: 'cliff',
+          name: 'Tebing Awan',
+          subtitle: 'Future Cont. & Perfect',
+          cx: 1600, cy: 470, rx: 380, ry: 255,
+          wobbleA: 0.04, wobbleB: 0.026, phase: 4.1,
+          spawn: { x: 1600, y: 665 },
+          landmark: { id: 'gate', name: 'Gerbang Lentera Langit', x: 1600, y: 405, radius: 118 },
+          allowedTenses: ['future_continuous', 'future_perfect'],
+          defaultTense: 'future_continuous',
+          cueId: 'Di puncak awan, latih "will be + V-ing" (Future Continuous) atau "will have + V3" (Future Perfect).',
+          exampleEn: 'By next year, I will have finished ten English books.',
+          grassTop: '#a6cbb2', grassMid: '#80ad95', grassBot: '#5c8777'
+        }
+      };
+      const ZONE_LIST = Object.values(ZONES);
+
+      // Jembatan kayu melengkung & tangga batu dengan overlap dalam ke kedua pulau
+      const BRIDGES = [
+        { id: 'center-harbor', from: 'center', to: 'harbor', orientation: 'v', x1: 1536, x2: 1664, y1: 1410, y2: 1775, style: 'wood' },
+        { id: 'center-bamboo', from: 'center', to: 'bamboo', orientation: 'h', x1: 940, x2: 1245, y1: 1140, y2: 1260, style: 'wood' },
+        { id: 'center-meadow', from: 'center', to: 'meadow', orientation: 'h', x1: 1955, x2: 2260, y1: 1140, y2: 1260, style: 'wood' },
+        { id: 'center-cliff', from: 'center', to: 'cliff', orientation: 'v', x1: 1536, x2: 1664, y1: 635, y2: 965, style: 'stone' }
+      ];
+
+      // Dermaga kayu tambahan menjorok ke selatan dari Dermaga Lentera
+      const HARBOR_DOCK = { x1: 1545, x2: 1655, y1: 2070, y2: 2265 };
+
+      // 4 NPC Chibi di masing-masing pulau luar
+      const NPCS = [
+        {
+          id: 'npc-harbor', zone: 'harbor', name: 'Nenek Lira', role: 'Penjaga Dermaga Lentera',
+          x: 1445, y: 1865, facing: 1,
+          hat: '#6f8ea8', robe: '#e8d7be', scarf: '#d98a4a', hair: '#d8d2cb',
+          dialogue: 'Di dermaga ini, angin laut membawa janji-janji spontan yang ditulis di botol kaca.',
+          prompt: 'Coba tulis satu janji atau keinginan mendadak memakai kata kerja dasar setelah "will".',
+          example: 'I will help my younger sister practice speaking English tonight.'
+        },
+        {
+          id: 'npc-bamboo', zone: 'bamboo', name: 'Kakek Danu', role: 'Penjaga Kuil Rencana',
+          x: 790, y: 1280, facing: -1,
+          hat: '#c8a66a', robe: '#b9cfb0', scarf: '#6b8e63', hair: '#cfcbc2',
+          dialogue: 'Lihatlah awan mendung di atas hutan bambu. Segala rencana yang matang berawal dari niat hari ini.',
+          prompt: 'Tulis rencana nyata atau prediksi dari tanda yang terlihat memakai "am / is / are going to".',
+          example: 'We are going to plant new bamboo shoots near the shrine tomorrow.'
+        },
+        {
+          id: 'npc-meadow', zone: 'meadow', name: 'Sari', role: 'Pengatur Festival Angin',
+          x: 2375, y: 1235, facing: 1,
+          hat: '#e8b96a', robe: '#f4e0c8', scarf: '#5d9bc2', hair: '#5a4332',
+          dialogue: 'Kincir angin sedang berputar kencang! Festival lentera kami catat di papan agar semua tahu jadwal pastinya.',
+          prompt: 'Gunakan Present Continuous (am/is/are + V-ing) bersama penanda waktu seperti "tomorrow" atau "at 7 PM".',
+          example: 'We are celebrating the lantern festival at the meadow at 7 PM tomorrow.'
+        },
+        {
+          id: 'npc-cliff', zone: 'cliff', name: 'Raka', role: 'Pengamat Awan & Bintang',
+          x: 1430, y: 505, facing: 1,
+          hat: '#58678a', robe: '#e3e8f0', scarf: '#a47eb8', hair: '#3e332c',
+          dialogue: 'Dari tebing ini kita bisa membayangkan apa yang sedang terjadi nanti atau apa yang akan tuntas di masa depan.',
+          prompt: 'Latih "will be + V-ing" (Future Continuous) atau "will have + V3" (Future Perfect).',
+          example: 'This time next month, I will be traveling to the mountain village.'
+        }
+      ];
+
+      // Bangku yang bisa diduduki & Teleskop Awan
+      const BENCHES = [
+        { id: 'bench-center', zone: 'center', x: 1825, y: 1290 },
+        { id: 'bench-meadow-1', zone: 'meadow', x: 2430, y: 1315 },
+        { id: 'bench-meadow-2', zone: 'meadow', x: 2675, y: 1315 },
+        { id: 'bench-harbor', zone: 'harbor', x: 1755, y: 1990 }
+      ];
+      const TELESCOPE = { id: 'telescope', zone: 'cliff', x: 1825, y: 455 };
+
+      // 12 Kunang-Kunang Harapan (opsional, catatan trivia & tips grammar Indonesia)
+      const FIREFLY_NOTES = [
+        { id: 'ff-1', zone: 'center', x: 1365, y: 1120, title: 'Bisikan Akar Tua', tip: '"Will" tidak butuh kata "to" sebelum kata kerja. Cukup: "I will learn" (bukan "I will to learn").' },
+        { id: 'ff-2', zone: 'center', x: 1865, y: 1090, title: 'Embun Tengah Pulau', tip: 'Bentuk singkatan lisan dari "I will" adalah "I\'ll", sedangkan bentuk negatifnya "won\'t".' },
+        { id: 'ff-3', zone: 'harbor', x: 1410, y: 1975, title: 'Cahaya Perahu Kertas', tip: 'Pakai "will" saat mengambil keputusan spontan di tempat, misalnya: "I will open the lantern for you!"' },
+        { id: 'ff-4', zone: 'harbor', x: 1815, y: 1860, title: 'Ombak Janji', tip: 'Kalimat prediksi tanpa bukti nyata sering memakai "I think ... will ...", contoh: "I think it will be sunny."' },
+        { id: 'ff-5', zone: 'bamboo', x: 430, y: 1085, title: 'Langkah di Atas Lumut', tip: 'Jangan lupa kata bantu "am / is / are" sebelum "going to": "She is going to study" (bukan "She going to").' },
+        { id: 'ff-6', zone: 'bamboo', x: 480, y: 1345, title: 'Awan Hujan Barat', tip: 'Jika ada tanda nyata (seperti awan gelap), gunakan "be going to": "Look at the clouds! It is going to rain."' },
+        { id: 'ff-7', zone: 'bamboo', x: 830, y: 1035, title: 'Lentera Batu Bambu', tip: 'Hindari menggabungkan "will" dan "going to" dalam satu kalimat. Pilih salah satu sesuai maksudmu.' },
+        { id: 'ff-8', zone: 'meadow', x: 2410, y: 1020, title: 'Bunga Liar Timur', tip: 'Present Continuous bisa bermakna masa depan bila itu jadwal pasti dengan keterangan waktu seperti "tomorrow" atau "next Friday".' },
+        { id: 'ff-9', zone: 'meadow', x: 2770, y: 1275, title: 'Angin Kincir Kayu', tip: 'Bandungkan: "I am reading now" (sekarang) vs "I am reading with Dina tonight" (jadwal nanti malam).' },
+        { id: 'ff-10', zone: 'cliff', x: 1365, y: 390, title: 'Bintang Utara', tip: 'Future Continuous (will be + V-ing) menekankan aktivitas yang sedang berlangsung pada momen tertentu nanti.' },
+        { id: 'ff-11', zone: 'cliff', x: 1735, y: 345, title: 'Awan Senja Tinggi', tip: 'Future Perfect (will have + V3) sering ditemani kata "by", misalnya: "By Friday, I will have finished this song."' },
+        { id: 'ff-12', zone: 'cliff', x: 1855, y: 550, title: 'Ujung Cakrawala', tip: 'Tidak semua V3 berakhiran -ed! Contoh tak beraturan: finished, written, learned, built, read, seen, done.' }
+      ];
+
+      // Rintangan fisik (batang pohon, bangunan, kuil, kincir, papan, batu)
+      // Semua koordinat dicek agar TIDAK pernah menutup jembatan atau jalur menuju landmark!
+      const COLLIDERS = [
+        // Pusat
+        { type: 'ellipse', x: 1600, y: 1152, rx: 52, ry: 24 }, // batang Pohon Harapan
+        { type: 'circle', x: 1325, y: 1285, r: 22 },
+        { type: 'circle', x: 1895, y: 1185, r: 20 },
+        // Dermaga Lentera
+        { type: 'rect', x1: 1552, x2: 1648, y1: 1868, y2: 1906 }, // Rak Botol
+        { type: 'circle', x: 1385, y: 1815, r: 20 },
+        // Hutan Bambu
+        { type: 'rect', x1: 565, x2: 705, y1: 1085, y2: 1142 }, // Kuil Rencana
+        { type: 'circle', x: 425, y: 1190, r: 19 },
+        { type: 'circle', x: 455, y: 1045, r: 16 },
+        { type: 'circle', x: 540, y: 1345, r: 17 },
+        { type: 'circle', x: 765, y: 1030, r: 16 },
+        // Padang Angin
+        { type: 'rect', x1: 2456, x2: 2574, y1: 1112, y2: 1150 }, // Papan Jadwal
+        { type: 'circle', x: 2715, y: 1085, r: 44 }, // Dasar Kincir Angin
+        { type: 'circle', x: 2815, y: 1215, r: 18 },
+        // Tebing Awan (tiang kiri & kanan gerbang agar bagian tengah tetap bebas lewat!)
+        { type: 'circle', x: 1532, y: 416, r: 16 },
+        { type: 'circle', x: 1668, y: 416, r: 16 },
+        { type: 'circle', x: 1345, y: 485, r: 20 }
+      ];
+
+      // Rumpun bambu dekoratif (Y-sorted)
+      const BAMBOO_CLUMPS = [
+        { x: 415, y: 1060, h: 122, count: 4, phase: 0.2 },
+        { x: 375, y: 1185, h: 136, count: 5, phase: 1.1 },
+        { x: 415, y: 1315, h: 115, count: 4, phase: 2.3 },
+        { x: 530, y: 1375, h: 112, count: 4, phase: 0.7 },
+        { x: 740, y: 985, h: 128, count: 4, phase: 1.9 },
+        { x: 840, y: 1040, h: 118, count: 3, phase: 3.1 },
+        { x: 495, y: 990, h: 132, count: 4, phase: 2.7 },
+        { x: 810, y: 1390, h: 106, count: 3, phase: 0.4 }
+      ];
+
+      // Pohon kecil & semak dekoratif di luar pulau pusat
+      const SMALL_TREES = [
+        { x: 1280, y: 1090, s: 0.9, tint: '#6ba867' },
+        { x: 1925, y: 1135, s: 0.82, tint: '#79b56c' },
+        { x: 1365, y: 1805, s: 0.78, tint: '#84b068' },
+        { x: 1825, y: 1825, s: 0.84, tint: '#76a465' },
+        { x: 2825, y: 1195, s: 0.88, tint: '#8cb863' },
+        { x: 2335, y: 1015, s: 0.76, tint: '#85b365' },
+        { x: 1320, y: 470, s: 0.82, tint: '#73a691' },
+        { x: 1875, y: 535, s: 0.74, tint: '#7db098' }
+      ];
+
+      // Perahu kertas mengapung di Dermaga Lentera
+      const PAPER_BOATS = [
+        { x: 1475, y: 2155, phase: 0.3, color: '#fcf3de' },
+        { x: 1715, y: 2180, phase: 1.7, color: '#f9d8aa' },
+        { x: 1425, y: 2245, phase: 2.8, color: '#d4ebf8' },
+        { x: 1745, y: 2100, phase: 0.9, color: '#d7ecd2' }
+      ];
+
+      // 8 Harapan contoh tersebar di seluruh 5 pulau (HANYA dipakai jika penyimpanan kosong)
+      const SEED_WISHES = [
+        { id: 'seed-1', zoneId: 'center', name: 'Kira', message: 'I will learn to paint soft watercolor skies every weekend.', tense: 'will', likes: 5, createdAt: '2026-12-20', isStarter: true },
+        { id: 'seed-2', zoneId: 'center', name: 'Mina', message: 'I am going to keep a gratitude journal beside my bed.', tense: 'be_going_to', likes: 4, createdAt: '2026-12-21', isStarter: true },
+        { id: 'seed-3', zoneId: 'harbor', name: 'Arga', message: 'I will send a kind letter to my old friend this evening.', tense: 'will', likes: 6, createdAt: '2026-12-21', isStarter: true },
+        { id: 'seed-4', zoneId: 'bamboo', name: 'Nadia', message: 'Look at those clouds. It is going to rain gently soon.', tense: 'be_going_to', likes: 3, createdAt: '2026-12-22', isStarter: true },
+        { id: 'seed-5', zoneId: 'bamboo', name: 'Bima', message: 'I am going to practice English speaking for ten minutes daily.', tense: 'be_going_to', likes: 5, createdAt: '2026-12-22', isStarter: true },
+        { id: 'seed-6', zoneId: 'meadow', name: 'Sora', message: 'We are meeting near the wooden windmill at 5 PM tomorrow.', tense: 'present_continuous', likes: 4, createdAt: '2026-12-23', isStarter: true },
+        { id: 'seed-7', zoneId: 'cliff', name: 'Lia', message: 'This time next year, I will be walking under cherry blossoms.', tense: 'future_continuous', likes: 7, createdAt: '2026-12-24', isStarter: true },
+        { id: 'seed-8', zoneId: 'cliff', name: 'Fajar', message: 'By December, I will have learned five hundred new English words.', tense: 'future_perfect', likes: 6, createdAt: '2026-12-25', isStarter: true }
+      ];
+
+      // ================================================================
+      // 2. MATEMATIKA PULAU ORGANIK, JEMBATAN & KOLISI
+      // ================================================================
+      function getIslandRadiusFactor(zone, ang) {
+        return 1
+          + Math.sin(ang * 3 + zone.phase) * zone.wobbleA
+          + Math.cos(ang * 5 - zone.phase * 0.7) * zone.wobbleB;
+      }
+
+      function isInsideZone(zone, x, y, shrink = 0.91) {
+        const dx = x - zone.cx;
+        const dy = y - zone.cy;
+        const ang = Math.atan2(dy / zone.ry, dx / zone.rx);
+        const factor = getIslandRadiusFactor(zone, ang) * shrink;
+        const nx = dx / (zone.rx * factor);
+        const ny = dy / (zone.ry * factor);
+        return (nx * nx + ny * ny) <= 1;
+      }
+
+      function isOnBridge(x, y) {
+        for (let i = 0; i < BRIDGES.length; i++) {
+          const b = BRIDGES[i];
+          if (x >= b.x1 && x <= b.x2 && y >= b.y1 && y <= b.y2) return true;
+        }
+        return false;
+      }
+
+      function isOnHarborDock(x, y) {
+        return x >= HARBOR_DOCK.x1 && x <= HARBOR_DOCK.x2 && y >= HARBOR_DOCK.y1 && y <= HARBOR_DOCK.y2;
+      }
+
+      function hitsCollider(x, y, pad = 12) {
+        for (let i = 0; i < COLLIDERS.length; i++) {
+          const c = COLLIDERS[i];
+          if (c.type === 'circle') {
+            if (Math.hypot(x - c.x, y - c.y) < c.r + pad) return true;
+          } else if (c.type === 'ellipse') {
+            const nx = (x - c.x) / (c.rx + pad);
+            const ny = (y - c.y) / (c.ry + pad * 0.7);
+            if ((nx * nx + ny * ny) < 1) return true;
+          } else if (c.type === 'rect') {
+            if (x > c.x1 - pad && x < c.x2 + pad && y > c.y1 - pad && y < c.y2 + pad) return true;
+          }
+        }
+        return false;
+      }
+
+      function isWalkable(x, y) {
+        if (x < 60 || x > WORLD_W - 60 || y < 60 || y > WORLD_H - 60) return false;
+        let onLand = isOnBridge(x, y) || isOnHarborDock(x, y);
+        if (!onLand) {
+          for (let i = 0; i < ZONE_LIST.length; i++) {
+            if (isInsideZone(ZONE_LIST[i], x, y, 0.91)) {
+              onLand = true;
+              break;
+            }
+          }
+        }
+        if (!onLand) return false;
+        return !hitsCollider(x, y, 12);
+      }
+
+      function getZoneAt(x, y) {
+        for (let i = 0; i < ZONE_LIST.length; i++) {
+          if (isInsideZone(ZONE_LIST[i], x, y, 1.02)) return ZONE_LIST[i];
+        }
+        if (isOnHarborDock(x, y)) return ZONES.harbor;
+        // Jika di jembatan, pilih pulau terdekat
+        let best = ZONES.center;
+        let bestD = Infinity;
+        for (let i = 0; i < ZONE_LIST.length; i++) {
+          const z = ZONE_LIST[i];
+          const d = Math.hypot(x - z.cx, y - z.cy);
+          if (d < bestD) { bestD = d; best = z; }
+        }
+        return best;
+      }
+
+      // ================================================================
+      // 3. ADAPTER VALIDATOR (OFFLINE + HOOK ASYNC GEMINI SERVER-SIDE)
+      // ================================================================
+      const BAD_WORDS = [
+        'anjing', 'babi', 'bangsat', 'kontol', 'memek', 'goblok', 'tolol', 'bajingan',
+        'fuck', 'shit', 'bitch', 'asshole', 'bastard', 'idiot', 'damn'
+      ];
+      const FUTURE_TIME_HINTS = [
+        'tomorrow', 'tonight', 'next', 'later', 'soon', 'this evening', 'this afternoon',
+        'this weekend', 'this week', 'this month', 'this year', 'monday', 'tuesday',
+        'wednesday', 'thursday', 'friday', 'saturday', 'sunday', 'in two', 'in a '
+      ];
+      const FUTURE_TIME_REGEX = /\b(at\s+\d{1,2}(:\d{2})?\s*(am|pm|o'clock)?|by\s+(tomorrow|tonight|monday|tuesday|wednesday|thursday|friday|saturday|sunday|next|\d{4}|january|february|march|april|may|june|july|august|september|october|november|december)|on\s+(monday|tuesday|wednesday|thursday|friday|saturday|sunday|the\s+\d{1,2}))\b/i;
+
+      const ValidatorAdapter = {
+        /**
+         * Validasi offline dengan kontrak JSON tetap:
+         * {
+         *   is_safe, detected_tense, matches_target_tense,
+         *   grammar_score, correction_if_needed, spirit_reply_id, zone_id
+         * }
+         */
+        validateOffline(rawText, zoneId, selectedTense) {
+          const text = String(rawText || '').trim();
+          const lower = text.toLowerCase();
+          const zone = ZONES[zoneId] || ZONES.center;
+          const allowed = zone.allowedTenses;
+          const target = selectedTense || zone.defaultTense;
+
+          const make = (partial) => ({
+            is_safe: true,
+            detected_tense: 'unclear',
+            matches_target_tense: false,
+            grammar_score: 0,
+            correction_if_needed: '',
+            spirit_reply_id: '',
+            zone_id: zone.id,
+            ...partial
+          });
+
+          // Pemeriksaan keamanan & anti-spam
+          if (!text) {
+            return make({
+              is_safe: false,
+              spirit_reply_id: 'Kertas harapanmu masih kosong. Tulis satu kalimat Bahasa Inggris sederhana terlebih dahulu, ya.'
+            });
+          }
+          if (/[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}/i.test(text)) {
+            return make({
+              is_safe: false,
+              spirit_reply_id: 'Demi keamanan bersama, mohon jangan menuliskan alamat email di kertas harapan.'
+            });
+          }
+          if (/(\+?\d[\d\s\-()]{7,}\d)/.test(text)) {
+            return make({
+              is_safe: false,
+              spirit_reply_id: 'Demi privasimu, mohon jangan mencantumkan nomor telepon di kertas harapan.'
+            });
+          }
+          if (BAD_WORDS.some(w => new RegExp(`\\b${w}\\b`, 'i').test(lower))) {
+            return make({
+              is_safe: false,
+              spirit_reply_id: 'Roh Pohon hanya menjaga kalimat yang lembut, sopan, dan ramah bagi semua penjelajah.'
+            });
+          }
+          const words = text.split(/\s+/).filter(Boolean);
+          if (text.length < 8 || words.length < 3 || /(.)\1{5,}/.test(text)) {
+            return make({
+              is_safe: false,
+              spirit_reply_id: 'Kalimat masih terlalu singkat atau belum jelas. Coba tulis minimal tiga kata yang utuh.'
+            });
+          }
+
+          // Kesalahan umum pembelajar Indonesia
+          if (/\b(i|you|we|they|he|she|it)\s+going\s+to\b/i.test(text)) {
+            const fixed = text.replace(/\b(i)\s+going\s+to\b/i, '$1 am going to')
+              .replace(/\b(you|we|they)\s+going\s+to\b/i, '$1 are going to')
+              .replace(/\b(he|she|it)\s+going\s+to\b/i, '$1 is going to');
+            return make({
+              detected_tense: 'be_going_to',
+              grammar_score: 64,
+              correction_if_needed: fixed,
+              spirit_reply_id: 'Hampir tepat! Sebelum "going to" perlu kata bantu am/is/are sesuai subjeknya. Roh Pohon sudah menyiapkan versi yang lebih rapi.'
+            });
+          }
+          if (/\bwill\s+to\s+([a-z]+)\b/i.test(text)) {
+            const fixed = text.replace(/\bwill\s+to\s+([a-z]+)\b/i, 'will $1');
+            return make({
+              detected_tense: 'will',
+              grammar_score: 68,
+              correction_if_needed: fixed,
+              spirit_reply_id: 'Sedikit lagi pas! Setelah "will" tidak perlu kata "to", langsung kata kerja dasar (V1).'
+            });
+          }
+          if (/\bwill\s+going\s+to\b/i.test(text)) {
+            const fixed = text.replace(/\bwill\s+going\s+to\b/i, 'will');
+            return make({
+              detected_tense: 'unclear',
+              grammar_score: 60,
+              correction_if_needed: fixed,
+              spirit_reply_id: 'Pilih salah satu saja: gunakan "will" atau "am/is/are going to", jangan digabung bersamaan.'
+            });
+          }
+          if (/\b(will|'ll|shall)\s+have\s+[a-z]+ing\b/i.test(text)) {
+            return make({
+              detected_tense: 'future_perfect',
+              grammar_score: 62,
+              correction_if_needed: '',
+              spirit_reply_id: 'Untuk Future Perfect gunakan "will have + V3" (misal: will have finished), atau gunakan "will be + V-ing" untuk Future Continuous.'
+            });
+          }
+          if (/\b(will|'ll|shall)\s+be\s+[a-z]+(ed|en)\b/i.test(text) && !/\b(tired|excited|prepared|happy|ready|focused|finished)\b/i.test(lower)) {
+            return make({
+              detected_tense: 'future_continuous',
+              grammar_score: 65,
+              correction_if_needed: '',
+              spirit_reply_id: 'Untuk aktivitas sedang berlangsung di masa depan, gunakan "will be + V-ing" (contoh: will be reading).'
+            });
+          }
+
+          // Deteksi 5 pola Future Tense
+          const isFuturePerfect = /\b(will|won't|'ll|shall)\s+(not\s+)?have\s+[a-z]{2,}\b/i.test(text);
+          const isFutureContinuous = /\b(will|won't|'ll|shall)\s+(not\s+)?be\s+[a-z]{2,}ing\b/i.test(text);
+          const isBeGoingTo = /\b(am|is|are|'m|'re|'s)\s+(not\s+)?going\s+to\s+[a-z]+/i.test(text);
+          const isWill = /\b(will|won't|shall)\s+(not\s+)?[a-z]+/i.test(text) || /\b(i|you|we|they|he|she|it)'ll\s+[a-z]+/i.test(text);
+          const isPresentCont = /\b(am|is|are|'m|'re|'s)\s+(not\s+)?[a-z]{2,}ing\b/i.test(text) && !isBeGoingTo;
+
+          let detected = 'unclear';
+          if (isFuturePerfect) detected = 'future_perfect';
+          else if (isFutureContinuous) detected = 'future_continuous';
+          else if (isBeGoingTo) detected = 'be_going_to';
+          else if (isWill) detected = 'will';
+          else if (isPresentCont) detected = 'present_continuous';
+
+          if (detected === 'unclear') {
+            return make({
+              detected_tense: 'unclear',
+              grammar_score: 38,
+              spirit_reply_id: `Pola Future Tense belum terbaca di kalimat ini. Coba gunakan pola ${zone.subtitle} seperti contoh di atas.`
+            });
+          }
+
+          // Cek kecocokan terhadap zona & pilihan pengguna
+          const matchesZone = allowed.includes(detected);
+          const matchesSelected = zone.id === 'center' ? detected === target : matchesZone;
+          const hasTimeCue = FUTURE_TIME_HINTS.some(k => new RegExp(`\\b${k.trim()}\\b`, 'i').test(lower)) || FUTURE_TIME_REGEX.test(text);
+          const hasProperCap = /^[A-Z]/.test(text);
+          const hasEndPunct = /[.!?]$/.test(text);
+
+          let score = 88;
+          if (hasProperCap) score += 6;
+          if (hasEndPunct) score += 6;
+          let correction = '';
+
+          if (!hasProperCap || !hasEndPunct) {
+            correction = text.charAt(0).toUpperCase() + text.slice(1) + (hasEndPunct ? '' : '.');
+          }
+
+          if (detected === 'present_continuous' && !hasTimeCue) {
+            return make({
+              detected_tense: detected,
+              matches_target_tense: matchesSelected,
+              grammar_score: 76,
+              correction_if_needed: text.replace(/[.!?]*$/, '') + ' tomorrow.',
+              spirit_reply_id: 'Kalimat Present Continuous-mu sudah baik! Tambahkan penanda waktu seperti "tomorrow" atau "at 7 PM" agar jelas menjadi jadwal mendatang.'
+            });
+          }
+
+          if (!matchesZone) {
+            const targetNames = allowed.map(t => TENSE_META[t].short).join(' / ');
+            return make({
+              detected_tense: detected,
+              matches_target_tense: false,
+              grammar_score: Math.min(score, 85),
+              correction_if_needed: correction,
+              spirit_reply_id: `Kalimatmu bagus dan memakai "${TENSE_META[detected].short}", namun ${zone.name} berfokus pada "${targetNames}". Kamu bisa menyesuaikan atau tetap menggantungnya di zona yang cocok.`
+            });
+          }
+
+          if (zone.id === 'center' && detected !== target) {
+            return make({
+              detected_tense: detected,
+              matches_target_tense: false,
+              grammar_score: score,
+              correction_if_needed: correction,
+              spirit_reply_id: `Kalimatmu terbaca sebagai "${TENSE_META[detected].short}", berbeda dari kartu "${TENSE_META[target].short}" yang dipilih. Sesuaikan warnanya agar pas di dahan.`
+            });
+          }
+
+          return make({
+            detected_tense: detected,
+            matches_target_tense: true,
+            grammar_score: Math.min(100, score),
+            correction_if_needed: score < 100 ? correction : '',
+            spirit_reply_id: `Indah sekali! Kalimat ${TENSE_META[detected].short}-mu terasa hangat dan siap berayun bersama angin di ${zone.name}.`
+          });
+        },
+
+        /**
+         * Hook asinkron untuk menyambungkan validator AI di server (mis. Gemini API)
+         * TANPA menaruh API key di browser.
+         * Ganti implementasi di dalam blok komentar ketika endpoint /api/validate-wish siap.
+         */
+        async validateWish(rawText, zoneId, selectedTense) {
+          /*
+          // Contoh integrasi server-side Gemini API:
+          try {
+            const resp = await fetch('/api/validate-wish', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ text: rawText, zone_id: zoneId, target_tense: selectedTense })
+            });
+            if (resp.ok) {
+              const data = await resp.json();
+              if (typeof data.is_safe === 'boolean' && data.spirit_reply_id) {
+                return data;
+              }
+            }
+          } catch (_err) {
+            // Jatuh kembali ke validator offline bila server tidak tersedia
+          }
+          */
+          return this.validateOffline(rawText, zoneId, selectedTense);
+        }
+      };
+
+      // ================================================================
+      // 4. ADAPTER PENYIMPANAN (localStorage v2 + MIGRASI v1 + HOOK CLOUD)
+      // ================================================================
+      const StorageAdapter = {
+        /**
+         * Titik integrasi Firebase Firestore atau Supabase untuk 15.000+ pemain asinkron:
+         * - loadAll()   -> query collection/table wishes dengan limit & pagination per zone_id
+         * - addWish()   -> insert dokumen baru dengan created_at server timestamp
+         * - toggleLike()-> FieldValue.increment(1) / RPC increment_wish_like
+         * - removeWish()-> delete dokumen milik user.uid
+         */
+        defaultState() {
+          return {
+            version: 2,
+            wishes: JSON.parse(JSON.stringify(SEED_WISHES)),
+            lastName: '',
+            timeOfDay: 'pagi',
+            autoCycle: false,
+            muted: false,
+            visitedZones: ['center'],
+            collectedNotes: []
+          };
+        },
+
+        migrateFromV1(rawV1) {
+          try {
+            const old = JSON.parse(rawV1);
+            if (!old || !Array.isArray(old.wishes)) return null;
+            const migratedWishes = old.wishes.map((w, idx) => ({
+              id: w.id || `migrated-${idx}-${Date.now()}`,
+              zoneId: ZONES[w.zoneId] ? w.zoneId : 'center',
+              name: String(w.name || 'Penjelajah').slice(0, 24),
+              message: String(w.message || '').slice(0, 160),
+              tense: TENSE_META[w.tense] ? w.tense : 'will',
+              likes: Number(w.likes) || 0,
+              createdAt: w.createdAt || new Date().toISOString().slice(0, 10),
+              isStarter: Boolean(w.isStarter)
+            })).filter(w => w.message.length > 0);
+            return {
+              version: 2,
+              wishes: migratedWishes.length > 0 ? migratedWishes : JSON.parse(JSON.stringify(SEED_WISHES)),
+              lastName: typeof old.lastName === 'string' ? old.lastName : '',
+              timeOfDay: ['pagi', 'senja', 'malam'].includes(old.timeOfDay) ? old.timeOfDay : 'pagi',
+              autoCycle: false,
+              muted: Boolean(old.muted),
+              visitedZones: ['center'],
+              collectedNotes: []
+            };
+          } catch (_err) {
+            return null;
+          }
+        },
+
+        loadAll() {
+          try {
+            const rawV2 = localStorage.getItem(STORAGE_KEY_V2);
+            if (rawV2) {
+              const p = JSON.parse(rawV2);
+              if (p && Array.isArray(p.wishes)) {
+                return {
+                  version: 2,
+                  wishes: p.wishes,
+                  lastName: typeof p.lastName === 'string' ? p.lastName : '',
+                  timeOfDay: ['pagi', 'senja', 'malam'].includes(p.timeOfDay) ? p.timeOfDay : 'pagi',
+                  autoCycle: Boolean(p.autoCycle),
+                  muted: Boolean(p.muted),
+                  visitedZones: Array.isArray(p.visitedZones) && p.visitedZones.length ? p.visitedZones : ['center'],
+                  collectedNotes: Array.isArray(p.collectedNotes) ? p.collectedNotes : []
+                };
+              }
+            }
+            const rawV1 = localStorage.getItem(LEGACY_STORAGE_KEY_V1);
+            if (rawV1) {
+              const migrated = this.migrateFromV1(rawV1);
+              if (migrated) {
+                this.saveAll(migrated);
+                return migrated;
+              }
+            }
+          } catch (_err) {
+            // Abaikan error storage (misal mode privat ketat)
+          }
+          const seed = this.defaultState();
+          this.saveAll(seed);
+          return seed;
+        },
+
+        saveAll(data) {
+          try {
+            localStorage.setItem(STORAGE_KEY_V2, JSON.stringify({
+              version: 2,
+              wishes: data.wishes,
+              lastName: data.lastName,
+              timeOfDay: data.timeOfDay,
+              autoCycle: data.autoCycle,
+              muted: data.muted,
+              visitedZones: data.visitedZones,
+              collectedNotes: data.collectedNotes
+            }));
+          } catch (_err) {
+            // Abaikan kuota penuh
+          }
+        },
+
+        exportJson(data) {
+          return JSON.stringify({
+            app: 'wish_island_v2',
+            exportedAt: new Date().toISOString(),
+            wishes: data.wishes,
+            visitedZones: data.visitedZones,
+            collectedNotes: data.collectedNotes
+          }, null, 2);
+        },
+
+        importJson(rawJson, currentState) {
+          const parsed = JSON.parse(rawJson);
+          const list = Array.isArray(parsed) ? parsed : (Array.isArray(parsed.wishes) ? parsed.wishes : null);
+          if (!list) throw new Error('Format berkas JSON belum sesuai.');
+          const existingIds = new Set(currentState.wishes.map(w => w.id));
+          let added = 0;
+          list.forEach((item, idx) => {
+            if (!item || typeof item.message !== 'string' || !item.message.trim()) return;
+            const id = item.id && !existingIds.has(item.id) ? String(item.id) : `imp-${Date.now()}-${idx}`;
+            existingIds.add(id);
+            currentState.wishes.push({
+              id,
+              zoneId: ZONES[item.zoneId] ? item.zoneId : 'center',
+              name: String(item.name || 'Penjelajah').slice(0, 24),
+              message: String(item.message).trim().slice(0, 160),
+              tense: TENSE_META[item.tense] ? item.tense : 'will',
+              likes: Math.max(0, Number(item.likes) || 0),
+              createdAt: typeof item.createdAt === 'string' ? item.createdAt : new Date().toISOString().slice(0, 10),
+              isStarter: Boolean(item.isStarter)
+            });
+            added++;
+          });
+          if (Array.isArray(parsed.visitedZones)) {
+            parsed.visitedZones.forEach(z => {
+              if (ZONES[z] && !currentState.visitedZones.includes(z)) currentState.visitedZones.push(z);
+            });
+          }
+          if (Array.isArray(parsed.collectedNotes)) {
+            const validIds = new Set(FIREFLY_NOTES.map(n => n.id));
+            parsed.collectedNotes.forEach(n => {
+              if (validIds.has(n) && !currentState.collectedNotes.includes(n)) currentState.collectedNotes.push(n);
+            });
+          }
+          this.saveAll(currentState);
+          return added;
+        }
+      };
+
+      // Ekspor referensi inti untuk pengujian unit otomatis (Node/vm) tanpa duplikasi
+      window.WishIslandCore = {
+        WORLD_W, WORLD_H, ZONES, BRIDGES, HARBOR_DOCK, COLLIDERS,
+        FIREFLY_NOTES, SEED_WISHES, MAX_VISIBLE_TAGS_PER_LANDMARK,
+        STORAGE_KEY_V2, LEGACY_STORAGE_KEY_V1,
+        isWalkable, isInsideZone, isOnBridge, getZoneAt,
+        ValidatorAdapter, StorageAdapter
+      };
+
+      // ================================================================
+      // 5. STATE PERMAINAN & CACHE VISUAL
+      // ================================================================
+      const state = StorageAdapter.loadAll();
+      let gameMode = 'title'; // 'title' | 'playing'
+      let currentZoneId = 'center';
+      let visibleByZone = {};
+      let activeLandmarkZoneId = 'center';
+      let selectedTense = 'will';
+      let activeReadId = null;
+      let activeNpc = null;
+      let nearestInteract = null;
+      let hoveredTag = null;
+      let tagHitboxes = [];
+      let sittingBench = null;
+      let telescopeActive = false;
+      let telescopeTimer = 0;
+      let autoTimeAcc = 0;
+
+      const isTouchDevice = ('ontouchstart' in window) || navigator.maxTouchPoints > 0 || window.matchMedia('(pointer: coarse)').matches;
+      if (isTouchDevice) document.body.classList.add('touch-device');
+
+      const player = {
+        x: ZONES.center.spawn.x,
+        y: ZONES.center.spawn.y,
+        targetX: null,
+        targetY: null,
+        facing: 1,
+        walkPhase: 0,
+        moving: false,
+        stepDustTimer: 0
+      };
+
+      const camera = {
+        x: ZONES.center.cx,
+        y: ZONES.center.cy - 20
+      };
+
+      const keys = Object.create(null);
+      const touchDirs = { up: false, down: false, left: false, right: false };
+
+      // Partikel & efek atmosfer
+      const ripples = [];
+      const particles = [];
+      const butterflies = Array.from({ length: 12 }, (_, i) => {
+        const z = ZONE_LIST[i % ZONE_LIST.length];
+        return {
+          x: z.cx + (Math.random() - 0.5) * z.rx,
+          y: z.cy + (Math.random() - 0.5) * z.ry,
+          baseX: z.cx, baseY: z.cy,
+          phase: Math.random() * Math.PI * 2,
+          color: i % 3 === 0 ? '#fff5c8' : i % 3 === 1 ? '#f8c3ba' : '#c6e8f8'
+        };
+      });
+      const petals = Array.from({ length: 42 }, (_, i) => ({
+        x: Math.random() * WORLD_W,
+        y: Math.random() * WORLD_H,
+        vx: 16 + Math.random() * 20,
+        vy: 10 + Math.random() * 14,
+        rot: Math.random() * Math.PI * 2,
+        vr: (Math.random() - 0.5) * 1.4,
+        size: 3.5 + Math.random() * 3.5,
+        color: i % 3 === 0 ? '#f8cf96' : i % 3 === 1 ? '#f7bcb5' : '#e4efc7'
+      }));
+      const rainClouds = [
+        { x: 520, y: 980, r: 58, speed: 9 },
+        { x: 740, y: 1030, r: 46, speed: 12 },
+        { x: 460, y: 1120, r: 42, speed: 7 }
+      ];
+      const skyLanterns = Array.from({ length: 10 }, (_, i) => ({
+        x: 1360 + (i * 53) % 480,
+        y: 260 + (i * 61) % 340,
+        vy: 14 + (i % 4) * 4,
+        phase: i * 1.3
+      }));
+
+      // ================================================================
+      // 6. AUDIO PROSEDURAL (WEB AUDIO CHIMES + ANGIN LAUT)
+      // ================================================================
+      let audioCtx = null;
+      let breezeGain = null;
+
+      function ensureAudio() {
+        if (state.muted) return null;
+        if (!audioCtx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return null;
+          audioCtx = new AC();
+          startBreezeLoop(audioCtx);
+        }
+        if (audioCtx.state === 'suspended') {
+          audioCtx.resume().catch(() => {});
+        }
+        if (breezeGain && audioCtx) {
+          breezeGain.gain.setTargetAtTime(0.025, audioCtx.currentTime, 0.25);
+        }
+        return audioCtx;
+      }
+
+      function startBreezeLoop(ctx) {
+        const bufferSize = ctx.sampleRate * 2;
+        const buf = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+        const out = buf.getChannelData(0);
+        let last = 0;
+        for (let i = 0; i < bufferSize; i++) {
+          const white = Math.random() * 2 - 1;
+          out[i] = (last + 0.02 * white) / 1.02;
+          last = out[i];
+          out[i] *= 2.4;
+        }
+        const src = ctx.createBufferSource();
+        src.buffer = buf;
+        src.loop = true;
+
+        const filter = ctx.createBiquadFilter();
+        filter.type = 'lowpass';
+        filter.frequency.value = 340;
+
+        breezeGain = ctx.createGain();
+        breezeGain.gain.value = state.muted ? 0 : 0.025;
+
+        src.connect(filter);
+        filter.connect(breezeGain);
+        breezeGain.connect(ctx.destination);
+        src.start();
+      }
+
+      function updateAudioMuteState() {
+        document.getElementById('iconSoundOn').style.display = state.muted ? 'none' : 'block';
+        document.getElementById('iconSoundOff').style.display = state.muted ? 'block' : 'none';
+        if (breezeGain && audioCtx) {
+          breezeGain.gain.setTargetAtTime(state.muted ? 0 : 0.025, audioCtx.currentTime, 0.2);
+        }
+      }
+
+      function playChime(notes = [523.25, 659.25], dur = 0.34, vol = 0.065) {
+        const ctxA = ensureAudio();
+        if (!ctxA) return;
+        const now = ctxA.currentTime;
+        notes.forEach((freq, i) => {
+          const osc = ctxA.createOscillator();
+          const g = ctxA.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, now + i * 0.065);
+          g.gain.setValueAtTime(0.0001, now + i * 0.065);
+          g.gain.exponentialRampToValueAtTime(vol, now + i * 0.065 + 0.02);
+          g.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.065 + dur);
+          osc.connect(g);
+          g.connect(ctxA.destination);
+          osc.start(now + i * 0.065);
+          osc.stop(now + i * 0.065 + dur + 0.03);
+        });
+      }
+
+      // ================================================================
+      // 7. CANVAS, OFFSCREEN TERRAIN CACHE & POLA KERTAS
+      // ================================================================
+      const canvas = document.getElementById('world');
+      const ctx = canvas.getContext('2d');
+      const minimapCanvas = document.getElementById('minimap');
+      const mctx = minimapCanvas.getContext('2d');
+
+      let vw = window.innerWidth;
+      let vh = window.innerHeight;
+      let dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+      // Pola grain kertas prosedural ringan (256x256 offscreen)
+      const grainCanvas = document.createElement('canvas');
+      grainCanvas.width = 180;
+      grainCanvas.height = 180;
+      const gctx = grainCanvas.getContext('2d');
+      for (let i = 0; i < 650; i++) {
+        gctx.fillStyle = i % 2 === 0 ? 'rgba(61,47,36,0.035)' : 'rgba(255,250,238,0.04)';
+        gctx.fillRect((i * 47) % 180, (i * 83) % 180, 2, 2);
+      }
+      const grainPattern = ctx.createPattern(grainCanvas, 'repeat');
+
+      // Palet waktu (Pagi / Senja / Malam)
+      const PALETTES = {
+        pagi: {
+          seaA: '#70b9cb', seaB: '#4a8fa8',
+          foam: 'rgba(255, 252, 243, 0.72)',
+          cliff: '#9e7c5a', cliffDark: '#7a5d42',
+          wash: 'rgba(255, 246, 214, 0.04)',
+          lantern: 0.25, moon: 0, treeA: '#4d8a55', treeB: '#6eb065', treeC: '#9ed17f'
+        },
+        senja: {
+          seaA: '#8b7892', seaB: '#51537a',
+          foam: 'rgba(255, 224, 186, 0.56)',
+          cliff: '#85624a', cliffDark: '#644835',
+          wash: 'rgba(244, 152, 92, 0.14)',
+          lantern: 0.82, moon: 0.12, treeA: '#406f49', treeB: '#709b54', treeC: '#cbb86b'
+        },
+        malam: {
+          seaA: '#233b5c', seaB: '#15253e',
+          foam: 'rgba(182, 214, 236, 0.36)',
+          cliff: '#53443c', cliffDark: '#3b302a',
+          wash: 'rgba(20, 32, 64, 0.32)',
+          lantern: 1.0, moon: 0.9, treeA: '#23423b', treeB: '#315d4d', treeC: '#4a7f63'
+        }
+      };
+
+      // Cache statis terrain kepulauan
+      const TERRAIN_SCALE = isTouchDevice ? 0.5 : 0.75;
+      const terrainCanvas = document.createElement('canvas');
+      terrainCanvas.width = Math.round(WORLD_W * TERRAIN_SCALE);
+      terrainCanvas.height = Math.round(WORLD_H * TERRAIN_SCALE);
+      const tctx = terrainCanvas.getContext('2d');
+      let cachedTerrainTime = null;
+
+      function traceIslandPath(c, zone, scale = 1, yOff = 0) {
+        const steps = 64;
+        c.beginPath();
+        for (let i = 0; i <= steps; i++) {
+          const ang = (i / steps) * Math.PI * 2;
+          const f = getIslandRadiusFactor(zone, ang) * scale;
+          const px = zone.cx + Math.cos(ang) * zone.rx * f;
+          const py = zone.cy + Math.sin(ang) * zone.ry * f + yOff;
+          if (i === 0) c.moveTo(px, py);
+          else c.lineTo(px, py);
+        }
+        c.closePath();
+      }
+
+      function rebuildTerrainCache() {
+        const pal = PALETTES[state.timeOfDay] || PALETTES.pagi;
+        cachedTerrainTime = state.timeOfDay;
+        tctx.save();
+        tctx.setTransform(TERRAIN_SCALE, 0, 0, TERRAIN_SCALE, 0, 0);
+
+        // Laut cat air berlapis
+        const seaGrad = tctx.createRadialGradient(1600, 1200, 260, 1600, 1200, 1950);
+        seaGrad.addColorStop(0, pal.seaA);
+        seaGrad.addColorStop(1, pal.seaB);
+        tctx.fillStyle = seaGrad;
+        tctx.fillRect(0, 0, WORLD_W, WORLD_H);
+
+        // Riak kontur dangkal cat air berlapis di sekitar setiap pulau
+        ZONE_LIST.forEach(z => {
+          tctx.save();
+          traceIslandPath(tctx, z, 1.2, 14);
+          tctx.fillStyle = state.timeOfDay === 'malam' ? 'rgba(90,145,180,0.08)' : 'rgba(170,228,224,0.18)';
+          tctx.fill();
+          traceIslandPath(tctx, z, 1.12, 10);
+          tctx.fillStyle = 'rgba(255,252,244,0.14)';
+          tctx.fill();
+          traceIslandPath(tctx, z, 1.06, 6);
+          tctx.strokeStyle = pal.foam;
+          tctx.lineWidth = 5;
+          tctx.stroke();
+          tctx.restore();
+        });
+
+        // Jembatan kayu melengkung & tangga batu (digambar di bawah bibir tebing/di atas laut)
+        BRIDGES.forEach(b => {
+          tctx.save();
+          // Bayangan jembatan di air
+          tctx.fillStyle = 'rgba(26, 34, 46, 0.25)';
+          tctx.fillRect(b.x1 + 6, b.y1 + 16, b.x2 - b.x1, b.y2 - b.y1);
+
+          const isWood = b.style === 'wood';
+          tctx.fillStyle = isWood ? '#c79868' : '#d8cfbd';
+          tctx.strokeStyle = INK;
+          tctx.lineWidth = 3;
+          tctx.beginPath();
+          tctx.roundRect(b.x1, b.y1, b.x2 - b.x1, b.y2 - b.y1, 12);
+          tctx.fill();
+          tctx.stroke();
+
+          // Papan kayu / tangga batu + tiang pagar bulat artistik
+          tctx.strokeStyle = isWood ? 'rgba(61,47,36,0.45)' : 'rgba(61,47,36,0.34)';
+          tctx.lineWidth = 2;
+          if (b.orientation === 'v') {
+            for (let py = b.y1 + 16; py < b.y2 - 8; py += isWood ? 16 : 20) {
+              tctx.beginPath();
+              tctx.moveTo(b.x1 + 6, py);
+              tctx.lineTo(b.x2 - 6, py);
+              tctx.stroke();
+            }
+            tctx.fillStyle = isWood ? '#8f623d' : '#a89e8c';
+            tctx.fillRect(b.x1 - 5, b.y1 + 4, 12, b.y2 - b.y1 - 8);
+            tctx.fillRect(b.x2 - 7, b.y1 + 4, 12, b.y2 - b.y1 - 8);
+            tctx.strokeStyle = INK;
+            tctx.lineWidth = 2.2;
+            tctx.strokeRect(b.x1 - 5, b.y1 + 4, 12, b.y2 - b.y1 - 8);
+            tctx.strokeRect(b.x2 - 7, b.y1 + 4, 12, b.y2 - b.y1 - 8);
+            for (let py = b.y1 + 20; py <= b.y2 - 16; py += 58) {
+              [b.x1 + 1, b.x2 - 1].forEach(px => {
+                tctx.fillStyle = isWood ? '#b47d4d' : '#c9c0ad';
+                tctx.beginPath(); tctx.arc(px, py, 8, 0, Math.PI * 2); tctx.fill(); tctx.stroke();
+              });
+            }
+          } else {
+            for (let px = b.x1 + 16; px < b.x2 - 8; px += 16) {
+              tctx.beginPath();
+              tctx.moveTo(px, b.y1 + 6);
+              tctx.lineTo(px, b.y2 - 6);
+              tctx.stroke();
+            }
+            tctx.fillStyle = '#8f623d';
+            tctx.fillRect(b.x1 + 4, b.y1 - 5, b.x2 - b.x1 - 8, 12);
+            tctx.fillRect(b.x1 + 4, b.y2 - 7, b.x2 - b.x1 - 8, 12);
+            tctx.strokeStyle = INK;
+            tctx.lineWidth = 2.2;
+            tctx.strokeRect(b.x1 + 4, b.y1 - 5, b.x2 - b.x1 - 8, 12);
+            tctx.strokeRect(b.x1 + 4, b.y2 - 7, b.x2 - b.x1 - 8, 12);
+            for (let px = b.x1 + 20; px <= b.x2 - 16; px += 58) {
+              [b.y1 + 1, b.y2 - 1].forEach(py => {
+                tctx.fillStyle = '#b47d4d';
+                tctx.beginPath(); tctx.arc(px, py, 8, 0, Math.PI * 2); tctx.fill(); tctx.stroke();
+              });
+            }
+          }
+          tctx.restore();
+        });
+
+        // Gambar setiap pulau organik (tebing bawah + rumput cat air + tekstur jalur)
+        ZONE_LIST.forEach(z => {
+          // Tebing tanah bawah
+          tctx.save();
+          traceIslandPath(tctx, z, 1.0, 26);
+          tctx.fillStyle = pal.cliffDark;
+          tctx.fill();
+          tctx.lineWidth = 3;
+          tctx.strokeStyle = INK;
+          tctx.stroke();
+
+          traceIslandPath(tctx, z, 1.0, 12);
+          tctx.fillStyle = pal.cliff;
+          tctx.fill();
+
+          // Rumput utama cat air
+          const gGrad = tctx.createRadialGradient(z.cx - 40, z.cy - 40, 25, z.cx, z.cy, z.rx * 1.05);
+          gGrad.addColorStop(0, z.grassTop);
+          gGrad.addColorStop(0.6, z.grassMid);
+          gGrad.addColorStop(1, z.grassBot);
+          traceIslandPath(tctx, z, 1.0, 0);
+          tctx.fillStyle = gGrad;
+          tctx.fill();
+          tctx.lineWidth = 3.2;
+          tctx.strokeStyle = INK;
+          tctx.stroke();
+
+          // Noda cat air lembut di atas rumput
+          for (let i = 0; i < 6; i++) {
+            const ang = i * 1.05 + z.phase;
+            const wx = z.cx + Math.cos(ang) * z.rx * 0.42;
+            const wy = z.cy + Math.sin(ang) * z.ry * 0.36;
+            tctx.fillStyle = i % 2 === 0 ? 'rgba(255,250,220,0.12)' : 'rgba(42,78,48,0.10)';
+            tctx.beginPath();
+            tctx.ellipse(wx, wy, 72, 42, ang * 0.4, 0, Math.PI * 2);
+            tctx.fill();
+          }
+
+          // Lingkaran batu plaza di Pulau Harapan
+          if (z.id === 'center') {
+            tctx.fillStyle = '#e5d8be';
+            tctx.strokeStyle = 'rgba(61,47,36,0.5)';
+            tctx.lineWidth = 2.2;
+            tctx.beginPath();
+            tctx.ellipse(1600, 1205, 165, 112, 0, 0, Math.PI * 2);
+            tctx.fill();
+            tctx.stroke();
+            tctx.beginPath();
+            tctx.ellipse(1600, 1205, 130, 86, 0, 0, Math.PI * 2);
+            tctx.stroke();
+          }
+          // Teras batu atas di Tebing Awan
+          if (z.id === 'cliff') {
+            tctx.fillStyle = '#e4dfd2';
+            tctx.strokeStyle = 'rgba(61,47,36,0.45)';
+            tctx.lineWidth = 2;
+            tctx.beginPath();
+            tctx.ellipse(1600, 445, 155, 86, 0, 0, Math.PI * 2);
+            tctx.fill();
+            tctx.stroke();
+          }
+          // Kolam lumut kecil di Hutan Bambu
+          if (z.id === 'bamboo') {
+            tctx.fillStyle = '#75b5ba';
+            tctx.strokeStyle = INK;
+            tctx.lineWidth = 2.2;
+            tctx.beginPath();
+            tctx.ellipse(795, 1110, 56, 32, -0.15, 0, Math.PI * 2);
+            tctx.fill();
+            tctx.stroke();
+          }
+          tctx.restore();
+        });
+
+        // Gambar ulang deck jembatan di atas bibir rumput agar transisi seam mulus & jelas
+        BRIDGES.forEach(b => {
+          tctx.save();
+          const isWood = b.style === 'wood';
+          tctx.fillStyle = isWood ? '#cf9f6e' : '#e2dac8';
+          tctx.strokeStyle = INK;
+          tctx.lineWidth = 2.4;
+          tctx.beginPath();
+          tctx.roundRect(b.x1 + 4, b.y1 + 6, b.x2 - b.x1 - 8, b.y2 - b.y1 - 12, 8);
+          tctx.fill();
+          tctx.stroke();
+          tctx.strokeStyle = 'rgba(61,47,36,0.34)';
+          tctx.lineWidth = 1.6;
+          if (b.orientation === 'v') {
+            for (let py = b.y1 + 18; py < b.y2 - 12; py += isWood ? 16 : 20) {
+              tctx.beginPath(); tctx.moveTo(b.x1 + 8, py); tctx.lineTo(b.x2 - 8, py); tctx.stroke();
+            }
+          } else {
+            for (let px = b.x1 + 18; px < b.x2 - 12; px += 16) {
+              tctx.beginPath(); tctx.moveTo(px, b.y1 + 10); tctx.lineTo(px, b.y2 - 10); tctx.stroke();
+            }
+          }
+          tctx.restore();
+        });
+
+        // Dermaga selatan tambahan di Dermaga Lentera
+        tctx.save();
+        tctx.fillStyle = 'rgba(28,36,48,0.24)';
+        tctx.fillRect(HARBOR_DOCK.x1 + 8, HARBOR_DOCK.y1 + 16, HARBOR_DOCK.x2 - HARBOR_DOCK.x1, HARBOR_DOCK.y2 - HARBOR_DOCK.y1);
+        tctx.fillStyle = '#bd8c5f';
+        tctx.strokeStyle = INK;
+        tctx.lineWidth = 3;
+        tctx.fillRect(HARBOR_DOCK.x1, HARBOR_DOCK.y1, HARBOR_DOCK.x2 - HARBOR_DOCK.x1, HARBOR_DOCK.y2 - HARBOR_DOCK.y1);
+        tctx.strokeRect(HARBOR_DOCK.x1, HARBOR_DOCK.y1, HARBOR_DOCK.x2 - HARBOR_DOCK.x1, HARBOR_DOCK.y2 - HARBOR_DOCK.y1);
+        tctx.strokeStyle = 'rgba(61,47,36,0.45)';
+        tctx.lineWidth = 1.8;
+        for (let py = HARBOR_DOCK.y1 + 16; py < HARBOR_DOCK.y2; py += 16) {
+          tctx.beginPath(); tctx.moveTo(HARBOR_DOCK.x1 + 4, py); tctx.lineTo(HARBOR_DOCK.x2 - 4, py); tctx.stroke();
+        }
+        tctx.restore();
+
+        // Jalur batu pijakan menuju setiap jembatan & bunga liar
+        const stonePaths = [
+          [1600, 1410, 1600, 1295],
+          [1600, 965, 1600, 1085],
+          [1245, 1200, 1445, 1200],
+          [1755, 1200, 1955, 1200],
+          [940, 1200, 725, 1185],
+          [2260, 1200, 2450, 1185],
+          [1600, 1775, 1600, 1845],
+          [1600, 1925, 1600, 2070],
+          [1600, 635, 1600, 505]
+        ];
+        stonePaths.forEach(([sx, sy, ex, ey]) => {
+          const steps = 6;
+          for (let i = 0; i <= steps; i++) {
+            const p = i / steps;
+            const px = sx + (ex - sx) * p + Math.sin(i * 1.9) * 8;
+            const py = sy + (ey - sy) * p + Math.cos(i * 1.5) * 4;
+            tctx.fillStyle = '#ece1ca';
+            tctx.strokeStyle = 'rgba(61,47,36,0.52)';
+            tctx.lineWidth = 1.6;
+            tctx.beginPath();
+            tctx.ellipse(px, py, 16 - (i % 2) * 3, 9, (i % 3 - 1) * 0.15, 0, Math.PI * 2);
+            tctx.fill();
+            tctx.stroke();
+          }
+        });
+
+        // Bunga liar halus di Padang Angin & pulau lain
+        const flowerColors = ['#fff5d2', '#f7b9aa', '#b9e0f5', '#f9d876', '#e5c6f0'];
+        ZONE_LIST.forEach(z => {
+          const cnt = z.id === 'meadow' ? 58 : 22;
+          for (let i = 0; i < cnt; i++) {
+            const ang = (i / cnt) * Math.PI * 2 + z.phase;
+            const dist = 0.36 + ((i * 37) % 48) / 100;
+            const fx = z.cx + Math.cos(ang) * z.rx * dist;
+            const fy = z.cy + Math.sin(ang) * z.ry * dist;
+            if (Math.hypot(fx - z.landmark.x, fy - z.landmark.y) < 88) continue;
+            tctx.fillStyle = flowerColors[i % flowerColors.length];
+            tctx.beginPath();
+            tctx.arc(fx, fy, z.id === 'meadow' ? 5.2 : 4.2, 0, Math.PI * 2);
+            tctx.fill();
+            tctx.strokeStyle = 'rgba(61,47,36,0.35)';
+            tctx.lineWidth = 1;
+            tctx.stroke();
+          }
+        });
+
+        tctx.restore();
+      }
+
+      function resizeCanvas() {
+        vw = window.innerWidth;
+        vh = window.innerHeight;
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.floor(vw * dpr);
+        canvas.height = Math.floor(vh * dpr);
+        canvas.style.width = vw + 'px';
+        canvas.style.height = vh + 'px';
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      // ================================================================
+      // 8. KERTAS GANTUNG PER LANDMARK (CAP 40 + ACAK KERTAS)
+      // ================================================================
+      function getVisibleWishesForZone(zoneId, shuffle = false) {
+        let pool = state.wishes.filter(w => {
+          if (zoneId === 'center') return true; // Pohon Harapan menampilkan koleksi lintas pulau
+          return w.zoneId === zoneId;
+        });
+        if (zoneId !== 'center' && pool.length === 0) {
+          pool = [];
+        }
+        if (shuffle || !visibleByZone[zoneId]) {
+          const copy = [...pool];
+          if (shuffle) {
+            for (let i = copy.length - 1; i > 0; i--) {
+              const j = Math.floor(Math.random() * (i + 1));
+              [copy[i], copy[j]] = [copy[j], copy[i]];
+            }
+          } else {
+            copy.reverse();
+          }
+          visibleByZone[zoneId] = copy.slice(0, MAX_VISIBLE_TAGS_PER_LANDMARK).map(w => w.id);
+        }
+        const map = new Map(state.wishes.map(w => [w.id, w]));
+        return visibleByZone[zoneId].map(id => map.get(id)).filter(Boolean);
+      }
+
+      function refreshAllVisibleTags(shuffle = false) {
+        visibleByZone = {};
+        ZONE_LIST.forEach(z => getVisibleWishesForZone(z.id, shuffle));
+      }
+
+      function addWishToVisibleCache(wish) {
+        ['center', wish.zoneId].forEach((zid, i) => {
+          if (i === 1 && zid === 'center') return;
+          if (!visibleByZone[zid]) getVisibleWishesForZone(zid, false);
+          visibleByZone[zid] = [wish.id, ...visibleByZone[zid].filter(id => id !== wish.id)].slice(0, MAX_VISIBLE_TAGS_PER_LANDMARK);
+        });
+      }
+
+      // ================================================================
+      // 9. MENGGAMBAR LANDMARK, AKTOR & INTERAKSI (STRICT Y-SORTING)
+      // ================================================================
+      function drawHangingTag(wish, ax, ay, swing, len, shape, t) {
+        const meta = TENSE_META[wish.tense] || TENSE_META.will;
+        const isHov = hoveredTag && hoveredTag.id === wish.id;
+
+        ctx.save();
+        ctx.translate(ax, ay);
+        ctx.rotate(swing);
+        ctx.strokeStyle = 'rgba(61,47,36,0.72)';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(0, len);
+        ctx.stroke();
+
+        ctx.fillStyle = meta.bg;
+        ctx.strokeStyle = isHov ? '#fffdf5' : INK;
+        ctx.lineWidth = isHov ? 2.5 : 1.5;
+
+        if (shape === 'bottle') {
+          ctx.beginPath();
+          ctx.roundRect(-6.5, len, 13, 18, 5);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = '#a4774c';
+          ctx.fillRect(-3.5, len - 3, 7, 4);
+        } else {
+          ctx.beginPath();
+          ctx.roundRect(-7, len, 14, 21, 3);
+          ctx.fill();
+          ctx.stroke();
+          ctx.strokeStyle = 'rgba(61,47,36,0.45)';
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(-4, len + 7); ctx.lineTo(4, len + 7);
+          ctx.moveTo(-4, len + 12); ctx.lineTo(2.5, len + 12);
+          ctx.stroke();
+        }
+        ctx.restore();
+
+        tagHitboxes.push({
+          wish,
+          x: ax - Math.sin(swing) * (len + 10),
+          y: ay + Math.cos(swing) * (len + 10),
+          r: 15
+        });
+      }
+
+      function drawChibi(x, y, facing, walkPhase, moving, sitting, colors, t, labelName = '') {
+        const bob = sitting ? 0 : (moving ? Math.abs(Math.sin(walkPhase)) * 5 : Math.sin(t * 2.5) * 1.4);
+        ctx.save();
+        ctx.fillStyle = 'rgba(35,28,22,0.26)';
+        ctx.beginPath();
+        ctx.ellipse(x, y + 4, 15, 6.5, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.translate(x, y - bob + (sitting ? 4 : 0));
+        ctx.scale(facing, 1);
+
+        const legSwing = (!sitting && moving) ? Math.sin(walkPhase) * 4.5 : 0;
+        ctx.fillStyle = '#5a4332';
+        ctx.strokeStyle = INK;
+        ctx.lineWidth = 1.8;
+        if (sitting) {
+          ctx.beginPath();
+          ctx.roundRect(0, -5, 11, 6, 3);
+          ctx.roundRect(-7, -5, 10, 6, 3);
+          ctx.fill();
+          ctx.stroke();
+        } else {
+          ctx.beginPath();
+          ctx.roundRect(-8 + legSwing, -6, 6, 10, 3);
+          ctx.roundRect(2 - legSwing, -6, 6, 10, 3);
+          ctx.fill();
+          ctx.stroke();
+        }
+
+        // Tubuh
+        ctx.fillStyle = colors.robe;
+        ctx.beginPath();
+        ctx.roundRect(-10.5, -25, 21, 20, 8);
+        ctx.fill();
+        ctx.stroke();
+
+        // Syal
+        ctx.fillStyle = colors.scarf;
+        ctx.beginPath();
+        ctx.roundRect(-11.5, -27, 23, 7, 4);
+        ctx.fill();
+        ctx.stroke();
+        const sw = Math.sin(t * 4.2 + x * 0.01) * 3;
+        ctx.beginPath();
+        ctx.moveTo(-8, -24);
+        ctx.quadraticCurveTo(-18, -22 + sw, -21, -14 + sw);
+        ctx.lineTo(-14, -13 + sw);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Kepala
+        ctx.fillStyle = '#ffe5c8';
+        ctx.beginPath();
+        ctx.arc(0, -35, 12.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Rambut samping
+        if (colors.hair) {
+          ctx.fillStyle = colors.hair;
+          ctx.beginPath();
+          ctx.arc(-5, -36, 7.5, Math.PI * 0.5, Math.PI * 1.5);
+          ctx.fill();
+        }
+
+        // Mata & pipi
+        ctx.fillStyle = INK;
+        ctx.beginPath();
+        ctx.arc(4.5, -35, 2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = 'rgba(232,124,116,0.45)';
+        ctx.beginPath();
+        ctx.arc(6.5, -31, 2.5, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Topi
+        ctx.fillStyle = colors.hat;
+        ctx.beginPath();
+        ctx.ellipse(0, -43, 16, 5, -0.05, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(0, -44, 9.5, Math.PI, 0);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+
+        if (labelName) {
+          ctx.save();
+          ctx.font = '700 11px "Trebuchet MS", system-ui, sans-serif';
+          const tw = ctx.measureText(labelName).width + 12;
+          ctx.fillStyle = 'rgba(252,245,230,0.9)';
+          ctx.strokeStyle = INK;
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          ctx.roundRect(x - tw / 2, y - 69, tw, 18, 999);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = INK;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(labelName, x, y - 60);
+          ctx.restore();
+        }
+      }
+
+      function drawWishingTree(pal, t) {
+        const bx = 1600, by = 1145;
+        const sway = Math.sin(t * 0.85) * 4;
+
+        // Bayangan lembut
+        ctx.fillStyle = 'rgba(34, 48, 28, 0.24)';
+        ctx.beginPath();
+        ctx.ellipse(bx, by + 12, 138, 38, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Batang & akar bertekstur + dahan melengkung
+        ctx.fillStyle = '#7e593d';
+        ctx.strokeStyle = INK;
+        ctx.lineWidth = 2.8;
+        ctx.beginPath();
+        ctx.moveTo(bx - 64, by + 15);
+        ctx.quadraticCurveTo(bx - 28, by - 36, bx - 25, by - 112);
+        ctx.lineTo(bx + 25, by - 112);
+        ctx.quadraticCurveTo(bx + 28, by - 36, bx + 66, by + 15);
+        ctx.quadraticCurveTo(bx + 24, by + 2, bx + 4, by + 20);
+        ctx.quadraticCurveTo(bx - 22, by + 2, bx - 64, by + 15);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Garis kulit kayu & dahan cabang
+        ctx.strokeStyle = 'rgba(61,47,36,0.42)';
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.moveTo(bx - 10, by - 88); ctx.quadraticCurveTo(bx - 14, by - 38, bx - 24, by + 4);
+        ctx.moveTo(bx + 11, by - 82); ctx.quadraticCurveTo(bx + 16, by - 34, bx + 24, by + 5);
+        ctx.stroke();
+        // Lumut kecil di akar
+        ctx.fillStyle = pal.treeB;
+        ctx.beginPath(); ctx.ellipse(bx - 36, by + 10, 14, 5, 0.2, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.ellipse(bx + 34, by + 12, 12, 4.5, -0.2, 0, Math.PI * 2); ctx.fill();
+
+        // Tajuk daun berlapis cat air organik (siluet lunak tanpa kesan bola kaku)
+        const baseClusters = [
+          [-112, -134, 62, pal.treeA], [112, -132, 60, pal.treeA],
+          [-68, -104, 46, pal.treeA], [70, -104, 45, pal.treeA],
+          [-62, -178, 72, pal.treeB], [64, -176, 70, pal.treeB],
+          [0, -148, 86, pal.treeB], [0, -206, 68, pal.treeC],
+          [-94, -144, 48, pal.treeB], [96, -140, 48, pal.treeB],
+          [-44, -196, 46, pal.treeC], [48, -192, 44, pal.treeC]
+        ];
+        baseClusters.forEach(([ox, oy, r, col], idx) => {
+          const px = bx + ox + sway * (idx % 2 === 0 ? 1 : 0.7);
+          const py = by + oy;
+          ctx.fillStyle = col;
+          ctx.strokeStyle = INK;
+          ctx.lineWidth = 2.0;
+          ctx.beginPath();
+          ctx.arc(px, py, r, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        });
+        // Sorotan cahaya hangat lembut di pucuk daun
+        ctx.fillStyle = 'rgba(255, 248, 200, 0.24)';
+        [[-36, -214, 34, 18], [28, -208, 30, 16], [-78, -158, 28, 15], [76, -156, 26, 14]].forEach(([ox, oy, rx, ry]) => {
+          ctx.beginPath();
+          ctx.ellipse(bx + ox + sway * 0.9, by + oy, rx, ry, -0.2, 0, Math.PI * 2);
+          ctx.fill();
+        });
+
+        // Lentera mungil hangat di antara dahan bawah
+        const lgScale = pal.lantern * 0.72;
+        [[-96, -86], [96, -84], [-18, -80]].forEach(([ox, oy], idx) => {
+          const lx = bx + ox + sway * 0.8;
+          const ly = by + oy + Math.sin(t * 2 + idx) * 2;
+          ctx.strokeStyle = 'rgba(61,47,36,0.65)'; ctx.lineWidth = 1.2;
+          ctx.beginPath(); ctx.moveTo(lx, ly - 18); ctx.lineTo(lx, ly); ctx.stroke();
+          if (lgScale > 0.1) {
+            ctx.fillStyle = `rgba(255,224,132,${0.32 * lgScale})`;
+            ctx.beginPath(); ctx.arc(lx, ly + 4, 22, 0, Math.PI * 2); ctx.fill();
+          }
+          ctx.fillStyle = '#ffe59c'; ctx.strokeStyle = INK; ctx.lineWidth = 1.5;
+          ctx.beginPath(); ctx.roundRect(lx - 5, ly, 10, 12, 4); ctx.fill(); ctx.stroke();
+        });
+
+        // Kertas harapan menggantung (maks 40)
+        const wishes = getVisibleWishesForZone('center', false);
+        wishes.forEach((w, i) => {
+          const ring = i < 16 ? 0 : (i < 30 ? 1 : 2);
+          const idxIn = ring === 0 ? i : (ring === 1 ? i - 16 : i - 30);
+          const countIn = ring === 0 ? 16 : (ring === 1 ? 14 : 10);
+          const rx = ring === 0 ? 156 : (ring === 1 ? 114 : 70);
+          const ry = ring === 0 ? 82 : (ring === 1 ? 56 : 36);
+          const yOff = ring === 0 ? -136 : (ring === 1 ? -175 : -206);
+          const ang = (idxIn / countIn) * Math.PI * 2 + ring * 0.35;
+          const ax = bx + Math.cos(ang) * rx + sway * 0.85;
+          const ay = by + yOff + Math.sin(ang) * ry;
+          const swing = Math.sin(t * 1.8 + i * 0.9) * 0.13;
+          drawHangingTag(w, ax, ay, swing, 10 + (i % 4) * 3, 'tag', t);
+        });
+      }
+
+      function drawBottleRack(pal, t) {
+        const bx = 1600, by = 1890;
+        ctx.fillStyle = 'rgba(35,30,22,0.22)';
+        ctx.beginPath(); ctx.ellipse(bx, by + 12, 74, 18, 0, 0, Math.PI * 2); ctx.fill();
+
+        // Tiang & atap kayu kecil
+        ctx.fillStyle = '#8b623f'; ctx.strokeStyle = INK; ctx.lineWidth = 2.4;
+        ctx.fillRect(bx - 56, by - 76, 10, 86); ctx.strokeRect(bx - 56, by - 76, 10, 86);
+        ctx.fillRect(bx + 46, by - 76, 10, 86); ctx.strokeRect(bx + 46, by - 76, 10, 86);
+        ctx.fillStyle = '#c99361';
+        ctx.fillRect(bx - 64, by - 82, 128, 12); ctx.strokeRect(bx - 64, by - 82, 128, 12);
+        // Tali gantung
+        ctx.strokeStyle = '#6c4d32'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(bx - 50, by - 58); ctx.quadraticCurveTo(bx, by - 48, bx + 50, by - 58); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(bx - 50, by - 28); ctx.quadraticCurveTo(bx, by - 18, bx + 50, by - 28); ctx.stroke();
+
+        const wishes = getVisibleWishesForZone('harbor', false);
+        wishes.forEach((w, i) => {
+          const row = i % 2;
+          const col = Math.floor(i / 2);
+          const ax = bx - 40 + ((col * 21) % 88);
+          const ay = (row === 0 ? by - 54 : by - 24) + Math.sin(col) * 2;
+          drawHangingTag(w, ax, ay, Math.sin(t * 2 + i) * 0.12, 8 + (i % 3) * 2, 'bottle', t);
+        });
+      }
+
+      function drawBambooShrine(pal, t) {
+        const bx = 635, by = 1120;
+        ctx.fillStyle = 'rgba(30,40,26,0.25)';
+        ctx.beginPath(); ctx.ellipse(bx, by + 16, 98, 28, 0, 0, Math.PI * 2); ctx.fill();
+
+        // Dasar batu & dinding kayu
+        ctx.fillStyle = '#cfc7b5'; ctx.strokeStyle = INK; ctx.lineWidth = 2.4;
+        ctx.fillRect(bx - 76, by - 6, 152, 20); ctx.strokeRect(bx - 76, by - 6, 152, 20);
+        ctx.fillStyle = '#8b623f';
+        ctx.fillRect(bx - 60, by - 72, 120, 68); ctx.strokeRect(bx - 60, by - 72, 120, 68);
+        // Papan ema hijau/kayu
+        ctx.fillStyle = '#e7d6b3';
+        ctx.fillRect(bx - 50, by - 58, 100, 44); ctx.strokeRect(bx - 50, by - 58, 100, 44);
+        // Atap melengkung berlumut
+        ctx.fillStyle = '#4e7356';
+        ctx.beginPath();
+        ctx.moveTo(bx - 96, by - 68);
+        ctx.quadraticCurveTo(bx, by - 134, bx + 96, by - 68);
+        ctx.lineTo(bx + 84, by - 58);
+        ctx.quadraticCurveTo(bx, by - 110, bx - 84, by - 58);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        const wishes = getVisibleWishesForZone('bamboo', false);
+        wishes.forEach((w, i) => {
+          const col = i % 8;
+          const row = Math.floor(i / 8);
+          const ax = bx - 42 + col * 12;
+          const ay = by - 52 + (row % 2) * 18;
+          drawHangingTag(w, ax, ay, Math.sin(t * 1.4 + i) * 0.06, 6, 'tag', t);
+        });
+      }
+
+      function drawFestivalBoard(pal, t) {
+        const bx = 2515, by = 1135;
+        ctx.fillStyle = 'rgba(35,30,22,0.22)';
+        ctx.beginPath(); ctx.ellipse(bx, by + 14, 78, 18, 0, 0, Math.PI * 2); ctx.fill();
+
+        ctx.fillStyle = '#8b623f'; ctx.strokeStyle = INK; ctx.lineWidth = 2.4;
+        ctx.fillRect(bx - 58, by - 82, 10, 92); ctx.strokeRect(bx - 58, by - 82, 10, 92);
+        ctx.fillRect(bx + 48, by - 82, 10, 92); ctx.strokeRect(bx + 48, by - 82, 10, 92);
+        ctx.fillStyle = '#f2e4c7';
+        ctx.fillRect(bx - 54, by - 78, 108, 66); ctx.strokeRect(bx - 54, by - 78, 108, 66);
+        // Bendera segitiga festival
+        const flags = ['#f2b880', '#96cce8', '#b8dfb4', '#e5b8f0'];
+        for (let i = 0; i < 6; i++) {
+          ctx.fillStyle = flags[i % flags.length];
+          ctx.beginPath();
+          ctx.moveTo(bx - 52 + i * 17.5, by - 78);
+          ctx.lineTo(bx - 35 + i * 17.5, by - 78);
+          ctx.lineTo(bx - 43.5 + i * 17.5, by - 64);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+        }
+        const wishes = getVisibleWishesForZone('meadow', false);
+        wishes.forEach((w, i) => {
+          const col = i % 6;
+          const row = Math.floor(i / 6);
+          const ax = bx - 38 + col * 15;
+          const ay = by - 58 + (row % 2) * 20;
+          drawHangingTag(w, ax, ay, Math.sin(t * 2.2 + i) * 0.08, 6, 'tag', t);
+        });
+      }
+
+      function drawWindmill(t) {
+        const bx = 2715, by = 1085;
+        ctx.fillStyle = 'rgba(35,30,22,0.22)';
+        ctx.beginPath(); ctx.ellipse(bx, by + 12, 54, 18, 0, 0, Math.PI * 2); ctx.fill();
+
+        // Menara kayu meruncing
+        ctx.fillStyle = '#d9c6a3'; ctx.strokeStyle = INK; ctx.lineWidth = 2.6;
+        ctx.beginPath();
+        ctx.moveTo(bx - 42, by + 10);
+        ctx.lineTo(bx - 24, by - 108);
+        ctx.lineTo(bx + 24, by - 108);
+        ctx.lineTo(bx + 42, by + 10);
+        ctx.closePath();
+        ctx.fill(); ctx.stroke();
+
+        // Atap bulat cokelat
+        ctx.fillStyle = '#8b5e3c';
+        ctx.beginPath(); ctx.arc(bx, by - 108, 28, Math.PI, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
+
+        // Pintu
+        ctx.fillStyle = '#6c4d32';
+        ctx.beginPath(); ctx.roundRect(bx - 12, by - 26, 24, 34, 8); ctx.fill(); ctx.stroke();
+
+        // Baling-baling berputar
+        ctx.save();
+        ctx.translate(bx, by - 104);
+        ctx.rotate(t * 0.68);
+        for (let i = 0; i < 4; i++) {
+          ctx.rotate(Math.PI / 2);
+          ctx.fillStyle = '#755033'; ctx.strokeStyle = INK; ctx.lineWidth = 2;
+          ctx.fillRect(-3, 0, 6, 86); ctx.strokeRect(-3, 0, 6, 86);
+          ctx.fillStyle = 'rgba(252,245,230,0.92)';
+          ctx.fillRect(3, 20, 22, 58); ctx.strokeRect(3, 20, 22, 58);
+        }
+        ctx.fillStyle = '#d98a4a';
+        ctx.beginPath(); ctx.arc(0, 0, 8, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.restore();
+      }
+
+      function drawSkyGate(pal, t) {
+        const bx = 1600, by = 415;
+        ctx.fillStyle = 'rgba(35,38,48,0.22)';
+        ctx.beginPath(); ctx.ellipse(bx - 68, by + 10, 22, 9, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.ellipse(bx + 68, by + 10, 22, 9, 0, 0, Math.PI * 2); ctx.fill();
+
+        // Tiang torii langit
+        ctx.fillStyle = '#c4644e'; ctx.strokeStyle = INK; ctx.lineWidth = 2.6;
+        ctx.fillRect(bx - 76, by - 110, 16, 120); ctx.strokeRect(bx - 76, by - 110, 16, 120);
+        ctx.fillRect(bx + 60, by - 110, 16, 120); ctx.strokeRect(bx + 60, by - 110, 16, 120);
+        // Balok atas melengkung
+        ctx.fillStyle = '#c4644e';
+        ctx.fillRect(bx - 92, by - 88, 184, 14); ctx.strokeRect(bx - 92, by - 88, 184, 14);
+        ctx.fillStyle = '#4e5d75';
+        ctx.beginPath();
+        ctx.moveTo(bx - 108, by - 116);
+        ctx.quadraticCurveTo(bx, by - 100, bx + 108, by - 116);
+        ctx.lineTo(bx + 102, by - 100);
+        ctx.quadraticCurveTo(bx, by - 88, bx - 102, by - 100);
+        ctx.closePath();
+        ctx.fill(); ctx.stroke();
+
+        // Lentera langit di kiri & kanan
+        const glow = pal.lantern * 0.65;
+        [-78, 78].forEach(ox => {
+          const lg = ctx.createRadialGradient(bx + ox, by - 70, 2, bx + ox, by - 70, 34);
+          lg.addColorStop(0, `rgba(255,222,135,${glow})`);
+          lg.addColorStop(1, 'rgba(255,222,135,0)');
+          ctx.fillStyle = lg;
+          ctx.beginPath(); ctx.arc(bx + ox, by - 70, 34, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#ffe59c';
+          ctx.beginPath(); ctx.roundRect(bx + ox - 8, by - 78, 16, 20, 6); ctx.fill(); ctx.stroke();
+        });
+
+        const wishes = getVisibleWishesForZone('cliff', false);
+        wishes.forEach((w, i) => {
+          const ax = bx - 50 + ((i * 17) % 106);
+          const ay = by - 74;
+          drawHangingTag(w, ax, ay, Math.sin(t * 2.1 + i) * 0.14, 10 + (i % 3) * 4, 'tag', t);
+        });
+      }
+
+      function drawBambooClump(c, t) {
+        const sway = Math.sin(t * 1.15 + c.phase) * 6;
+        for (let i = 0; i < c.count; i++) {
+          const ox = (i - (c.count - 1) / 2) * 14;
+          const h = c.h - (i % 2) * 18;
+          ctx.save();
+          ctx.strokeStyle = INK;
+          ctx.lineWidth = 2;
+          ctx.fillStyle = i % 2 === 0 ? '#5c935b' : '#71aa69';
+          ctx.beginPath();
+          ctx.moveTo(c.x + ox - 4, c.y);
+          ctx.quadraticCurveTo(c.x + ox - 4 + sway * 0.4, c.y - h * 0.5, c.x + ox - 3 + sway, c.y - h);
+          ctx.lineTo(c.x + ox + 3 + sway, c.y - h);
+          ctx.quadraticCurveTo(c.x + ox + 4 + sway * 0.4, c.y - h * 0.5, c.x + ox + 4, c.y);
+          ctx.closePath();
+          ctx.fill(); ctx.stroke();
+          // Daun puncak
+          ctx.fillStyle = '#89bf77';
+          ctx.beginPath();
+          ctx.ellipse(c.x + ox + sway + 12, c.y - h + 6, 15, 5, -0.3, 0, Math.PI * 2);
+          ctx.fill(); ctx.stroke();
+          ctx.restore();
+        }
+      }
+
+      function drawSmallTree(tr, pal, t) {
+        const s = tr.s;
+        const sway = Math.sin(t * 1.2 + tr.x * 0.01) * 2.5;
+        ctx.fillStyle = 'rgba(34,46,28,0.2)';
+        ctx.beginPath(); ctx.ellipse(tr.x, tr.y + 6, 30 * s, 10 * s, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#7e593d'; ctx.strokeStyle = INK; ctx.lineWidth = 2;
+        ctx.fillRect(tr.x - 6 * s, tr.y - 34 * s, 12 * s, 38 * s);
+        ctx.strokeRect(tr.x - 6 * s, tr.y - 34 * s, 12 * s, 38 * s);
+        ctx.fillStyle = state.timeOfDay === 'malam' ? pal.treeB : tr.tint;
+        ctx.beginPath(); ctx.arc(tr.x + sway, tr.y - 44 * s, 28 * s, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = pal.treeC;
+        ctx.beginPath(); ctx.arc(tr.x - 10 * s + sway, tr.y - 50 * s, 15 * s, 0, Math.PI * 2); ctx.fill();
+      }
+
+      function drawBench(b) {
+        ctx.fillStyle = 'rgba(35,30,22,0.2)';
+        ctx.beginPath(); ctx.ellipse(b.x, b.y + 8, 28, 8, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#c49363'; ctx.strokeStyle = INK; ctx.lineWidth = 2;
+        ctx.fillRect(b.x - 24, b.y - 8, 48, 10); ctx.strokeRect(b.x - 24, b.y - 8, 48, 10);
+        ctx.fillRect(b.x - 19, b.y + 2, 6, 8); ctx.strokeRect(b.x - 19, b.y + 2, 6, 8);
+        ctx.fillRect(b.x + 13, b.y + 2, 6, 8); ctx.strokeRect(b.x + 13, b.y + 2, 6, 8);
+      }
+
+      function drawTelescope() {
+        const { x, y } = TELESCOPE;
+        ctx.fillStyle = 'rgba(35,38,48,0.22)';
+        ctx.beginPath(); ctx.ellipse(x, y + 6, 18, 7, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = INK; ctx.lineWidth = 2.6;
+        ctx.beginPath(); ctx.moveTo(x - 10, y + 4); ctx.lineTo(x, y - 24); ctx.lineTo(x + 10, y + 4); ctx.stroke();
+        ctx.save();
+        ctx.translate(x, y - 26);
+        ctx.rotate(-0.35);
+        ctx.fillStyle = '#c9a15d';
+        ctx.fillRect(-16, -6, 36, 12); ctx.strokeRect(-16, -6, 36, 12);
+        ctx.fillStyle = '#a8d5ee';
+        ctx.fillRect(16, -7, 6, 14); ctx.strokeRect(16, -7, 6, 14);
+        ctx.restore();
+      }
+
+      function drawLanternPost(x, y, pal) {
+        ctx.strokeStyle = INK; ctx.lineWidth = 2.4;
+        ctx.beginPath(); ctx.moveTo(x, y + 6); ctx.lineTo(x, y - 36); ctx.lineTo(x + 14, y - 36); ctx.stroke();
+        const lg = ctx.createRadialGradient(x + 14, y - 26, 2, x + 14, y - 26, 36);
+        lg.addColorStop(0, `rgba(255,214,122,${0.55 * pal.lantern})`);
+        lg.addColorStop(1, 'rgba(255,214,122,0)');
+        ctx.fillStyle = lg;
+        ctx.beginPath(); ctx.arc(x + 14, y - 26, 36, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#ffe59c';
+        ctx.fillRect(x + 9, y - 32, 10, 12); ctx.strokeRect(x + 9, y - 32, 10, 12);
+      }
+
+      // ================================================================
+      // 10. DETEKSI INTERAKSI TERDEKAT & GERAK
+      // ================================================================
+      function findNearestInteract() {
+        const candidates = [];
+        // Landmark 5 zona
+        ZONE_LIST.forEach(z => {
+          const d = Math.hypot(player.x - z.landmark.x, player.y - (z.landmark.y + 38));
+          if (d < z.landmark.radius) {
+            candidates.push({ type: 'landmark', zone: z, label: `[E] Tulis di ${z.landmark.name}`, x: z.landmark.x, y: z.landmark.y - 68, d });
+          }
+        });
+        // NPC
+        NPCS.forEach(n => {
+          const d = Math.hypot(player.x - n.x, player.y - n.y);
+          if (d < 78) candidates.push({ type: 'npc', npc: n, label: `[E] Sapa ${n.name}`, x: n.x, y: n.y - 84, d });
+        });
+        // Teleskop
+        const dt = Math.hypot(player.x - TELESCOPE.x, player.y - TELESCOPE.y);
+        if (dt < 76) candidates.push({ type: 'telescope', label: '[E] Intip Teleskop Awan', x: TELESCOPE.x, y: TELESCOPE.y - 54, d: dt });
+        // Bangku
+        BENCHES.forEach(b => {
+          const d = Math.hypot(player.x - b.x, player.y - b.y);
+          if (d < 62) {
+            const label = sittingBench && sittingBench.id === b.id ? '[E] Berdiri' : '[E] Duduk Santai';
+            candidates.push({ type: 'bench', bench: b, label, x: b.x, y: b.y - 34, d });
+          }
+        });
+        // Kunang-kunang catatan belum diambil
+        FIREFLY_NOTES.forEach(f => {
+          if (state.collectedNotes.includes(f.id)) return;
+          const d = Math.hypot(player.x - f.x, player.y - f.y);
+          if (d < 64) candidates.push({ type: 'note', note: f, label: '[E] Sentuh Kunang-Kunang', x: f.x, y: f.y - 30, d });
+        });
+
+        candidates.sort((a, b) => a.d - b.d);
+        return candidates[0] || null;
+      }
+
+      function triggerInteract(target = nearestInteract) {
+        if (!target) return;
+        if (target.type === 'landmark') {
+          openWriteModal(target.zone.id);
+        } else if (target.type === 'npc') {
+          openNpcModal(target.npc);
+        } else if (target.type === 'bench') {
+          if (sittingBench && sittingBench.id === target.bench.id) {
+            sittingBench = null;
+          } else {
+            sittingBench = target.bench;
+            player.x = target.bench.x;
+            player.y = target.bench.y;
+            player.targetX = null;
+            player.targetY = null;
+            playChime([392, 493.88], 0.22, 0.04);
+            showToast('Duduk santai menikmati angin pulau...');
+          }
+        } else if (target.type === 'telescope') {
+          telescopeActive = true;
+          telescopeTimer = 0;
+          document.getElementById('telescopeBanner').classList.add('open');
+          playChime([523.25, 659.25, 783.99], 0.35, 0.05);
+        } else if (target.type === 'note') {
+          collectFireflyNote(target.note);
+        }
+      }
+
+      function collectFireflyNote(note) {
+        if (!state.collectedNotes.includes(note.id)) {
+          state.collectedNotes.push(note.id);
+          StorageAdapter.saveAll(state);
+          spawnBurst(note.x, note.y, 18);
+          playChime([659.25, 783.99, 1046.5], 0.38, 0.07);
+          updateHud();
+        }
+        document.getElementById('noteTitle').textContent = note.title;
+        document.getElementById('noteCount').textContent = `Kunang-Kunang ditemukan: ${state.collectedNotes.length}/${FIREFLY_NOTES.length}`;
+        document.getElementById('noteBody').textContent = note.tip;
+        document.getElementById('noteModal').classList.add('open');
+      }
+
+      function spawnBurst(x, y, count = 20) {
+        for (let i = 0; i < count; i++) {
+          const ang = Math.random() * Math.PI * 2;
+          const spd = 45 + Math.random() * 115;
+          particles.push({
+            x, y,
+            vx: Math.cos(ang) * spd,
+            vy: Math.sin(ang) * spd - 35,
+            age: 0,
+            life: 0.75 + Math.random() * 0.6,
+            size: 3 + Math.random() * 3.5,
+            color: i % 2 === 0 ? '#ffe08a' : '#fff8de'
+          });
+        }
+      }
+
+      function updateSimulation(dt, t) {
+        if (state.autoCycle && gameMode === 'playing') {
+          autoTimeAcc += dt;
+          if (autoTimeAcc >= 26) {
+            autoTimeAcc = 0;
+            const order = ['pagi', 'senja', 'malam'];
+            state.timeOfDay = order[(order.indexOf(state.timeOfDay) + 1) % order.length];
+            StorageAdapter.saveAll(state);
+            applyTimeUI();
+            rebuildTerrainCache();
+          }
+        }
+
+        // Pergerakan pemain hanya saat mode bermain & tidak ada modal terbuka
+        const anyModal = document.querySelector('.modal-backdrop.open') || document.getElementById('drawerPanel').classList.contains('open');
+        if (gameMode === 'playing' && !anyModal && !telescopeActive) {
+          let dx = 0, dy = 0;
+          if (keys['a'] || keys['arrowleft'] || touchDirs.left) dx -= 1;
+          if (keys['d'] || keys['arrowright'] || touchDirs.right) dx += 1;
+          if (keys['w'] || keys['arrowup'] || touchDirs.up) dy -= 1;
+          if (keys['s'] || keys['arrowdown'] || touchDirs.down) dy += 1;
+
+          const speed = 215;
+          if (dx !== 0 || dy !== 0) {
+            sittingBench = null;
+            player.targetX = null;
+            player.targetY = null;
+            const m = Math.hypot(dx, dy);
+            const sx = (dx / m) * speed * dt;
+            const sy = (dy / m) * speed * dt;
+            if (isWalkable(player.x + sx, player.y + sy)) {
+              player.x += sx;
+              player.y += sy;
+            } else if (isWalkable(player.x + sx, player.y)) {
+              player.x += sx;
+            } else if (isWalkable(player.x, player.y + sy)) {
+              player.y += sy;
+            }
+            if (dx !== 0) player.facing = dx > 0 ? 1 : -1;
+            player.moving = true;
+            player.walkPhase += dt * 11;
+          } else if (player.targetX !== null && player.targetY !== null) {
+            const tx = player.targetX - player.x;
+            const ty = player.targetY - player.y;
+            const dist = Math.hypot(tx, ty);
+            if (dist < 7) {
+              player.targetX = null;
+              player.targetY = null;
+              player.moving = false;
+            } else {
+              const step = Math.min(dist, speed * dt);
+              const nx = player.x + (tx / dist) * step;
+              const ny = player.y + (ty / dist) * step;
+              if (isWalkable(nx, ny)) {
+                player.x = nx; player.y = ny;
+                player.facing = tx >= 0 ? 1 : -1;
+                player.moving = true;
+                player.walkPhase += dt * 11;
+              } else if (isWalkable(nx, player.y)) {
+                player.x = nx;
+              } else if (isWalkable(player.x, ny)) {
+                player.y = ny;
+              } else {
+                player.targetX = null; player.targetY = null; player.moving = false;
+              }
+            }
+          } else {
+            player.moving = false;
+          }
+
+          if (player.moving) {
+            player.stepDustTimer += dt;
+            if (player.stepDustTimer > 0.24) {
+              player.stepDustTimer = 0;
+              particles.push({
+                x: player.x + (Math.random() - 0.5) * 8,
+                y: player.y + 4,
+                vx: -player.facing * 14,
+                vy: -8,
+                age: 0, life: 0.42,
+                size: 4, color: 'rgba(240,230,205,0.7)'
+              });
+            }
+          }
+
+          // Cek perubahan zona & penemuan zona baru
+          const zNow = getZoneAt(player.x, player.y);
+          if (zNow.id !== currentZoneId) {
+            currentZoneId = zNow.id;
+            if (!state.visitedZones.includes(currentZoneId)) {
+              state.visitedZones.push(currentZoneId);
+              StorageAdapter.saveAll(state);
+              playChime([523.25, 659.25, 783.99], 0.36, 0.06);
+              showToast(`Pulau baru ditemukan: ${zNow.name}!`);
+            }
+            updateHud();
+          }
+
+          nearestInteract = findNearestInteract();
+          const touchBtn = document.getElementById('touchActionBtn');
+          if (nearestInteract) {
+            touchBtn.textContent = nearestInteract.label.replace('[E] ', '');
+            touchBtn.classList.add('show');
+          } else {
+            touchBtn.classList.remove('show');
+          }
+        } else {
+          player.moving = false;
+        }
+
+        // Kamera mengikuti lembut & terjaga di dalam batas dunia 3200 x 2400
+        let targetCamX = player.x;
+        let targetCamY = player.y - 30;
+        if (gameMode === 'title') {
+          targetCamX = ZONES.center.cx + Math.sin(t * 0.16) * 180;
+          targetCamY = ZONES.center.cy - 95 + Math.cos(t * 0.12) * 45;
+        } else if (telescopeActive) {
+          telescopeTimer += dt;
+          const p = telescopeTimer * 0.38;
+          targetCamX = 1600 + Math.sin(p) * 900;
+          targetCamY = 1200 + Math.cos(p * 0.85) * 620;
+        }
+        const halfW = vw / 2;
+        const halfH = vh / 2;
+        targetCamX = Math.max(halfW, Math.min(WORLD_W - halfW, targetCamX));
+        targetCamY = Math.max(halfH, Math.min(WORLD_H - halfH, targetCamY));
+        const lerp = 1 - Math.exp(-5.5 * dt);
+        camera.x += (targetCamX - camera.x) * lerp;
+        camera.y += (targetCamY - camera.y) * lerp;
+      }
+
+      // ================================================================
+      // 11. RENDER LOOP UTAMA (60 FPS)
+      // ================================================================
+      function render(now) {
+        const dt = Math.min((now - lastTime) / 1000, 0.05);
+        lastTime = now;
+        const t = now / 1000;
+        const pal = PALETTES[state.timeOfDay] || PALETTES.pagi;
+
+        if (cachedTerrainTime !== state.timeOfDay) {
+          rebuildTerrainCache();
+        }
+        updateSimulation(dt, t);
+
+        const ox = Math.round(camera.x - vw / 2);
+        const oy = Math.round(camera.y - vh / 2);
+
+        ctx.clearRect(0, 0, vw, vh);
+        ctx.save();
+        ctx.translate(-ox, -oy);
+
+        // Gambar terrain statis dari offscreen cache (1 drawImage per frame!)
+        ctx.drawImage(terrainCanvas, 0, 0, WORLD_W, WORLD_H);
+
+        // Riak air halus di laut terbuka (hanya yang tampak di viewport)
+        ctx.strokeStyle = pal.foam;
+        ctx.lineWidth = 2;
+        for (let i = 0; i < 24; i++) {
+          const rx = ((i * 211 + t * 14) % WORLD_W);
+          const ry = ((i * 173 + 90) % WORLD_H);
+          if (rx < ox - 60 || rx > ox + vw + 60 || ry < oy - 40 || ry > oy + vh + 40) continue;
+          if (!isWalkable(rx, ry)) {
+            ctx.beginPath();
+            ctx.moveTo(rx - 18, ry);
+            ctx.quadraticCurveTo(rx, ry - 4 + Math.sin(t * 2 + i) * 3, rx + 18, ry);
+            ctx.stroke();
+          }
+        }
+
+        // Perahu kertas mengapung di Dermaga Lentera
+        PAPER_BOATS.forEach(boat => {
+          const bobY = Math.sin(t * 1.9 + boat.phase) * 4;
+          const bx = boat.x + Math.cos(t * 0.7 + boat.phase) * 6;
+          const by = boat.y + bobY;
+          ctx.save();
+          ctx.fillStyle = 'rgba(255,252,244,0.35)';
+          ctx.beginPath(); ctx.ellipse(bx, by + 6, 22, 7, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = boat.color; ctx.strokeStyle = INK; ctx.lineWidth = 1.8;
+          ctx.beginPath();
+          ctx.moveTo(bx - 18, by); ctx.lineTo(bx + 18, by); ctx.lineTo(bx + 12, by + 8); ctx.lineTo(bx - 12, by + 8); ctx.closePath();
+          ctx.fill(); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(bx, by - 14); ctx.lineTo(bx + 9, by); ctx.lineTo(bx - 9, by); ctx.closePath();
+          ctx.fill(); ctx.stroke();
+          ctx.restore();
+        });
+
+        // Ripple penanda tujuan tap tanah
+        for (let i = ripples.length - 1; i >= 0; i--) {
+          const r = ripples[i];
+          r.age += dt;
+          if (r.age >= r.life) { ripples.splice(i, 1); continue; }
+          const p = r.age / r.life;
+          ctx.save();
+          ctx.strokeStyle = `rgba(255, 246, 214, ${1 - p})`;
+          ctx.lineWidth = 2.4;
+          ctx.beginPath();
+          ctx.ellipse(r.x, r.y, 10 + p * 26, 6 + p * 14, 0, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // Strict Y-sorting semua entitas dunia
+        tagHitboxes = [];
+        const drawList = [];
+
+        drawList.push({ y: 1155, fn: () => drawWishingTree(pal, t) });
+        drawList.push({ y: 1898, fn: () => drawBottleRack(pal, t) });
+        drawList.push({ y: 1126, fn: () => drawBambooShrine(pal, t) });
+        drawList.push({ y: 1142, fn: () => drawFestivalBoard(pal, t) });
+        drawList.push({ y: 1094, fn: () => drawWindmill(t) });
+        drawList.push({ y: 422, fn: () => drawSkyGate(pal, t) });
+        drawList.push({ y: TELESCOPE.y, fn: () => drawTelescope() });
+
+        BAMBOO_CLUMPS.forEach(c => drawList.push({ y: c.y, fn: () => drawBambooClump(c, t) }));
+        SMALL_TREES.forEach(tr => drawList.push({ y: tr.y, fn: () => drawSmallTree(tr, pal, t) }));
+        BENCHES.forEach(b => drawList.push({ y: b.y - 2, fn: () => drawBench(b) }));
+
+        // Lentera-lentera jalur
+        [[1515, 1365], [1685, 1365], [1518, 1790], [1682, 1790], [1525, 2060], [1675, 2060], [920, 1135], [2280, 1135], [1515, 620], [1685, 620]]
+          .forEach(([lx, ly]) => drawList.push({ y: ly, fn: () => drawLanternPost(lx, ly, pal) }));
+
+        NPCS.forEach(n => drawList.push({
+          y: n.y,
+          fn: () => drawChibi(n.x, n.y, n.facing, 0, false, false, { robe: n.robe, scarf: n.scarf, hat: n.hat, hair: n.hair }, t, n.name)
+        }));
+
+        drawList.push({
+          y: player.y + (sittingBench ? 2 : 0),
+          fn: () => drawChibi(player.x, player.y, player.facing, player.walkPhase, player.moving, Boolean(sittingBench),
+            { robe: '#f5e4c8', scarf: '#d96b4d', hat: '#e8b96a', hair: '#5a4332' }, t)
+        });
+
+        drawList.sort((a, b) => a.y - b.y);
+        for (let i = 0; i < drawList.length; i++) drawList[i].fn();
+
+        // Kunang-kunang Harapan (koleksi opsional, dilewati bila di luar layar)
+        FIREFLY_NOTES.forEach(f => {
+          if (state.collectedNotes.includes(f.id)) return;
+          if (f.x < ox - 40 || f.x > ox + vw + 40 || f.y < oy - 40 || f.y > oy + vh + 40) return;
+          const fy = f.y + Math.sin(t * 2.8 + f.x) * 6;
+          const pulse = 0.65 + 0.35 * Math.sin(t * 4.2 + f.y);
+          ctx.fillStyle = `rgba(255,242,150,${0.26 * pulse})`;
+          ctx.beginPath(); ctx.arc(f.x, fy, 20, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = `rgba(255,246,178,${0.48 * pulse})`;
+          ctx.beginPath(); ctx.arc(f.x, fy, 10, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#fff9d6';
+          ctx.beginPath(); ctx.arc(f.x, fy, 4.8, 0, Math.PI * 2); ctx.fill();
+        });
+
+        // Kupu-kupu di Pagi
+        if (state.timeOfDay === 'pagi') {
+          butterflies.forEach(b => {
+            const bx = b.baseX + Math.sin(t * 0.55 + b.phase) * 190;
+            const by = b.baseY + Math.cos(t * 0.72 + b.phase) * 110;
+            const flap = Math.abs(Math.sin(t * 9 + b.phase));
+            ctx.fillStyle = b.color;
+            ctx.beginPath(); ctx.ellipse(bx - 3, by, 4.5 * flap + 1, 3, -0.4, 0, Math.PI * 2); ctx.fill();
+            ctx.beginPath(); ctx.ellipse(bx + 3, by, 4.5 * flap + 1, 3, 0.4, 0, Math.PI * 2); ctx.fill();
+          });
+        }
+
+        // Awan hujan lembut di atas Hutan Bambu
+        rainClouds.forEach(cl => {
+          const cx = cl.x + Math.sin(t * 0.25 + cl.speed) * 45;
+          ctx.fillStyle = state.timeOfDay === 'malam' ? 'rgba(130,152,186,0.22)' : 'rgba(232,240,244,0.52)';
+          ctx.beginPath();
+          ctx.arc(cx, cl.y, cl.r * 0.65, 0, Math.PI * 2);
+          ctx.arc(cx + cl.r * 0.52, cl.y + 8, cl.r * 0.5, 0, Math.PI * 2);
+          ctx.arc(cx - cl.r * 0.48, cl.y + 10, cl.r * 0.46, 0, Math.PI * 2);
+          ctx.fill();
+        });
+
+        // Kelopak melayang di Senja / Pagi
+        petals.forEach(p => {
+          p.x += p.vx * dt; p.y += p.vy * dt; p.rot += p.vr * dt;
+          if (p.x > WORLD_W) p.x = 0;
+          if (p.y > WORLD_H) p.y = 0;
+          if (p.x < ox - 12 || p.x > ox + vw + 12 || p.y < oy - 12 || p.y > oy + vh + 12) return;
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          ctx.rotate(p.rot);
+          ctx.fillStyle = p.color;
+          ctx.globalAlpha = state.timeOfDay === 'malam' ? 0.3 : 0.78;
+          ctx.beginPath(); ctx.ellipse(0, 0, p.size, p.size * 0.55, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.restore();
+        });
+
+        // Lentera langit melayang di Tebing Awan saat Senja/Malam
+        if (state.timeOfDay !== 'pagi') {
+          skyLanterns.forEach(sl => {
+            sl.y -= sl.vy * dt;
+            if (sl.y < 140) sl.y = 640;
+            const lx = sl.x + Math.sin(t + sl.phase) * 14;
+            const g = ctx.createRadialGradient(lx, sl.y, 1, lx, sl.y, 26);
+            g.addColorStop(0, 'rgba(255,216,130,0.68)');
+            g.addColorStop(1, 'rgba(255,216,130,0)');
+            ctx.fillStyle = g;
+            ctx.beginPath(); ctx.arc(lx, sl.y, 26, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = '#ffe29c';
+            ctx.fillRect(lx - 5, sl.y - 7, 10, 12);
+          });
+        }
+
+        // Partikel selebrasi & debu langkah
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const p = particles[i];
+          p.age += dt;
+          if (p.age >= p.life) { particles.splice(i, 1); continue; }
+          p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 90 * dt;
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, 1 - p.age / p.life);
+          ctx.fillStyle = p.color;
+          ctx.beginPath(); ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2); ctx.fill();
+          ctx.restore();
+        }
+
+        // Gelembung perintah [E] / Tap mengambang
+        if (gameMode === 'playing' && nearestInteract && !telescopeActive) {
+          ctx.save();
+          ctx.font = '700 12px "Trebuchet MS", system-ui, sans-serif';
+          const tw = ctx.measureText(nearestInteract.label).width + 20;
+          const bx = nearestInteract.x - tw / 2;
+          const by = nearestInteract.y + Math.sin(t * 4) * 3;
+          ctx.fillStyle = 'rgba(252,245,230,0.96)';
+          ctx.strokeStyle = INK;
+          ctx.lineWidth = 1.9;
+          ctx.beginPath();
+          ctx.roundRect(bx, by, tw, 26, 999);
+          ctx.fill(); ctx.stroke();
+          ctx.fillStyle = INK;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(nearestInteract.label, nearestInteract.x, by + 13);
+          ctx.restore();
+        }
+
+        ctx.restore();
+
+        // Lapisan pencahayaan waktu halus (grain kertas sudah di-composite sekali via CSS)
+        ctx.fillStyle = pal.wash;
+        ctx.fillRect(0, 0, vw, vh);
+        if (pal.moon > 0) {
+          const mg = ctx.createRadialGradient(vw * 0.82, vh * 0.14, 18, vw * 0.82, vh * 0.14, 240);
+          mg.addColorStop(0, `rgba(215, 232, 255, ${0.28 * pal.moon})`);
+          mg.addColorStop(1, 'rgba(215, 232, 255, 0)');
+          ctx.fillStyle = mg;
+          ctx.fillRect(0, 0, vw, vh);
+        }
+
+        // Render mini-map hanya saat terbuka dan ada perubahan (hemat CPU/GPU)
+        if (document.getElementById('minimapWrap').classList.contains('open')) {
+          const moved = !render._lastPlayerPos || Math.hypot(player.x - render._lastPlayerPos.x, player.y - render._lastPlayerPos.y) > 8;
+          const dirty = render._mapDirty || moved || render._lastMapTime !== state.timeOfDay;
+          if (dirty && (!render._lastMap || now - render._lastMap > 250)) {
+            render._lastMap = now;
+            render._mapDirty = false;
+            render._lastMapTime = state.timeOfDay;
+            render._lastPlayerPos = { x: player.x, y: player.y };
+            renderMinimap();
+          }
+        }
+
+        requestAnimationFrame(render);
+      }
+
+      // ================================================================
+      // 12. MINI-MAP PERKAMEN & PERJALANAN CEPAT
+      // ================================================================
+      function renderMinimap() {
+        const mw = minimapCanvas.width;
+        const mh = minimapCanvas.height;
+        const sx = mw / WORLD_W;
+        const sy = mh / WORLD_H;
+
+        mctx.fillStyle = state.timeOfDay === 'malam' ? '#243c5e' : '#8ec2d2';
+        mctx.fillRect(0, 0, mw, mh);
+
+        // Garis jembatan
+        mctx.strokeStyle = '#c89e6f';
+        mctx.lineWidth = 4;
+        BRIDGES.forEach(b => {
+          mctx.beginPath();
+          if (b.orientation === 'v') {
+            mctx.moveTo(((b.x1 + b.x2) / 2) * sx, b.y1 * sy);
+            mctx.lineTo(((b.x1 + b.x2) / 2) * sx, b.y2 * sy);
+          } else {
+            mctx.moveTo(b.x1 * sx, ((b.y1 + b.y2) / 2) * sy);
+            mctx.lineTo(b.x2 * sx, ((b.y1 + b.y2) / 2) * sy);
+          }
+          mctx.stroke();
+        });
+
+        // Pulau
+        ZONE_LIST.forEach(z => {
+          const visited = state.visitedZones.includes(z.id);
+          mctx.fillStyle = visited ? z.grassTop : 'rgba(218, 210, 192, 0.58)';
+          mctx.strokeStyle = INK;
+          mctx.lineWidth = 1.4;
+          mctx.beginPath();
+          mctx.ellipse(z.cx * sx, z.cy * sy, z.rx * sx, z.ry * sy, 0, 0, Math.PI * 2);
+          mctx.fill(); mctx.stroke();
+
+          // Ikon landmark
+          mctx.fillStyle = visited ? '#d98245' : '#8b7a68';
+          mctx.beginPath();
+          mctx.arc(z.landmark.x * sx, z.landmark.y * sy, 2.5, 0, Math.PI * 2);
+          mctx.fill();
+
+          if (visited) {
+            mctx.fillStyle = INK;
+            mctx.font = '700 8px "Trebuchet MS", sans-serif';
+            mctx.textAlign = 'center';
+            mctx.fillText(z.name.replace('Pulau ', '').replace('Dermaga ', '').replace('Hutan ', '').replace('Padang ', '').replace('Tebing ', ''), z.cx * sx, z.cy * sy + 12);
+          }
+        });
+
+        // Penanda posisi pemain
+        mctx.fillStyle = '#d96b4d';
+        mctx.strokeStyle = '#fff9ee';
+        mctx.lineWidth = 1.6;
+        mctx.beginPath();
+        mctx.arc(player.x * sx, player.y * sy, 4, 0, Math.PI * 2);
+        mctx.fill(); mctx.stroke();
+      }
+
+      minimapCanvas.addEventListener('pointerdown', e => {
+        const rect = minimapCanvas.getBoundingClientRect();
+        const wx = ((e.clientX - rect.left) / rect.width) * WORLD_W;
+        const wy = ((e.clientY - rect.top) / rect.height) * WORLD_H;
+        const targetZone = ZONE_LIST.find(z => isInsideZone(z, wx, wy, 1.12));
+        if (!targetZone) return;
+        if (!state.visitedZones.includes(targetZone.id)) {
+          showToast('Jelajahi jembatan untuk menemukan pulau ini terlebih dahulu.');
+          return;
+        }
+        fastTravelTo(targetZone);
+      });
+
+      function fastTravelTo(zone) {
+        const veil = document.getElementById('fadeVeil');
+        veil.classList.add('active');
+        playChime([523.25, 659.25], 0.28, 0.05);
+        setTimeout(() => {
+          sittingBench = null;
+          telescopeActive = false;
+          document.getElementById('telescopeBanner').classList.remove('open');
+          player.x = zone.spawn.x;
+          player.y = zone.spawn.y;
+          player.targetX = null;
+          player.targetY = null;
+          camera.x = zone.spawn.x;
+          camera.y = zone.spawn.y - 20;
+          currentZoneId = zone.id;
+          updateHud();
+          veil.classList.remove('active');
+          showToast(`Berpindah ke ${zone.name}`);
+        }, 260);
+      }
+
+      // ================================================================
+      // 13. UI, MODAL, DRAWER, EKSPOR/IMPOR JSON
+      // ================================================================
+      const toastEl = document.getElementById('toast');
+      function showToast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.add('show');
+        clearTimeout(showToast._t);
+        showToast._t = setTimeout(() => toastEl.classList.remove('show'), 2600);
+      }
+
+      function updateHud() {
+        const z = ZONES[currentZoneId] || ZONES.center;
+        document.getElementById('hudZoneName').textContent = z.name;
+        document.getElementById('hudZoneMeta').textContent = `${z.subtitle} · ${state.collectedNotes.length}/${FIREFLY_NOTES.length} Kunang · ${state.wishes.length} Kertas`;
+        document.getElementById('minimapProgress').textContent = `${state.visitedZones.length}/5 zona`;
+      }
+
+      function applyTimeUI() {
+        document.querySelectorAll('.seg-btn[data-time]').forEach(btn => {
+          btn.classList.toggle('active', btn.dataset.time === state.timeOfDay);
+        });
+        const autoBtn = document.getElementById('btnAutoTime');
+        autoBtn.classList.toggle('active', state.autoCycle);
+        autoBtn.setAttribute('aria-pressed', String(state.autoCycle));
+      }
+
+      function startGame(silent = false) {
+        gameMode = 'playing';
+        document.body.dataset.state = 'playing';
+        document.getElementById('titleOverlay').classList.add('hidden');
+        if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+        if (!silent) {
+          ensureAudio();
+          playChime([523.25, 659.25, 783.99], 0.4, 0.06);
+        }
+        updateHud();
+      }
+
+      document.getElementById('btnStart').addEventListener('click', startGame);
+
+      function setSelectedTense(tense) {
+        selectedTense = tense;
+        document.querySelectorAll('.tense-card').forEach(c => {
+          c.classList.toggle('selected', c.dataset.tense === tense);
+        });
+      }
+
+      function openWriteModal(zoneId = currentZoneId) {
+        const zone = ZONES[zoneId] || ZONES.center;
+        activeLandmarkZoneId = zone.id;
+        document.getElementById('writeTitle').textContent = `Tulis di ${zone.landmark.name}`;
+        document.getElementById('writeSub').textContent = `${zone.name} · ${zone.subtitle}`;
+        document.getElementById('inputName').value = state.lastName || '';
+        document.getElementById('spiritBox').className = 'spirit-box';
+        document.getElementById('spiritActions').innerHTML = '';
+
+        const cueBox = document.getElementById('zoneCueBox');
+        cueBox.classList.add('show');
+        document.getElementById('zoneCueText').textContent = zone.cueId;
+        const ex = document.getElementById('zoneCueExample');
+        ex.textContent = `Contoh (klik untuk coba): "${zone.exampleEn}"`;
+        ex.onclick = () => {
+          document.getElementById('inputWish').value = zone.exampleEn;
+          document.getElementById('charCounter').textContent = `${zone.exampleEn.length} / 160`;
+          setSelectedTense(zone.defaultTense);
+        };
+
+        document.getElementById('tensePickerHint').textContent =
+          zone.id === 'center' ? 'Bebas memilih di Pulau Harapan' : `Disarankan: ${zone.allowedTenses.map(t => TENSE_META[t].short).join(' / ')}`;
+
+        document.querySelectorAll('.tense-card').forEach(c => {
+          c.classList.toggle('recommended', zone.allowedTenses.includes(c.dataset.tense));
+        });
+        setSelectedTense(zone.defaultTense);
+
+        document.getElementById('charCounter').textContent = `${document.getElementById('inputWish').value.length} / 160`;
+        document.getElementById('writeModal').classList.add('open');
+        playChime([440, 554.37], 0.24, 0.045);
+      }
+
+      function hangWish(name, message, tense, zoneId) {
+        const cleanName = String(name || '').trim() || 'Penjelajah';
+        state.lastName = cleanName;
+        const newWish = {
+          id: 'w-' + Date.now() + '-' + Math.floor(Math.random() * 1000),
+          zoneId: ZONES[zoneId] ? zoneId : 'center',
+          name: cleanName,
+          message: message.trim(),
+          tense: TENSE_META[tense] ? tense : 'will',
+          likes: 0,
+          createdAt: new Date().toISOString().slice(0, 10),
+          isStarter: false
+        };
+        state.wishes.push(newWish);
+        addWishToVisibleCache(newWish);
+        StorageAdapter.saveAll(state);
+        updateHud();
+        renderDrawerList();
+        const lm = ZONES[newWish.zoneId].landmark;
+        spawnBurst(lm.x, lm.y - 80, 26);
+        playChime([523.25, 659.25, 783.99, 1046.5], 0.44, 0.075);
+        showToast(`Harapan digantung di ${lm.name}!`);
+      }
+
+      document.getElementById('btnCheckHang').addEventListener('click', async () => {
+        const name = document.getElementById('inputName').value.trim() || 'Penjelajah';
+        const msg = document.getElementById('inputWish').value.trim();
+        const res = await ValidatorAdapter.validateWish(msg, activeLandmarkZoneId, selectedTense);
+
+        const sBox = document.getElementById('spiritBox');
+        const sTitle = document.getElementById('spiritTitle');
+        const sMsg = document.getElementById('spiritMessage');
+        const sScore = document.getElementById('spiritScore');
+        const sAct = document.getElementById('spiritActions');
+        sAct.innerHTML = '';
+
+        if (!res.is_safe) {
+          sBox.className = 'spirit-box show err';
+          sTitle.textContent = 'Pesan belum bisa digantung';
+          sMsg.textContent = res.spirit_reply_id;
+          sScore.textContent = '';
+          playChime([329.63, 293.66], 0.22, 0.04);
+          return;
+        }
+
+        sScore.textContent = `Skor grammar lokal: ${res.grammar_score}/100 · Terdeteksi: ${res.detected_tense}`;
+
+        if (!res.matches_target_tense) {
+          sBox.className = 'spirit-box show warn';
+          sTitle.textContent = 'Roh Pohon memberi saran ramah';
+          sMsg.textContent = res.spirit_reply_id;
+          if (res.correction_if_needed) {
+            const fixBtn = document.createElement('button');
+            fixBtn.className = 'btn-secondary';
+            fixBtn.textContent = 'Gunakan koreksi & gantung';
+            fixBtn.onclick = () => {
+              const targetTense = TENSE_META[res.detected_tense] ? res.detected_tense : selectedTense;
+              hangWish(name, res.correction_if_needed, targetTense, activeLandmarkZoneId);
+              document.getElementById('inputWish').value = '';
+              document.getElementById('writeModal').classList.remove('open');
+            };
+            sAct.appendChild(fixBtn);
+          } else if (TENSE_META[res.detected_tense]) {
+            const adjustBtn = document.createElement('button');
+            adjustBtn.className = 'btn-secondary';
+            adjustBtn.textContent = `Sesuaikan ke ${TENSE_META[res.detected_tense].short} & gantung`;
+            adjustBtn.onclick = () => {
+              hangWish(name, msg, res.detected_tense, activeLandmarkZoneId);
+              document.getElementById('inputWish').value = '';
+              document.getElementById('writeModal').classList.remove('open');
+            };
+            sAct.appendChild(adjustBtn);
+          }
+          playChime([392, 440], 0.2, 0.045);
+          return;
+        }
+
+        sBox.className = 'spirit-box show ok';
+        sTitle.textContent = 'Roh Pohon tersenyum hangat';
+        sMsg.textContent = res.spirit_reply_id;
+        const finalMsg = res.correction_if_needed || msg;
+        hangWish(name, finalMsg, res.detected_tense, activeLandmarkZoneId);
+        document.getElementById('inputWish').value = '';
+        setTimeout(() => document.getElementById('writeModal').classList.remove('open'), 650);
+      });
+
+      function openReadModal(wish) {
+        activeReadId = wish.id;
+        const meta = TENSE_META[wish.tense] || TENSE_META.will;
+        const z = ZONES[wish.zoneId] || ZONES.center;
+        document.getElementById('readPaperCard').style.background = meta.bg;
+        document.getElementById('readBadge').textContent = `${meta.label} · ${z.name}`;
+        document.getElementById('readMessage').textContent = `"${wish.message}"`;
+        document.getElementById('readMeta').textContent = `Oleh ${wish.name} · ${wish.createdAt}${wish.isStarter ? ' (contoh)' : ''}`;
+        document.getElementById('readLikes').textContent = wish.likes || 0;
+        document.getElementById('readModal').classList.add('open');
+        playChime([523.25, 659.25], 0.2, 0.045);
+      }
+
+      document.getElementById('btnEncourage').addEventListener('click', () => {
+        const w = state.wishes.find(x => x.id === activeReadId);
+        if (!w) return;
+        w.likes = (w.likes || 0) + 1;
+        document.getElementById('readLikes').textContent = w.likes;
+        StorageAdapter.saveAll(state);
+        renderDrawerList();
+        playChime([659.25, 880], 0.26, 0.055);
+        showToast('Semangatmu telah dikirim!');
+      });
+
+      function openNpcModal(npc) {
+        activeNpc = npc;
+        document.getElementById('npcName').textContent = npc.name;
+        document.getElementById('npcRole').textContent = `${npc.role} · ${ZONES[npc.zone].name}`;
+        document.getElementById('npcDialogue').textContent = npc.dialogue;
+        document.getElementById('npcPrompt').textContent = npc.prompt;
+        document.getElementById('npcExample').textContent = `"${npc.example}"`;
+        document.getElementById('npcModal').classList.add('open');
+        playChime([493.88, 587.33], 0.24, 0.045);
+      }
+
+      document.getElementById('btnNpcWrite').addEventListener('click', () => {
+        document.getElementById('npcModal').classList.remove('open');
+        if (activeNpc) openWriteModal(activeNpc.zone);
+      });
+
+      // Confirm modal helper
+      let confirmCb = null;
+      function openConfirm(title, text, onYes) {
+        document.getElementById('confirmTitle').textContent = title;
+        document.getElementById('confirmText').textContent = text;
+        confirmCb = onYes;
+        document.getElementById('confirmModal').classList.add('open');
+      }
+      document.getElementById('btnConfirmCancel').addEventListener('click', () => {
+        document.getElementById('confirmModal').classList.remove('open');
+        confirmCb = null;
+      });
+      document.getElementById('btnConfirmOk').addEventListener('click', () => {
+        document.getElementById('confirmModal').classList.remove('open');
+        if (confirmCb) confirmCb();
+        confirmCb = null;
+      });
+
+      // Drawer Daftar Kertas
+      let filterMineOnly = false;
+      function renderDrawerList() {
+        const list = document.getElementById('drawerList');
+        const q = document.getElementById('searchWish').value.trim().toLowerCase();
+        const zf = document.getElementById('filterZone').value;
+        const tf = document.getElementById('filterTense').value;
+
+        let items = [...state.wishes].reverse();
+        if (filterMineOnly) items = items.filter(w => !w.isStarter);
+        if (zf !== 'all') items = items.filter(w => w.zoneId === zf);
+        if (tf !== 'all') items = items.filter(w => w.tense === tf);
+        if (q) items = items.filter(w => w.message.toLowerCase().includes(q) || w.name.toLowerCase().includes(q));
+
+        document.getElementById('drawerCountText').textContent = `${items.length} kertas`;
+        list.innerHTML = '';
+
+        if (items.length === 0) {
+          list.innerHTML = '<div style="text-align:center;color:var(--ink-soft);font-size:0.84rem;padding:24px 10px;">Belum ada kertas yang cocok dengan pencarian ini.</div>';
+          return;
+        }
+
+        items.forEach(w => {
+          const el = document.createElement('div');
+          el.className = `wish-item t-${w.tense}`;
+          const zn = ZONES[w.zoneId]?.name || 'Pulau Harapan';
+          el.innerHTML = `
+            <div class="wi-top">
+              <span>${escapeHtml(w.name)}${w.isStarter ? ' · contoh' : ''}</span>
+              <span>${TENSE_META[w.tense]?.short || w.tense}</span>
+            </div>
+            <div class="wi-msg">"${escapeHtml(w.message)}"</div>
+            <div class="wi-bottom">
+              <span>${escapeHtml(zn)} · ${w.createdAt} · Semangat ${w.likes || 0}</span>
+              ${w.isStarter ? '' : `<button type="button" class="btn-del" data-del="${w.id}" aria-label="Hapus harapan ${escapeHtml(w.name)}">Hapus</button>`}
+            </div>
+          `;
+          el.addEventListener('click', e => {
+            const delId = e.target.dataset && e.target.dataset.del;
+            if (delId) {
+              e.stopPropagation();
+              openConfirm('Hapus Kertas?', 'Kertas harapan milikmu ini akan dihapus dari browser.', () => {
+                state.wishes = state.wishes.filter(x => x.id !== delId);
+                refreshAllVisibleTags(false);
+                StorageAdapter.saveAll(state);
+                updateHud();
+                renderDrawerList();
+                showToast('Kertas dihapus.');
+              });
+              return;
+            }
+            closeDrawer();
+            openReadModal(w);
+          });
+          list.appendChild(el);
+        });
+      }
+
+      function escapeHtml(s) {
+        return String(s).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+      }
+
+      function openDrawer() {
+        renderDrawerList();
+        document.getElementById('drawerPanel').classList.add('open');
+        document.getElementById('drawerBackdrop').classList.add('open');
+      }
+      function closeDrawer() {
+        document.getElementById('drawerPanel').classList.remove('open');
+        document.getElementById('drawerBackdrop').classList.remove('open');
+      }
+
+      document.getElementById('btnOpenDrawer').addEventListener('click', openDrawer);
+      document.getElementById('btnCloseDrawer').addEventListener('click', closeDrawer);
+      document.getElementById('drawerBackdrop').addEventListener('click', closeDrawer);
+      ['searchWish', 'filterZone', 'filterTense'].forEach(id => {
+        document.getElementById(id).addEventListener('input', renderDrawerList);
+        document.getElementById(id).addEventListener('change', renderDrawerList);
+      });
+      document.getElementById('btnFilterMine').addEventListener('click', e => {
+        filterMineOnly = !filterMineOnly;
+        e.currentTarget.classList.toggle('active', filterMineOnly);
+        e.currentTarget.setAttribute('aria-pressed', String(filterMineOnly));
+        renderDrawerList();
+      });
+      document.getElementById('btnShuffleTags').addEventListener('click', () => {
+        refreshAllVisibleTags(true);
+        showToast('Kertas yang menggantung sudah diacak (maks. 40 per lokasi).');
+      });
+      document.getElementById('btnExportJson').addEventListener('click', () => {
+        const blob = new Blob([StorageAdapter.exportJson(state)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `pulau-harapan-backup-${new Date().toISOString().slice(0, 10)}.json`;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        showToast('Cadangan JSON berhasil diunduh.');
+      });
+      document.getElementById('btnImportJson').addEventListener('click', () => {
+        document.getElementById('importFileInput').click();
+      });
+      document.getElementById('importFileInput').addEventListener('change', e => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const added = StorageAdapter.importJson(String(reader.result), state);
+            refreshAllVisibleTags(false);
+            updateHud();
+            renderDrawerList();
+            showToast(`Berhasil mengimpor ${added} kertas harapan.`);
+          } catch (_err) {
+            showToast('Berkas JSON tidak dapat dibaca.');
+          }
+        };
+        reader.readAsText(file);
+        e.target.value = '';
+      });
+      document.getElementById('btnResetSeed').addEventListener('click', () => {
+        openConfirm('Reset Contoh Awal?', 'Daftar kertas akan dikembalikan ke 8 contoh bawaan kepulauan.', () => {
+          state.wishes = JSON.parse(JSON.stringify(SEED_WISHES));
+          refreshAllVisibleTags(false);
+          StorageAdapter.saveAll(state);
+          updateHud();
+          renderDrawerList();
+          showToast('Contoh awal telah dipulihkan.');
+        });
+      });
+
+      // Kontrol HUD lainnya
+      document.querySelectorAll('.seg-btn[data-time]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.timeOfDay = btn.dataset.time;
+          state.autoCycle = false;
+          StorageAdapter.saveAll(state);
+          applyTimeUI();
+          rebuildTerrainCache();
+          playChime([523.25], 0.16, 0.04);
+        });
+      });
+      document.getElementById('btnAutoTime').addEventListener('click', () => {
+        state.autoCycle = !state.autoCycle;
+        autoTimeAcc = 0;
+        StorageAdapter.saveAll(state);
+        applyTimeUI();
+        showToast(state.autoCycle ? 'Siklus waktu otomatis diaktifkan.' : 'Siklus waktu otomatis dimatikan.');
+      });
+      document.getElementById('btnMute').addEventListener('click', () => {
+        state.muted = !state.muted;
+        StorageAdapter.saveAll(state);
+        updateAudioMuteState();
+      });
+      document.getElementById('btnToggleMap').addEventListener('click', e => {
+        const open = document.getElementById('minimapWrap').classList.toggle('open');
+        e.currentTarget.setAttribute('aria-expanded', String(open));
+      });
+      document.getElementById('btnHelp').addEventListener('click', () => {
+        document.getElementById('helpModal').classList.add('open');
+      });
+      document.getElementById('fabWrite').addEventListener('click', () => openWriteModal(currentZoneId));
+      document.getElementById('touchActionBtn').addEventListener('click', () => triggerInteract());
+      document.getElementById('btnCloseTelescope').addEventListener('click', () => {
+        telescopeActive = false;
+        document.getElementById('telescopeBanner').classList.remove('open');
+      });
+
+      document.querySelectorAll('.tense-card').forEach(card => {
+        card.addEventListener('click', () => setSelectedTense(card.dataset.tense));
+      });
+      document.getElementById('inputWish').addEventListener('input', e => {
+        document.getElementById('charCounter').textContent = `${e.target.value.length} / 160`;
+      });
+
+      document.querySelectorAll('[data-close]').forEach(btn => {
+        btn.addEventListener('click', () => document.getElementById(btn.dataset.close).classList.remove('open'));
+      });
+      document.querySelectorAll('.modal-backdrop').forEach(bd => {
+        bd.addEventListener('click', e => {
+          if (e.target === bd && bd.id !== 'confirmModal') bd.classList.remove('open');
+        });
+      });
+
+      // Kontrol D-pad sentuh
+      document.querySelectorAll('.touch-btn[data-dir]').forEach(btn => {
+        const dir = btn.dataset.dir;
+        const on = e => { e.preventDefault(); touchDirs[dir] = true; btn.classList.add('pressed'); };
+        const off = () => { touchDirs[dir] = false; btn.classList.remove('pressed'); };
+        btn.addEventListener('pointerdown', on);
+        btn.addEventListener('pointerup', off);
+        btn.addEventListener('pointercancel', off);
+        btn.addEventListener('pointerleave', off);
+      });
+
+      // Input Keyboard
+      window.addEventListener('keydown', e => {
+        const inField = ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName);
+        if (gameMode === 'title' && (e.key === 'Enter' || e.key === ' ')) {
+          e.preventDefault();
+          startGame();
+          return;
+        }
+        if (inField) return;
+        const k = e.key.toLowerCase();
+        keys[k] = true;
+        if (k === 'm') {
+          const wrap = document.getElementById('minimapWrap');
+          const open = wrap.classList.toggle('open');
+          document.getElementById('btnToggleMap').setAttribute('aria-expanded', String(open));
+        } else if (k === 'e' || k === ' ') {
+          if (telescopeActive) {
+            telescopeActive = false;
+            document.getElementById('telescopeBanner').classList.remove('open');
+          } else if (nearestInteract && !document.querySelector('.modal-backdrop.open')) {
+            e.preventDefault();
+            triggerInteract(nearestInteract);
+          }
+        } else if (k === 'escape') {
+          telescopeActive = false;
+          document.getElementById('telescopeBanner').classList.remove('open');
+          document.querySelectorAll('.modal-backdrop.open').forEach(m => m.classList.remove('open'));
+          closeDrawer();
+        }
+      });
+      window.addEventListener('keyup', e => {
+        keys[e.key.toLowerCase()] = false;
+      });
+      window.addEventListener('blur', () => {
+        Object.keys(keys).forEach(k => delete keys[k]);
+        Object.keys(touchDirs).forEach(d => { touchDirs[d] = false; });
+      });
+
+      // Input Pointer di Canvas (hover kertas + klik/tap untuk berjalan & interaksi)
+      const tooltip = document.getElementById('tagTooltip');
+      function screenToWorld(clientX, clientY) {
+        const rect = canvas.getBoundingClientRect();
+        return {
+          sx: clientX - rect.left,
+          sy: clientY - rect.top,
+          wx: (clientX - rect.left) + (camera.x - vw / 2),
+          wy: (clientY - rect.top) + (camera.y - vh / 2)
+        };
+      }
+
+      canvas.addEventListener('pointermove', e => {
+        if (gameMode !== 'playing') return;
+        const pt = screenToWorld(e.clientX, e.clientY);
+        let found = null;
+        for (let i = tagHitboxes.length - 1; i >= 0; i--) {
+          const hb = tagHitboxes[i];
+          if (Math.hypot(pt.wx - hb.x, pt.wy - hb.y) <= hb.r) { found = hb.wish; break; }
+        }
+        hoveredTag = found;
+        canvas.classList.toggle('pointer', Boolean(found));
+        if (found) {
+          document.getElementById('ttAuthor').textContent = `${found.name} · ${TENSE_META[found.tense]?.short || found.tense}`;
+          document.getElementById('ttMsg').textContent = `"${found.message.length > 56 ? found.message.slice(0, 56) + '…' : found.message}"`;
+          tooltip.style.left = pt.sx + 'px';
+          tooltip.style.top = pt.sy + 'px';
+          tooltip.style.display = 'block';
+        } else {
+          tooltip.style.display = 'none';
+        }
+      });
+
+      canvas.addEventListener('pointerdown', e => {
+        if (gameMode !== 'playing' || telescopeActive) return;
+        ensureAudio();
+        const pt = screenToWorld(e.clientX, e.clientY);
+
+        // 1. Klik kertas yang tergantung
+        for (let i = tagHitboxes.length - 1; i >= 0; i--) {
+          const hb = tagHitboxes[i];
+          if (Math.hypot(pt.wx - hb.x, pt.wy - hb.y) <= hb.r + 3) {
+            openReadModal(hb.wish);
+            return;
+          }
+        }
+        // 2. Klik kunang-kunang
+        for (let i = 0; i < FIREFLY_NOTES.length; i++) {
+          const f = FIREFLY_NOTES[i];
+          if (!state.collectedNotes.includes(f.id) && Math.hypot(pt.wx - f.x, pt.wy - f.y) < 30) {
+            collectFireflyNote(f);
+            return;
+          }
+        }
+        // 3. Klik NPC saat dekat
+        for (let i = 0; i < NPCS.length; i++) {
+          const n = NPCS[i];
+          if (Math.hypot(pt.wx - n.x, pt.wy - (n.y - 20)) < 34) {
+            openNpcModal(n);
+            return;
+          }
+        }
+        // 4. Klik gelembung interaksi
+        if (nearestInteract && Math.hypot(pt.wx - nearestInteract.x, pt.wy - (nearestInteract.y + 13)) < 68) {
+          triggerInteract(nearestInteract);
+          return;
+        }
+        // 5. Berjalan menuju titik yang di-tap
+        if (isWalkable(pt.wx, pt.wy)) {
+          sittingBench = null;
+          player.targetX = pt.wx;
+          player.targetY = pt.wy;
+          ripples.push({ x: pt.wx, y: pt.wy, age: 0, life: 0.55 });
+        }
+      });
+
+      // Inisialisasi
+      let lastTime = performance.now();
+      window.addEventListener('resize', resizeCanvas);
+      resizeCanvas();
+      rebuildTerrainCache();
+      refreshAllVisibleTags(false);
+      updateHud();
+      renderDrawerList();
+      applyTimeUI();
+      updateAudioMuteState();
+
+      // Dukungan ?autostart=1 untuk langsung masuk bermain tanpa warning autoplay audio
+      if (new URLSearchParams(window.location.search).get('autostart') === '1') {
+        startGame(true);
+      }
+      requestAnimationFrame(render);
+    })();
+  </script>
+</body>
+</html>
