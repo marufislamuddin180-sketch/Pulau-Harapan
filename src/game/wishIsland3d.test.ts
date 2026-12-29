@@ -10,7 +10,7 @@ const html = fs.readFileSync(HTML_PATH, 'utf8');
 function loadCore() {
   const match = html.match(/<script id="wish-island-core">([\s\S]*?)<\/script>/);
   assert.ok(match, 'Expected decoupled <script id="wish-island-core"> block');
-  const ctx: Record<string, any> = { console, Math, Date, Set, Map, JSON, Object, Array, Number, String, Boolean, RegExp, Error };
+  const ctx: Record<string, any> = { console, Math, Date, Set, Map, JSON, Object, Array, Number, String, Boolean, RegExp, Error, Promise, setTimeout, clearTimeout };
   ctx.globalThis = ctx;
   vm.runInNewContext(match[1], ctx, { filename: 'wish-island-3d-core.js' });
   assert.ok(ctx.WishIsland3DCore);
@@ -30,7 +30,19 @@ function makeMemStore(initial: Record<string, string> = {}) {
 test('single-file & new feature constraints', () => {
   const urls = (html.match(/https?:\/\/[^\s"'<>]+/g) || []).filter(u => u !== 'http://www.w3.org/2000/svg');
   assert.ok(urls.length >= 1);
-  for (const u of urls) assert.equal(u, 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js');
+  const allowedUrls = new Set([
+    'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js',
+    'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm',
+    'https://awvkfslqdpztqhrpaybn.supabase.co',
+    'https://schema.org',
+    'https://ISI_DOMAIN_PUBLIK_KAMU/',
+    'https://ISI_DOMAIN_PUBLIK_KAMU/og-panorama.png',
+    'https://nama-proyek.supabase.co'
+  ]);
+  for (const u of urls) assert.ok(allowedUrls.has(u), `Unexpected external URL: ${u}`);
+  assert.equal(/service_role/i.test(html), false, 'Must never reference service_role key');
+  assert.equal(/\.from\s*\(\s*['"]wishes['"]\s*\)/.test(html), false, 'Must never query wishes table directly');
+  assert.equal(/\.channel\s*\(/.test(html), false, 'Must not subscribe to Realtime channels');
 
   assert.equal(/OrbitControls|EffectComposer|UnrealBloomPass/i.test(html), false, 'Must not import Three.js addons');
   assert.equal(/backdrop-filter\s*:/i.test(html), false, 'Must not use CSS backdrop-filter');
@@ -133,4 +145,133 @@ test('StorageAdapter async CRUD, gender persistence, migration & JSON round-trip
   assert.equal(migrated[0].grammarNoteId, '');
   assert.equal(sMig.getState().timeOfDay, 'malam');
   assert.equal(sMig.importStateJSON(s.exportStateJSON()), 48);
+});
+
+test('Supabase Backend Adapter tense mapping, 5 exact RPCs, Anonymous Auth & offline merge', async () => {
+  const Core = loadCore();
+  assert.equal(Core.isSupabaseConfigured(Core.SUPABASE_CONFIG), true, 'Active SUPABASE_CONFIG should be configured');
+  assert.equal(
+    Core.isSupabaseConfigured({ url: 'ISI_DENGAN_PROJECT_URL_SUPABASE', publishableKey: 'ISI_DENGAN_PUBLISHABLE_OR_ANON_KEY' }),
+    false,
+    'Placeholder config must start offline'
+  );
+
+  // Tense mapping round-trip
+  const localKeys = ['will', 'be_going_to', 'present_continuous', 'future_continuous', 'future_perfect', 'hope_wish'];
+  const dbKeys = ['will', 'going_to', 'present_continuous', 'future_continuous', 'future_perfect', 'hope_wish'];
+  localKeys.forEach((lk, i) => {
+    assert.equal(Core.toDbTense(lk), dbKeys[i]);
+    assert.equal(Core.fromDbTense(dbKeys[i]), lk);
+  });
+
+  // Offline placeholder mode skips SDK cleanly
+  const offStore = makeMemStore();
+  const sOff = Core.createStorageAdapter(offStore, {
+    supabaseConfig: { url: 'ISI_DENGAN_PROJECT_URL_SUPABASE', publishableKey: 'ISI_DENGAN_PUBLISHABLE_OR_ANON_KEY' }
+  });
+  const offInit = await sOff.init();
+  assert.equal(offInit.mode, 'offline');
+  assert.equal(sOff.getStorageMode(), 'offline');
+  const offWish = await sOff.createWish({ name: 'Raka', text: 'I will keep smiling tomorrow.', tense: 'will' });
+  assert.equal(offWish.is_mine, true);
+  assert.equal(offWish.synced, false);
+
+  // Mock Supabase client asserting exact 5 RPCs and zero .from() / .channel()
+  const calls: Array<{ name: string; args: any }> = [];
+  let anonCalls = 0;
+  let createError: any = null;
+  const serverUuid = '11111111-2222-4333-8444-555555555555';
+  const otherUuid = 'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee';
+  const mockClient = {
+    auth: {
+      getSession: async () => ({ data: { session: null } }),
+      signInAnonymously: async () => { anonCalls++; return { data: { session: { user: { id: 'anon-1' } } }, error: null }; }
+    },
+    from() { throw new Error('Direct .from() query is forbidden'); },
+    channel() { throw new Error('Realtime .channel() is forbidden'); },
+    async rpc(name: string, args: any) {
+      calls.push({ name, args });
+      if (name === 'list_public_wishes') {
+        return {
+          data: [{
+            id: otherUuid, author_name: 'Mina', tense_type: 'going_to',
+            text: 'I am going to visit Kyoto next year.', translation_id: 'Aku akan ke Kyoto.',
+            grammar_note_id: 'Rencana matang.', cheers_count: 2, created_at: '2026-12-28T00:00:00Z',
+            is_mine: false, has_cheered: false
+          }],
+          error: null
+        };
+      }
+      if (name === 'create_wish') {
+        if (createError) return { data: null, error: createError };
+        return {
+          data: [{
+            id: serverUuid, author_name: args.p_author_name, tense_type: args.p_tense_type,
+            text: args.p_text, translation_id: args.p_translation_id, grammar_note_id: args.p_grammar_note_id,
+            cheers_count: 0, created_at: '2026-12-28T00:00:00Z', is_mine: true, has_cheered: false
+          }],
+          error: null
+        };
+      }
+      if (name === 'cheer_wish') {
+        return { data: { wish_id: args.p_wish_id, cheers_count: 3, already_cheered: false }, error: null };
+      }
+      if (name === 'report_wish') {
+        return { data: { reported: true, already_reported: false }, error: null };
+      }
+      if (name === 'delete_own_wish') {
+        return { data: args.p_wish_id === serverUuid, error: null };
+      }
+      throw new Error(`Unexpected RPC: ${name}`);
+    }
+  };
+
+  const onlineStore = makeMemStore();
+  const sOn = Core.createStorageAdapter(onlineStore, {
+    supabaseConfig: { url: 'https://example.supabase.co', publishableKey: 'sb_publishable_test' },
+    createClientFactory: async () => mockClient
+  });
+  // Seed one unsynced local wish to ensure server merge preserves it
+  await sOn.createWish({ name: 'Lokal', text: 'I will stay curious forever.', tense: 'will' });
+  const initRes = await sOn.init();
+  assert.equal(initRes.mode, 'online');
+  assert.equal(anonCalls, 1);
+
+  const fetched = await sOn.listWishes({ limit: 80, refresh: true });
+  assert.ok(fetched.some((w: any) => w.id === otherUuid && w.tense === 'be_going_to'));
+  assert.ok(sOn.getState().wishes.some((w: any) => w.name === 'Lokal' && w.synced === false));
+
+  // Random shuffle RPC call
+  await sOn.listWishes({ limit: 45, random: true });
+  const lastList = calls.filter(c => c.name === 'list_public_wishes').pop();
+  assert.deepEqual(Object.assign({}, lastList?.args), { p_limit: 45, p_tense_type: null, p_random: true });
+
+  // Server validation error mapping
+  createError = { message: 'PROFANITY_DETECTED' };
+  await assert.rejects(() => sOn.createWish({ name: 'Raka', text: 'I will be calm.', tense: 'will' }), /kurang pantas/i);
+  createError = null;
+
+  const created = await sOn.createWish({
+    author_name: 'Raka', text: 'I am going to learn calligraphy.', tense: 'be_going_to',
+    translation_id: 'Aku akan belajar kaligrafi.', grammar_note_id: 'Rencana niat.'
+  });
+  assert.equal(created.id, serverUuid);
+  assert.equal(created.is_mine, true);
+
+  const cheered = await sOn.cheerWish(otherUuid);
+  assert.equal(cheered.likes, 3);
+  assert.equal(sOn.hasCheered(otherUuid), true);
+
+  const rep = await sOn.reportWish(otherUuid, 'Spam / iklan');
+  assert.equal(rep.reported, true);
+  assert.equal(sOn.isReported(otherUuid), true);
+
+  const ownW = sOn.getState().wishes.find((w: any) => w.id === serverUuid);
+  assert.equal(sOn.canReportWish(ownW), false);
+  assert.equal((await sOn.deleteWish(serverUuid, sOn.getOwnerToken())).deleted, true);
+
+  assert.deepEqual(
+    ['list_public_wishes', 'create_wish', 'cheer_wish', 'report_wish', 'delete_own_wish'].every(n => calls.some(c => c.name === n)),
+    true
+  );
 });

@@ -3,7 +3,46 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>Pulau Harapan 3D — Wish Island</title>
+  <title>Pulau Harapan — Wish Island | Game 3D Belajar Future Tense</title>
+  <meta name="description" content="Jelajahi pulau 3D interaktif, pelajari 5 bentuk Future Tense serta pola I hope dan I wish, lalu gantungkan harapanmu di Pohon Harapan." />
+  <meta name="theme-color" content="#DCEBF7" />
+
+  <!-- Favicon inline SVG sakura Palet 1 (tanpa file eksternal) -->
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23DCEBF7'/%3E%3Cg transform='translate(32 32)'%3E%3Cg fill='%23F4B6C2' stroke='%238C6F76' stroke-width='2' stroke-linejoin='round'%3E%3Cpath d='M0-4C-8-10-12-20-6-25-2-28 0-23 0-23S2-28 6-25C12-20 8-10 0-4Z'/%3E%3Cpath d='M0-4C-8-10-12-20-6-25-2-28 0-23 0-23S2-28 6-25C12-20 8-10 0-4Z' transform='rotate(72)'/%3E%3Cpath d='M0-4C-8-10-12-20-6-25-2-28 0-23 0-23S2-28 6-25C12-20 8-10 0-4Z' transform='rotate(144)'/%3E%3Cpath d='M0-4C-8-10-12-20-6-25-2-28 0-23 0-23S2-28 6-25C12-20 8-10 0-4Z' transform='rotate(216)'/%3E%3Cpath d='M0-4C-8-10-12-20-6-25-2-28 0-23 0-23S2-28 6-25C12-20 8-10 0-4Z' transform='rotate(288)'/%3E%3C/g%3E%3Ccircle r='6.5' fill='%23FFE0A8' stroke='%238C6F76' stroke-width='1.8'/%3E%3C/g%3E%3C/svg%3E" />
+
+  <!-- Open Graph & Twitter Card (sebelum hosting publik, ganti ISI_DOMAIN_PUBLIK_KAMU dengan domain HTTPS final;
+       ambil tangkapan layar lewat Mode Panorama lalu unggah sebagai og-panorama.png berukuran 1280x720 atau 1200x630) -->
+  <meta property="og:type" content="website" />
+  <meta property="og:locale" content="id_ID" />
+  <meta property="og:site_name" content="Pulau Harapan (Wish Island)" />
+  <meta property="og:title" content="Pulau Harapan — Wish Island | Game 3D Belajar Future Tense" />
+  <meta property="og:description" content="Jelajahi pulau 3D interaktif, pelajari 5 bentuk Future Tense serta pola I hope dan I wish, lalu gantungkan harapanmu di Pohon Harapan." />
+  <meta property="og:url" content="https://ISI_DOMAIN_PUBLIK_KAMU/" />
+  <meta property="og:image" content="https://ISI_DOMAIN_PUBLIK_KAMU/og-panorama.png" />
+  <meta property="og:image:width" content="1280" />
+  <meta property="og:image:height" content="720" />
+  <meta property="og:image:alt" content="Pemandangan Pulau Harapan dengan Pohon Harapan bermekaran bunga sakura" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Pulau Harapan — Wish Island | Game 3D Belajar Future Tense" />
+  <meta name="twitter:description" content="Jelajahi pulau 3D interaktif, pelajari 5 bentuk Future Tense serta pola I hope dan I wish, lalu gantungkan harapanmu di Pohon Harapan." />
+  <meta name="twitter:image" content="https://ISI_DOMAIN_PUBLIK_KAMU/og-panorama.png" />
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "Pulau Harapan (Wish Island)",
+    "applicationCategory": "EducationalApplication",
+    "operatingSystem": "All",
+    "inLanguage": "id",
+    "description": "Jelajahi pulau 3D interaktif, pelajari 5 bentuk Future Tense serta pola I hope dan I wish, lalu gantungkan harapanmu di Pohon Harapan.",
+    "offers": {
+      "@type": "Offer",
+      "price": "0",
+      "priceCurrency": "IDR"
+    }
+  }
+  </script>
   <style>
     :root {
       --ink: #3a2e2a;
@@ -213,17 +252,22 @@
       box-shadow: 0 8px 20px rgba(61, 117, 92, 0.28);
     }
     .title-note { font-size: 11px; color: #676370; margin-top: 2px; }
+    .loader-credit {
+      margin-top: 4px; font-size: 10.5px; line-height: 1.25;
+      color: #6f6a76; letter-spacing: 0.01em;
+    }
     @media (max-height: 520px) and (orientation: landscape) {
       #title-screen { padding: max(10px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left)); }
       .title-card {
         width: min(720px, 100%);
         display: grid; grid-template-columns: 1.05fr 1fr; gap: 18px; align-items: center;
-        padding: 16px 20px; text-align: left;
+        padding: 14px 18px; text-align: left;
       }
       .loader-col-left { align-items: flex-start; gap: 4px; }
       .title-card h1 { font-size: clamp(24px, 4.4vw, 34px); }
       .title-sub { font-size: 11.5px; margin: 2px 0; }
       .title-note { font-size: 10px; }
+      .loader-credit { font-size: 9.8px; margin-top: 2px; }
       .gender-card { padding: 8px 8px; gap: 4px; border-radius: 13px; }
       .gender-card svg { width: 34px; height: 34px; }
       .welcome-inputs { flex-direction: column; gap: 6px; }
@@ -581,7 +625,63 @@
       border: 1px solid rgba(242, 184, 198, 0.22);
       margin: 0 0 14px;
     }
-    .star-card-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
+    .star-card-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; align-items: center; }
+    .scope-sub-actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-right: auto; }
+    .scope-mini-btn {
+      font: 600 11px/1.2 var(--font-ui);
+      padding: 5px 9px; border-radius: 7px; cursor: pointer;
+      border: 1px solid rgba(210, 224, 248, 0.28);
+      background: rgba(24, 38, 66, 0.56); color: rgba(226, 236, 255, 0.86);
+      transition: background 0.14s ease, border-color 0.14s ease, opacity 0.14s ease;
+    }
+    .scope-mini-btn:hover:not(:disabled) { background: rgba(42, 62, 102, 0.78); border-color: rgba(240, 206, 134, 0.55); }
+    .scope-mini-btn.danger { color: #ffcac4; border-color: rgba(235, 132, 122, 0.42); background: rgba(88, 32, 34, 0.45); }
+    .scope-mini-btn.danger:hover:not(:disabled) { background: rgba(124, 42, 44, 0.65); }
+    .scope-mini-btn:disabled { opacity: 0.55; cursor: default; }
+    .inline-action-tray {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 6px;
+      margin: 0 0 10px; padding: 8px 10px; border-radius: 9px;
+      background: #f6edda; border: 1px solid rgba(58, 46, 42, 0.22);
+      font-size: 11.5px; color: var(--ink);
+    }
+    .inline-action-tray[hidden] { display: none; }
+    .inline-action-tray.dark {
+      background: rgba(16, 28, 52, 0.84);
+      border: 1px solid rgba(214, 184, 126, 0.30);
+      color: #e4eefc;
+    }
+    .inline-chip {
+      font: 600 11px/1.15 var(--font-ui);
+      padding: 5px 9px; border-radius: 999px; cursor: pointer;
+      border: 1px solid rgba(58, 46, 42, 0.26); background: #fffdf7; color: var(--ink);
+    }
+    .inline-chip:hover { background: #f2e4c7; }
+    .inline-chip.danger { background: #f9e0dd; border-color: rgba(181, 76, 67, 0.45); color: #8c2d25; }
+    .inline-action-tray.dark .inline-chip {
+      background: rgba(34, 52, 88, 0.86); border-color: rgba(206, 222, 250, 0.32); color: #eef4ff;
+    }
+    .inline-action-tray.dark .inline-chip:hover { background: rgba(54, 78, 126, 0.92); }
+    .inline-action-tray.dark .inline-chip.danger { background: rgba(132, 42, 44, 0.72); border-color: rgba(242, 148, 140, 0.55); color: #ffe3e0; }
+    .sync-badge {
+      display: inline-flex; align-items: center; gap: 5px;
+      margin-top: 4px; padding: 2px 8px; border-radius: 999px;
+      font: 600 10.5px/1.25 var(--font-ui);
+      border: 1px solid rgba(58, 46, 42, 0.2);
+      background: #efe5cf; color: var(--ink-soft);
+    }
+    .sync-badge::before {
+      content: ""; width: 6px; height: 6px; border-radius: 50%;
+      background: #a48a6b; flex: none;
+    }
+    .sync-badge.online {
+      background: #e1f1e6; border-color: rgba(76, 138, 101, 0.36); color: #2b6141;
+    }
+    .sync-badge.online::before { background: #4c8a65; }
+    .ui-btn.subtle {
+      font-size: 11.5px; padding: 5px 10px;
+      background: transparent; border-color: rgba(58, 46, 42, 0.22); color: var(--ink-soft);
+    }
+    .ui-btn.subtle:hover:not(:disabled) { background: #f2e8d4; color: var(--ink); }
     @media (max-width: 720px) {
       .scope-vignette {
         background: radial-gradient(
@@ -1181,21 +1281,116 @@
     }
 
     #btn-sanctuary-skip {
-      position: fixed; right: 20px; bottom: 16px; z-index: 59;
+      position: fixed;
+      right: max(18px, env(safe-area-inset-right));
+      bottom: max(16px, env(safe-area-inset-bottom));
+      z-index: 59;
+      display: inline-flex; align-items: center; gap: 6px;
+      min-height: 40px;
       font: 600 12.5px/1 var(--font-ui);
-      padding: 8px 16px; border-radius: 9px; cursor: pointer;
-      border: 1px solid rgba(255, 244, 247, 0.42);
-      background: rgba(34, 42, 62, 0.72); color: #fffaf5;
-      box-shadow: 0 4px 14px rgba(18, 22, 34, 0.28);
+      padding: 10px 16px; border-radius: 10px; cursor: pointer;
+      border: 1px solid rgba(255, 244, 247, 0.46);
+      background: rgba(34, 42, 62, 0.78); color: #fffaf5;
+      box-shadow: 0 4px 14px rgba(18, 22, 34, 0.30);
       opacity: 0; pointer-events: none;
-      transition: opacity 0.25s ease, transform 0.15s ease, background 0.18s ease;
+      transition: opacity 0.22s ease, transform 0.15s ease, background 0.18s ease;
     }
     #btn-sanctuary-skip.show { opacity: 1; pointer-events: auto; }
-    #btn-sanctuary-skip:hover { background: rgba(54, 66, 94, 0.88); transform: translateY(-1px); }
+    #btn-sanctuary-skip.show.is-guard { opacity: 0.56; cursor: default; }
+    #btn-sanctuary-skip:hover:not(.is-guard) { background: rgba(54, 66, 94, 0.90); transform: translateY(-1px); }
+
+    /* Pre-launch polish: Privacy notice, compact ? Quick Guide, Creator credit, hidden Atur Server modal */
+    .privacy-note {
+      display: flex; align-items: flex-start; gap: 7px;
+      margin: 4px 0 8px; padding: 6px 9px;
+      border-radius: 9px;
+      background: rgba(242, 236, 226, 0.76);
+      border: 1px solid rgba(95, 78, 69, 0.16);
+      font-size: 11.5px; line-height: 1.38; color: #5b5149;
+    }
+    .privacy-note svg { width: 14px; height: 14px; flex-shrink: 0; margin-top: 1px; color: #6c6258; }
+
+    #btn-guide {
+      min-width: 30px; padding: 6px 9px; justify-content: center;
+      font-weight: 700; font-family: var(--font-ui);
+    }
+    .guide-card { max-width: 680px; }
+    .guide-grid {
+      display: grid; grid-template-columns: 1fr 1.15fr; gap: 12px;
+      margin-top: 4px;
+    }
+    .guide-box {
+      padding: 10px 12px; border-radius: 12px;
+      background: rgba(255, 252, 245, 0.78);
+      border: 1px solid rgba(58, 46, 42, 0.14);
+    }
+    .guide-box h3 {
+      margin: 0 0 7px; font-size: 12.5px; font-weight: 700;
+      color: var(--indigo); letter-spacing: 0.01em;
+    }
+    .guide-list {
+      margin: 0; padding: 0; list-style: none;
+      display: flex; flex-direction: column; gap: 5px;
+      font-size: 12px; line-height: 1.4; color: var(--ink-soft);
+    }
+    .guide-list b { color: var(--ink); }
+    .guide-list code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11px; padding: 1px 4px; border-radius: 4px;
+      background: rgba(58, 46, 42, 0.08); color: var(--ink);
+    }
+    .guide-credit-foot {
+      margin-top: 11px; padding-top: 8px;
+      border-top: 1px dashed rgba(58, 46, 42, 0.18);
+      display: flex; justify-content: space-between; align-items: center;
+      flex-wrap: wrap; gap: 6px;
+      font-size: 11px; color: #675b53;
+    }
+    .drawer-head-actions { display: flex; align-items: center; gap: 6px; }
+    .drawer-sync-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 3px; }
+    #btn-server-setup {
+      padding: 2px 7px; font-size: 10.5px; border-radius: 6px;
+      background: rgba(255, 251, 242, 0.9); border: 1px solid rgba(58, 46, 42, 0.22);
+      color: var(--ink-soft); cursor: pointer;
+    }
+    #btn-server-setup:hover { background: #fffdf8; color: var(--ink); }
+    #btn-server-setup[hidden] { display: none !important; }
+    .setup-status-note {
+      font-size: 11.5px; line-height: 1.4; color: var(--ink-soft);
+      padding: 7px 10px; border-radius: 8px;
+      background: rgba(242, 236, 226, 0.72); border: 1px solid rgba(58, 46, 42, 0.14);
+      margin-bottom: 10px;
+    }
+    .setup-err {
+      font-size: 11.5px; line-height: 1.38; color: #9c3830;
+      margin: 6px 0 2px; min-height: 16px;
+    }
+    @media (max-height: 520px) and (orientation: landscape) {
+      .modal-card.guide-card { padding: 10px 14px; max-height: 94vh; overflow-y: auto; }
+      .modal-card.guide-card .modal-head { margin-bottom: 6px; padding-bottom: 6px; }
+      .modal-card.guide-card .modal-head h2 { font-size: 17px; }
+      .modal-card.guide-card .modal-head p { font-size: 10.5px; }
+      .guide-grid { gap: 8px; margin-top: 2px; }
+      .guide-box { padding: 7px 10px; border-radius: 10px; }
+      .guide-box h3 { margin: 0 0 4px; font-size: 11.5px; }
+      .guide-list { font-size: 10.4px; line-height: 1.28; gap: 3px; }
+      .guide-list code { font-size: 9.8px; padding: 0 3px; }
+      .guide-credit-foot { margin-top: 6px; padding-top: 5px; font-size: 10px; }
+      #modal-write .modal-card { padding: 10px 14px; max-height: 95vh; }
+      #modal-write textarea { min-height: 50px; height: 54px; padding: 6px 9px; font-size: 12px; }
+      .privacy-note { font-size: 10.5px; line-height: 1.28; padding: 4px 8px; margin: 3px 0 6px; }
+    }
+    @media (max-width: 600px) {
+      .guide-grid { grid-template-columns: 1fr; }
+    }
 
     @media (max-width: 720px) {
       #cinema-debug-bar { top: var(--hud-top-bottom, 132px); left: 8px; right: 8px; flex-wrap: wrap; }
-      #btn-sanctuary-skip { right: 12px; bottom: 10px; padding: 7px 13px; font-size: 11.5px; }
+      #btn-sanctuary-skip {
+        right: max(12px, env(safe-area-inset-right));
+        bottom: max(10px, env(safe-area-inset-bottom));
+        padding: 9px 14px; font-size: 12px;
+      }
       #sanctuary-subtitle { bottom: calc(clamp(42px, 8vh, 66px) + 14px); }
     }
 
@@ -1270,6 +1465,7 @@
           <button id="btn-loader-retry" class="ui-btn primary" type="button">Muat Ulang</button>
         </div>
         <div class="title-note">Pilih karakter selagi pulau disiapkan • Tekan <b>Mulai Menjelajah</b> saat selesai</div>
+        <div id="loader-credit-line" class="loader-credit"></div>
       </div>
       <div class="loader-col-right">
         <div class="gender-row" role="radiogroup" aria-label="Pilihan Karakter">
@@ -1364,6 +1560,7 @@
           </svg>
           <span>Panorama</span>
         </button>
+        <button id="btn-guide" class="ui-btn" type="button" title="Panduan Singkat (?)" aria-label="Panduan Singkat">?</button>
       </div>
     </div>
 
@@ -1421,7 +1618,12 @@
     <p class="sanctuary-quote-en">"May your wishes bloom into reality."</p>
     <p class="sanctuary-quote-id">Semoga harapanmu bermekaran menjadi kenyataan.</p>
   </div>
-  <button id="btn-sanctuary-skip" type="button" aria-label="Lewati cutscene">Lewati</button>
+  <button id="btn-sanctuary-skip" type="button" aria-label="Lewati cutscene">
+    <span>Lewati</span>
+    <svg viewBox="0 0 20 20" width="14" height="14" fill="none" aria-hidden="true">
+      <path d="M4.5 5.2L10.2 10l-5.7 4.8V5.2Zm6.3 0L16.5 10l-5.7 4.8V5.2Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" fill="currentColor" fill-opacity="0.22"/>
+    </svg>
+  </button>
 
   <!-- Dedicated Teleskop Bintang Night-Sky Stargazing Overlay -->
   <div id="scope-fade" aria-hidden="true"></div>
@@ -1463,7 +1665,23 @@
         <div id="star-card-grammar-note" class="grammar-note-body dark" hidden></div>
       </div>
       <p class="star-card-caption">"Meteor ini membawa sebuah harapan di langit malam..."</p>
+      <div id="star-report-tray" class="inline-action-tray dark" hidden>
+        <span>Pilih alasan laporan:</span>
+        <button class="inline-chip" type="button" data-scope-reason="Kata kurang pantas">Kata kurang pantas</button>
+        <button class="inline-chip" type="button" data-scope-reason="Spam / iklan">Spam / iklan</button>
+        <button class="inline-chip" type="button" data-scope-reason="Lainnya">Lainnya</button>
+        <button class="inline-chip" type="button" id="btn-star-report-cancel">Batal</button>
+      </div>
+      <div id="star-delete-tray" class="inline-action-tray dark" hidden>
+        <span>Yakin hapus harapanmu?</span>
+        <button class="inline-chip danger" type="button" id="btn-star-delete-confirm">Ya, Hapus</button>
+        <button class="inline-chip" type="button" id="btn-star-delete-cancel">Batal</button>
+      </div>
       <div class="star-card-actions">
+        <div class="scope-sub-actions">
+          <button id="btn-star-report" class="scope-mini-btn" type="button" hidden>Laporkan</button>
+          <button id="btn-star-delete" class="scope-mini-btn danger" type="button" hidden>Hapus</button>
+        </div>
         <button id="btn-star-cheer" class="scope-btn amber" type="button">Siram Dukungan (0)</button>
         <button id="btn-star-continue" class="scope-btn primary" type="button">Lanjut Mengamati</button>
       </div>
@@ -1499,8 +1717,8 @@
       </div>
       <div class="cue-box" id="write-cue-box"></div>
       <div class="field">
-        <label for="input-name">Nama Panggilan</label>
-        <input id="input-name" type="text" maxlength="20" placeholder="Contoh: Rina, Bima" />
+        <label for="input-name">Nama Panggilan (opsional)</label>
+        <input id="input-name" type="text" maxlength="32" placeholder="Anonim" />
       </div>
       <div class="field sr-only-field">
         <label for="input-tense">Pola Kalimat</label>
@@ -1521,6 +1739,13 @@
           <i><span class="hl-swatch verb"></span>Struktur kata kerja</i>
           <i><span class="hl-swatch time"></span>Penanda waktu</i>
         </div>
+      </div>
+      <div class="privacy-note" role="note">
+        <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+          <rect x="4.5" y="9" width="11" height="8" rx="2" stroke="currentColor" stroke-width="1.6"/>
+          <path d="M7 9V6.8a3 3 0 0 1 6 0V9" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+        </svg>
+        <span>Harapan tampil untuk umum — hindari menulis nama lengkap, nomor HP, atau informasi pribadi.</span>
       </div>
       <div id="write-feedback" class="feedback-box" role="status"></div>
       <div class="modal-actions">
@@ -1556,8 +1781,23 @@
         <div id="read-grammar-note" class="grammar-note-body" hidden></div>
       </div>
       <div class="cue-box" id="read-spirit-reply" style="font-style:italic;"></div>
-      <div class="modal-actions">
-        <button id="btn-delete-wish" class="ui-btn danger" type="button" style="display:none;margin-right:auto;">Hapus Kertasku</button>
+      <div id="read-report-tray" class="inline-action-tray" hidden>
+        <span>Pilih alasan laporan:</span>
+        <button class="inline-chip" type="button" data-read-reason="Kata kurang pantas">Kata kurang pantas</button>
+        <button class="inline-chip" type="button" data-read-reason="Spam / iklan">Spam / iklan</button>
+        <button class="inline-chip" type="button" data-read-reason="Lainnya">Lainnya</button>
+        <button class="inline-chip" type="button" id="btn-read-report-cancel">Batal</button>
+      </div>
+      <div id="read-delete-tray" class="inline-action-tray" hidden>
+        <span>Yakin hapus kertas ini?</span>
+        <button class="inline-chip danger" type="button" id="btn-read-delete-confirm">Ya, Hapus</button>
+        <button class="inline-chip" type="button" id="btn-read-delete-cancel">Batal</button>
+      </div>
+      <div class="modal-actions" style="align-items:center;">
+        <div style="display:flex;gap:6px;align-items:center;margin-right:auto;flex-wrap:wrap;">
+          <button id="btn-delete-wish" class="ui-btn danger subtle" type="button" style="display:none;">Hapus</button>
+          <button id="btn-report-wish" class="ui-btn subtle" type="button" style="display:none;">Laporkan</button>
+        </div>
         <button id="btn-cheer-wish" class="ui-btn primary" type="button">Siram Dukungan (0)</button>
       </div>
     </div>
@@ -1593,7 +1833,13 @@
   <div id="drawer-wishes" class="drawer-backdrop" role="dialog" aria-modal="true" aria-labelledby="drawer-title">
     <div class="drawer-panel">
       <div class="drawer-head">
-        <h2 id="drawer-title">Daftar Kertas</h2>
+        <div>
+          <h2 id="drawer-title">Daftar Kertas</h2>
+          <div class="drawer-sync-row">
+            <div id="drawer-sync-badge" class="sync-badge" aria-live="polite">Mode Offline (Tersimpan Lokal)</div>
+            <button id="btn-server-setup" type="button" hidden>Atur Server</button>
+          </div>
+        </div>
         <button class="close-btn" data-close="drawer-wishes" type="button" aria-label="Tutup">×</button>
       </div>
       <div class="drawer-tools">
@@ -1633,6 +1879,70 @@
     </div>
   </div>
 
+  <!-- Compact ? Panduan Singkat Modal -->
+  <div id="modal-guide" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="guide-title">
+    <div class="modal-card guide-card">
+      <div class="modal-head">
+        <div>
+          <h2 id="guide-title">Panduan Singkat</h2>
+          <p>Kontrol dan tempat penting di Pulau Harapan</p>
+        </div>
+        <button class="close-btn" data-close="modal-guide" type="button" aria-label="Tutup">×</button>
+      </div>
+      <div class="guide-grid">
+        <div class="guide-box">
+          <h3>Kontrol</h3>
+          <ul class="guide-list">
+            <li><b>PC:</b> <code>WASD</code> / Panah untuk berjalan, seret mouse untuk putar kamera, <code>E</code> / klik untuk berinteraksi, <code>H</code> untuk Mode Panorama, <code>Esc</code> untuk menutup atau lewati.</li>
+            <li><b>HP:</b> Analog kiri untuk berjalan, geser layar dengan jari kanan untuk putar kamera, ketuk benda atau kertas secara langsung.</li>
+          </ul>
+        </div>
+        <div class="guide-box">
+          <h3>Tempat Penting di Pulau</h3>
+          <ul class="guide-list">
+            <li><b>Meja Harapan</b> (kiri depan pohon) — tulis harapan dalam 5 <i>Future Tense</i> &amp; <i>Hope &amp; Wish</i>.</li>
+            <li><b>Genta Angin</b> (kanan depan pohon) — bunyikan untuk mengacak harapan di pohon.</li>
+            <li><b>4 Zona Luar</b> — pelajari pola, contoh, dan jebakan umum <i>Future Tense</i>.</li>
+            <li><b>Tebing Utara (Pos Bintang &amp; Harapan)</b> — Teleskop Bintang malam &amp; panduan <code>I hope</code> vs <code>I wish</code>.</li>
+            <li><b>Daftar Kertas</b> — cari, filter, beri <b>Siram Dukungan</b>, atau laporkan kertas yang kurang pantas.</li>
+          </ul>
+        </div>
+      </div>
+      <div class="guide-credit-foot">
+        <span id="guide-credit-author"></span>
+        <span id="guide-credit-note"></span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Hidden Dev-Only Supabase Server Setup Modal (?setup=1 or Ctrl+Shift+K) -->
+  <div id="modal-server-setup" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="setup-title">
+    <div class="modal-card" style="max-width:460px;">
+      <div class="modal-head">
+        <div>
+          <h2 id="setup-title">Atur Server</h2>
+          <p>Konfigurasi koneksi Supabase (khusus pengelola)</p>
+        </div>
+        <button class="close-btn" data-close="modal-server-setup" type="button" aria-label="Tutup">×</button>
+      </div>
+      <div id="setup-source-status" class="setup-status-note"></div>
+      <div class="field">
+        <label for="setup-sb-url">Project URL Supabase</label>
+        <input id="setup-sb-url" type="url" placeholder="https://nama-proyek.supabase.co" autocomplete="off" spellcheck="false" />
+      </div>
+      <div class="field">
+        <label for="setup-sb-key">Publishable / Anon Key</label>
+        <input id="setup-sb-key" type="text" placeholder="sb_publishable_..." autocomplete="off" spellcheck="false" />
+      </div>
+      <div id="setup-error" class="setup-err" role="alert"></div>
+      <div class="modal-actions">
+        <button id="btn-setup-reset" class="ui-btn subtle" type="button" style="margin-right:auto;">Reset ke Default</button>
+        <button class="ui-btn" data-close="modal-server-setup" type="button">Batal</button>
+        <button id="btn-setup-save" class="ui-btn primary" type="button">Simpan &amp; Muat Ulang</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Pure Decoupled Core (shared with Node unit tests via window.WishIsland3DCore) -->
   <script id="wish-island-core">
   (function (globalScope) {
@@ -1642,6 +1952,28 @@
     const HALF_WORLD = 70;
     const WATER_LEVEL = 0.0;
     const MAX_TREE_TAGS = 48;
+
+    // ---------- Konfigurasi Supabase (kosong / 'ISI_...' = Mode Offline localStorage) ----------
+    const SUPABASE_CONFIG = {
+      url: 'https://awvkfslqdpztqhrpaybn.supabase.co',
+      publishableKey: 'sb_publishable_tc_uIn8LbHq0sToziEXApg_UGtGz3Ky'
+    };
+    // ---------- Kredit Pembuat (ubah sebelum rilis publik) ----------
+    const CREATOR_CREDIT = {
+      name: 'ISI_NAMA_PEMBUAT',
+      year: '2026',
+      note: 'Game edukasi Future Tense — Three.js & Supabase'
+    };
+    function getCreatorCreditDisplay() {
+      const rawName = (CREATOR_CREDIT && typeof CREATOR_CREDIT.name === 'string') ? CREATOR_CREDIT.name.trim() : '';
+      const name = (rawName && !rawName.startsWith('ISI_')) ? rawName : 'Kreator Pulau Harapan';
+      const year = (CREATOR_CREDIT && typeof CREATOR_CREDIT.year === 'string' && CREATOR_CREDIT.year.trim()) ? CREATOR_CREDIT.year.trim() : '2026';
+      const note = (CREATOR_CREDIT && typeof CREATOR_CREDIT.note === 'string') ? CREATOR_CREDIT.note.trim() : '';
+      return { name, year, note, line: `Dibuat oleh ${name} • ${year}` };
+    }
+    const SERVER_CFG_KEY = 'wish_island_supabase_cfg_v1';
+    const SUPABASE_ESM_URL = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+    const SUPABASE_TIMEOUT_MS = 4500;
 
     const STORAGE_KEY_3D = 'wish_island_3d_v1';
     const LEGACY_KEY_V2 = 'wish_island_v2';
@@ -2322,7 +2654,116 @@
       }
     };
 
-    // ---------- StorageAdapter (localStorage wish_island_3d_v1 + migration) ----------
+    // ---------- Supabase Backend Adapter Helpers (tense mapping, error codes, offline fallback) ----------
+    const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+    function isUuid(id) {
+      return typeof id === 'string' && UUID_RE.test(id.trim());
+    }
+    function isSecretSupabaseKey(rawKey) {
+      if (typeof rawKey !== 'string') return false;
+      const k = rawKey.trim();
+      if (!k) return false;
+      if (/^sb_secret_/i.test(k)) return true;
+      const parts = k.split('.');
+      if (parts.length === 3) {
+        try {
+          const b64 = parts[1].replace(/-/g, '+').replace(/_/g, '/');
+          const pad = b64 + '='.repeat((4 - (b64.length % 4)) % 4);
+          const decoded = typeof atob === 'function' ? atob(pad) : '';
+          if (decoded) {
+            const payload = JSON.parse(decoded);
+            const privRole = ['service', 'role'].join('_');
+            if (payload && String(payload.role || '').toLowerCase() === privRole) return true;
+          }
+        } catch (_) {}
+      }
+      return false;
+    }
+    function readServerConfigOverride(store) {
+      if (!store || typeof store.getItem !== 'function') return null;
+      try {
+        const raw = store.getItem(SERVER_CFG_KEY);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        if (!parsed || typeof parsed.url !== 'string' || typeof parsed.publishableKey !== 'string') return null;
+        const cfg = { url: parsed.url.trim(), publishableKey: parsed.publishableKey.trim() };
+        if (isSecretSupabaseKey(cfg.publishableKey)) return null;
+        return isSupabaseConfigured(cfg) ? cfg : null;
+      } catch (_) {
+        return null;
+      }
+    }
+    function resolveSupabaseConfig(store, fallbackCfg) {
+      const override = readServerConfigOverride(store);
+      if (override) return { config: override, source: 'override' };
+      const base = fallbackCfg || SUPABASE_CONFIG;
+      if (base && !isSecretSupabaseKey(base.publishableKey) && isSupabaseConfigured(base)) {
+        return { config: { url: base.url.trim(), publishableKey: base.publishableKey.trim() }, source: 'default' };
+      }
+      return { config: { url: '', publishableKey: '' }, source: 'offline' };
+    }
+    function isSupabaseConfigured(cfg) {
+      const c = cfg || SUPABASE_CONFIG;
+      if (!c || typeof c.url !== 'string' || typeof c.publishableKey !== 'string') return false;
+      const u = c.url.trim();
+      const k = c.publishableKey.trim();
+      if (!u || !k || u.startsWith('ISI_') || k.startsWith('ISI_')) return false;
+      if (isSecretSupabaseKey(k)) return false;
+      return /^https?:\/\//i.test(u);
+    }
+    function toDbTense(localKey) {
+      if (localKey === 'be_going_to' || localKey === 'going_to') return 'going_to';
+      if (localKey === 'will' || localKey === 'present_continuous' || localKey === 'future_continuous' || localKey === 'future_perfect' || localKey === 'hope_wish') {
+        return localKey;
+      }
+      return 'will';
+    }
+    function fromDbTense(dbKey) {
+      if (dbKey === 'going_to' || dbKey === 'be_going_to') return 'be_going_to';
+      if (dbKey === 'will' || dbKey === 'present_continuous' || dbKey === 'future_continuous' || dbKey === 'future_perfect' || dbKey === 'hope_wish') {
+        return dbKey;
+      }
+      return 'will';
+    }
+    const SUPABASE_ERROR_CODES = {
+      AUTH_REQUIRED: 'Sesi anonim belum siap. Silakan coba lagi sebentar.',
+      INVALID_TENSE: 'Kategori pola kalimat tidak valid.',
+      INVALID_LENGTH: 'Panjang kalimat harus 6–220 karakter.',
+      PROFANITY_DETECTED: 'Kalimat atau nama panggilan mengandung kata yang kurang pantas.',
+      COOLDOWN_ACTIVE: 'Tunggu sebentar (~20 detik) sebelum menerbangkan harapan berikutnya.',
+      RATE_LIMIT_REACHED: 'Batas pengiriman per jam tercapai. Coba lagi nanti.',
+      CANNOT_REPORT_OWN: 'Kamu tidak bisa melaporkan harapanmu sendiri.',
+      WISH_NOT_FOUND: 'Harapan ini tidak ditemukan di server.'
+    };
+    function extractSupabaseErrorCode(err) {
+      const raw = [
+        err && err.code,
+        err && err.message,
+        err && err.details,
+        err && err.hint
+      ].filter(Boolean).join(' ');
+      for (const code of Object.keys(SUPABASE_ERROR_CODES)) {
+        if (raw.includes(code)) return code;
+      }
+      return '';
+    }
+    function mapSupabaseError(err) {
+      const code = extractSupabaseErrorCode(err);
+      return {
+        code: code || 'NETWORK_ERROR',
+        isKnownServerRule: Boolean(code),
+        userMessage: code ? SUPABASE_ERROR_CODES[code] : 'Koneksi ke server belum tersedia.'
+      };
+    }
+    function withTimeout(promise, ms, label) {
+      let timer = null;
+      return Promise.race([
+        promise.finally(() => { if (timer !== null) clearTimeout(timer); }),
+        new Promise((_, reject) => {
+          timer = setTimeout(() => reject(new Error(label || 'TIMEOUT')), ms);
+        })
+      ]);
+    }
     function makeToken() {
       return 'tok_' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
     }
@@ -2330,26 +2771,55 @@
       if (!item || typeof item !== 'object') return null;
       const message = String(item.message || item.text || '').trim();
       if (!message) return null;
+      const rawName = item.name !== undefined ? item.name : item.author_name;
+      const nameClean = String(rawName || '').trim().slice(0, 32) || 'Anonim';
+      const localTense = fromDbTense(item.tense || item.tense_type || 'will');
+      const createdRaw = String(item.created_at || item.createdAt || new Date().toISOString().slice(0, 10));
+      const createdShort = createdRaw.length >= 10 ? createdRaw.slice(0, 10) : createdRaw;
+      const likesVal = item.likes !== undefined ? item.likes : item.cheers_count;
       return {
         id: String(item.id || ('w_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 6))),
-        name: String(item.name || 'Pengembara').trim().slice(0, 20) || 'Pengembara',
+        name: nameClean,
+        author_name: nameClean,
         message: message.slice(0, 220),
-        tense: TENSES[item.tense] ? item.tense : 'will',
-        likes: Math.max(0, Number(item.likes) || 0),
-        created_at: String(item.created_at || item.createdAt || new Date().toISOString().slice(0, 10)),
+        text: message.slice(0, 220),
+        tense: TENSES[localTense] ? localTense : 'will',
+        tense_type: toDbTense(localTense),
+        likes: Math.max(0, Number(likesVal) || 0),
+        cheers_count: Math.max(0, Number(likesVal) || 0),
+        created_at: createdShort,
         is_sample: Boolean(item.is_sample || item.isStarter),
         owner_token: item.owner_token || item.ownerToken || '',
+        is_mine: Boolean(item.is_mine),
+        has_cheered: Boolean(item.has_cheered),
+        synced: item.synced !== undefined ? Boolean(item.synced) : isUuid(String(item.id || '')),
         spirit_reply_id: SPIRIT_REPLIES[item.spirit_reply_id || item.spiritReplyId]
           ? (item.spirit_reply_id || item.spiritReplyId) : 'sp_peace',
-        translationId: item.translationId ? String(item.translationId).trim().slice(0, 260) : '',
-        grammarNoteId: item.grammarNoteId ? String(item.grammarNoteId).trim().slice(0, 260) : ''
+        translationId: String(item.translationId || item.translation_id || '').trim().slice(0, 260),
+        grammarNoteId: String(item.grammarNoteId || item.grammar_note_id || '').trim().slice(0, 260)
       };
     }
 
-    function createStorageAdapter(customStore) {
+    function createStorageAdapter(customStore, customOptions) {
       const store = customStore || (typeof localStorage !== 'undefined' ? localStorage : null);
+      const opts = customOptions || {};
+      const resolvedSb = opts.supabaseConfig
+        ? { config: opts.supabaseConfig, source: 'custom' }
+        : resolveSupabaseConfig(store, SUPABASE_CONFIG);
+      const sbCfg = resolvedSb.config;
+      const sbTimeoutMs = Number(opts.timeoutMs) > 0 ? Number(opts.timeoutMs) : SUPABASE_TIMEOUT_MS;
+      const loadClientFn = typeof opts.createClientFactory === 'function'
+        ? opts.createClientFactory
+        : async (cfg) => {
+            const mod = await import(SUPABASE_ESM_URL);
+            if (!mod || typeof mod.createClient !== 'function') throw new Error('SUPABASE_SDK_MISSING');
+            return mod.createClient(cfg.url.trim(), cfg.publishableKey.trim(), {
+              auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false }
+            });
+          };
+
       const defaultState = () => ({
-        version: 4,
+        version: 5,
         owner_token: makeToken(),
         gender: 'male',
         lastName: '',
@@ -2359,9 +2829,24 @@
         voiceOn: false,
         graphicsQuality: null,
         cheeredIds: [],
-        wishes: SAMPLE_WISHES.map(w => Object.assign({}, w))
+        reportedIds: [],
+        wishes: SAMPLE_WISHES.map(w => Object.assign({}, w, { is_mine: false, has_cheered: false, synced: false }))
       });
       let state = defaultState();
+      let sbClient = null;
+      let authReady = false;
+      let storageMode = 'offline';
+      let initPromise = null;
+      const modeListeners = new Set();
+      const cheeringInFlight = new Set();
+
+      function setStorageMode(nextMode) {
+        const clean = nextMode === 'online' ? 'online' : 'offline';
+        if (storageMode !== clean) {
+          storageMode = clean;
+          modeListeners.forEach(fn => { try { fn(storageMode); } catch (_) {} });
+        }
+      }
 
       function persist() {
         if (!store) return;
@@ -2377,8 +2862,8 @@
             const d = JSON.parse(raw);
             const wishes = Array.isArray(d.wishes) ? d.wishes.map(normalizeWish).filter(Boolean) : [];
             return Object.assign(defaultState(), {
-              wishes: wishes.length ? wishes : SAMPLE_WISHES.map(w => Object.assign({}, w)),
-              lastName: String(d.lastName || '').slice(0, 20),
+              wishes: wishes.length ? wishes : SAMPLE_WISHES.map(w => Object.assign({}, w, { is_mine: false, has_cheered: false, synced: false })),
+              lastName: String(d.lastName || '').slice(0, 32),
               timeOfDay: ['pagi', 'senja', 'malam'].includes(d.timeOfDay) ? d.timeOfDay : 'pagi',
               autoCycle: Boolean(d.autoCycle),
               muted: Boolean(d.muted)
@@ -2396,17 +2881,18 @@
             const p = JSON.parse(raw);
             const wishes = Array.isArray(p.wishes) ? p.wishes.map(normalizeWish).filter(Boolean) : [];
             state = {
-              version: 4,
+              version: 5,
               owner_token: p.owner_token || makeToken(),
               gender: p.gender === 'female' ? 'female' : 'male',
-              lastName: String(p.lastName || '').slice(0, 20),
+              lastName: String(p.lastName || '').slice(0, 32),
               timeOfDay: ['pagi', 'senja', 'malam'].includes(p.timeOfDay) ? p.timeOfDay : 'pagi',
               autoCycle: Boolean(p.autoCycle),
               muted: Boolean(p.muted),
               voiceOn: Boolean(p.voiceOn),
               graphicsQuality: ['ringan', 'medium', 'tinggi'].includes(p.graphicsQuality) ? p.graphicsQuality : null,
               cheeredIds: Array.isArray(p.cheeredIds) ? p.cheeredIds : [],
-              wishes: wishes.length ? wishes : SAMPLE_WISHES.map(w => Object.assign({}, w))
+              reportedIds: Array.isArray(p.reportedIds) ? p.reportedIds : [],
+              wishes: wishes.length ? wishes : SAMPLE_WISHES.map(w => Object.assign({}, w, { is_mine: false, has_cheered: false, synced: false }))
             };
             return;
           }
@@ -2415,62 +2901,401 @@
         persist();
       })();
 
+      function isOwnWish(w) {
+        if (!w || w.is_sample) return false;
+        if (w.is_mine === true) return true;
+        return Boolean(w.owner_token && w.owner_token === state.owner_token);
+      }
+      function hasCheered(wishId) {
+        if (!wishId) return false;
+        if (state.cheeredIds.includes(wishId)) return true;
+        const found = state.wishes.find(w => w.id === wishId);
+        return Boolean(found && found.has_cheered);
+      }
+      function isReported(wishId) {
+        return Boolean(wishId && state.reportedIds.includes(wishId));
+      }
+      function canReportWish(w) {
+        if (!w || w.is_sample || !isUuid(w.id)) return false;
+        if (isOwnWish(w)) return false;
+        return true;
+      }
+
+      function mapDbRowToWish(row) {
+        if (!row || typeof row !== 'object') return null;
+        const norm = normalizeWish({
+          id: row.id,
+          author_name: row.author_name || 'Anonim',
+          tense_type: row.tense_type,
+          text: row.text,
+          translation_id: row.translation_id || '',
+          grammar_note_id: row.grammar_note_id || '',
+          cheers_count: Number(row.cheers_count) || 0,
+          created_at: row.created_at,
+          is_sample: false,
+          is_mine: Boolean(row.is_mine),
+          has_cheered: Boolean(row.has_cheered),
+          synced: true,
+          owner_token: row.is_mine ? state.owner_token : '',
+          spirit_reply_id: row.tense_type === 'going_to' ? 'sp_plan'
+            : row.tense_type === 'present_continuous' ? 'sp_sched'
+            : row.tense_type === 'future_continuous' ? 'sp_journey'
+            : row.tense_type === 'future_perfect' ? 'sp_done'
+            : row.tense_type === 'hope_wish' ? 'sp_hope' : 'sp_will'
+        });
+        if (norm && norm.has_cheered && !state.cheeredIds.includes(norm.id)) {
+          state.cheeredIds.push(norm.id);
+        }
+        return norm;
+      }
+
+      function mergeServerWishesIntoCache(serverRows) {
+        const mapped = (Array.isArray(serverRows) ? serverRows : []).map(mapDbRowToWish).filter(Boolean);
+        const serverIds = new Set(mapped.map(w => w.id));
+        // Keep unsynced local-only wishes (never overwrite or lose player's offline wishes!)
+        const localUnsynced = state.wishes.filter(w => !w.is_sample && !w.synced && !serverIds.has(w.id));
+        const merged = localUnsynced.concat(mapped);
+        if (merged.length > 0) {
+          state.wishes = merged;
+          persist();
+        }
+        return merged;
+      }
+
+      function filterLocalWishes(source, o) {
+        const limit = o.limit ? Math.max(1, Number(o.limit)) : 200;
+        const q = String(o.search || '').trim().toLowerCase();
+        return source.filter(w => {
+          if (o.tense && o.tense !== 'all' && w.tense !== o.tense) return false;
+          if (o.mineOnly && !isOwnWish(w)) return false;
+          if (q && !(w.message.toLowerCase().includes(q) || w.name.toLowerCase().includes(q))) return false;
+          return true;
+        }).slice(0, limit);
+      }
+
+      async function ensureAuth() {
+        if (!sbClient) return false;
+        try {
+          const sessRes = await withTimeout(sbClient.auth.getSession(), sbTimeoutMs, 'AUTH_TIMEOUT');
+          if (sessRes && sessRes.data && sessRes.data.session) {
+            authReady = true;
+            return true;
+          }
+          const anonRes = await withTimeout(sbClient.auth.signInAnonymously(), sbTimeoutMs, 'AUTH_TIMEOUT');
+          if (anonRes && !anonRes.error && anonRes.data && anonRes.data.session) {
+            authReady = true;
+            return true;
+          }
+          authReady = false;
+          console.warn('Pulau Harapan: Anonymous Auth tidak aktif/gagal — beralih ke Mode Offline.', anonRes && anonRes.error ? anonRes.error.message : '');
+          return false;
+        } catch (err) {
+          authReady = false;
+          console.warn('Pulau Harapan: Tidak dapat memulai sesi anonim — Mode Offline aktif.', err && err.message ? err.message : '');
+          return false;
+        }
+      }
+
+      async function init() {
+        if (initPromise) return initPromise;
+        initPromise = (async () => {
+          if (!isSupabaseConfigured(sbCfg)) {
+            setStorageMode('offline');
+            return { mode: 'offline', configured: false };
+          }
+          try {
+            sbClient = await withTimeout(loadClientFn(sbCfg), sbTimeoutMs, 'SDK_LOAD_TIMEOUT');
+            const okAuth = await ensureAuth();
+            if (!okAuth) {
+              setStorageMode('offline');
+              return { mode: 'offline', configured: true };
+            }
+            setStorageMode('online');
+            return { mode: 'online', configured: true };
+          } catch (err) {
+            sbClient = null;
+            authReady = false;
+            setStorageMode('offline');
+            console.warn('Pulau Harapan: Gagal memuat Supabase — berjalan dalam Mode Offline.', err && err.message ? err.message : '');
+            return { mode: 'offline', configured: true };
+          }
+        })();
+        return initPromise;
+      }
+
       return {
         getState: () => state,
         getOwnerToken: () => state.owner_token,
-        savePrefs(patch) { Object.assign(state, patch || {}); persist(); },
-
-        // Firebase swap: query(collection(db,'wishes'), orderBy('created_at','desc'), limit(40))
-        // Supabase swap: supabase.from('wishes').select('*').limit(limit)
-        async listWishes(opts) {
-          const o = opts || {};
-          const limit = o.limit ? Math.max(1, Number(o.limit)) : 200;
-          const q = String(o.search || '').trim().toLowerCase();
-          return state.wishes.filter(w => {
-            if (o.tense && o.tense !== 'all' && w.tense !== o.tense) return false;
-            if (o.mineOnly && w.owner_token !== state.owner_token) return false;
-            if (q && !(w.message.toLowerCase().includes(q) || w.name.toLowerCase().includes(q))) return false;
-            return true;
-          }).slice(0, limit);
+        getStorageMode: () => storageMode,
+        onModeChange(fn) {
+          if (typeof fn === 'function') modeListeners.add(fn);
+          return () => modeListeners.delete(fn);
         },
-
-        // Firebase swap: addDoc(collection(db,'wishes'), wish)
-        // Supabase swap: supabase.from('wishes').insert(wish).select().single()
-        async createWish(payload) {
-          const wish = normalizeWish(Object.assign({}, payload, {
-            id: 'w_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 6),
-            owner_token: state.owner_token,
-            is_sample: false,
-            likes: 0,
-            created_at: new Date().toISOString().slice(0, 10)
-          }));
-          if (!wish) throw new Error('Invalid wish payload');
-          state.wishes.unshift(wish);
-          state.lastName = wish.name;
+        toDbTense,
+        fromDbTense,
+        isUuid,
+        isOwnWish,
+        hasCheered,
+        isReported,
+        canReportWish,
+        mapSupabaseError,
+        init,
+        ensureAuth,
+        savePrefs(patch) {
+          const next = Object.assign({}, patch || {});
+          if (typeof next.lastName === 'string') next.lastName = next.lastName.slice(0, 32);
+          Object.assign(state, next);
           persist();
-          return wish;
         },
 
-        // Firebase swap: updateDoc(doc(db,'wishes',wishId), { likes: increment(1) })
-        // Supabase swap: supabase.rpc('cheer_wish', { wish_id: wishId })
+        // RPC 1: list_public_wishes({ p_limit, p_tense_type, p_random })
+        async listWishes(optsArg) {
+          const o = optsArg || {};
+          const limit = o.limit ? Math.max(1, Math.min(200, Number(o.limit))) : 80;
+          const dbTense = (o.tense && o.tense !== 'all') ? toDbTense(o.tense) : null;
+          const shouldPull = Boolean(o.refresh || o.random);
+
+          if (shouldPull && sbClient && storageMode === 'online') {
+            try {
+              const rpcRes = await withTimeout(
+                sbClient.rpc('list_public_wishes', {
+                  p_limit: limit,
+                  p_tense_type: dbTense,
+                  p_random: Boolean(o.random)
+                }),
+                sbTimeoutMs,
+                'LIST_TIMEOUT'
+              );
+              if (rpcRes && !rpcRes.error && Array.isArray(rpcRes.data)) {
+                setStorageMode('online');
+                const rows = rpcRes.data.map(mapDbRowToWish).filter(Boolean);
+                if (!o.random && !dbTense) {
+                  mergeServerWishesIntoCache(rpcRes.data);
+                } else {
+                  // Upsert latest counts/flags into local cache without wiping full list
+                  const byId = new Map(state.wishes.map(w => [w.id, w]));
+                  rows.forEach(rw => byId.set(rw.id, rw));
+                  state.wishes = Array.from(byId.values());
+                  persist();
+                }
+                const combined = o.random
+                  ? state.wishes.filter(w => !w.is_sample && !w.synced && (!o.tense || o.tense === 'all' || w.tense === o.tense)).concat(rows)
+                  : rows;
+                return filterLocalWishes(combined.length ? combined : state.wishes, Object.assign({}, o, { limit }));
+              }
+              if (rpcRes && rpcRes.error) {
+                console.warn('Pulau Harapan: list_public_wishes gagal — memakai cache lokal.', rpcRes.error.message || '');
+              }
+            } catch (err) {
+              console.warn('Pulau Harapan: Koneksi tarik data lambat/putus — memakai cache lokal.', err && err.message ? err.message : '');
+            }
+          }
+          return filterLocalWishes(state.wishes, o);
+        },
+
+        // RPC 2: create_wish({ p_tense_type, p_text, p_author_name, p_translation_id, p_grammar_note_id })
+        async createWish(payload) {
+          const p = payload || {};
+          const localTense = fromDbTense(p.tense || p.tense_type || 'will');
+          const cleanName = String(p.author_name !== undefined ? p.author_name : (p.name || '')).trim().slice(0, 32) || 'Anonim';
+          const cleanText = String(p.text !== undefined ? p.text : (p.message || '')).trim().slice(0, 220);
+          const cleanTrans = String(p.translation_id !== undefined ? p.translation_id : (p.translationId || '')).trim().slice(0, 260);
+          const cleanNote = String(p.grammar_note_id !== undefined ? p.grammar_note_id : (p.grammarNoteId || '')).trim().slice(0, 260);
+
+          if (!cleanText) throw new Error('Invalid wish payload');
+
+          if (sbClient && storageMode === 'online') {
+            const hasSession = authReady || await ensureAuth();
+            if (hasSession) {
+              try {
+                const rpcRes = await withTimeout(
+                  sbClient.rpc('create_wish', {
+                    p_tense_type: toDbTense(localTense),
+                    p_text: cleanText,
+                    p_author_name: cleanName,
+                    p_translation_id: cleanTrans || null,
+                    p_grammar_note_id: cleanNote || null
+                  }),
+                  sbTimeoutMs,
+                  'CREATE_TIMEOUT'
+                );
+                if (rpcRes && rpcRes.error) {
+                  const mappedErr = mapSupabaseError(rpcRes.error);
+                  if (mappedErr.isKnownServerRule && mappedErr.code !== 'AUTH_REQUIRED') {
+                    const thrown = new Error(mappedErr.userMessage);
+                    thrown.code = mappedErr.code;
+                    thrown.userMessage = mappedErr.userMessage;
+                    throw thrown;
+                  }
+                  console.warn('Pulau Harapan: create_wish beralih ke penyimpanan lokal.', rpcRes.error.message || '');
+                } else if (rpcRes && Array.isArray(rpcRes.data) && rpcRes.data[0]) {
+                  const serverWish = mapDbRowToWish(rpcRes.data[0]);
+                  if (serverWish) {
+                    serverWish.is_mine = true;
+                    serverWish.has_cheered = false;
+                    serverWish.owner_token = state.owner_token;
+                    if (!serverWish.translationId && cleanTrans) serverWish.translationId = cleanTrans;
+                    if (!serverWish.grammarNoteId && cleanNote) serverWish.grammarNoteId = cleanNote;
+                    state.wishes = [serverWish].concat(state.wishes.filter(w => w.id !== serverWish.id));
+                    state.lastName = cleanName === 'Anonim' ? '' : cleanName;
+                    persist();
+                    return serverWish;
+                  }
+                }
+              } catch (err) {
+                if (err && err.code && SUPABASE_ERROR_CODES[err.code]) throw err;
+                console.warn('Pulau Harapan: create_wish offline/timeout — disimpan lokal.', err && err.message ? err.message : '');
+              }
+            }
+          }
+
+          // Automatic offline localStorage fallback
+          const localWish = normalizeWish({
+            id: 'w_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 6),
+            name: cleanName,
+            author_name: cleanName,
+            message: cleanText,
+            text: cleanText,
+            tense: localTense,
+            owner_token: state.owner_token,
+            is_mine: true,
+            has_cheered: false,
+            is_sample: false,
+            synced: false,
+            likes: 0,
+            created_at: new Date().toISOString().slice(0, 10),
+            spirit_reply_id: p.spirit_reply_id || 'sp_peace',
+            translationId: cleanTrans,
+            grammarNoteId: cleanNote
+          });
+          if (!localWish) throw new Error('Invalid wish payload');
+          state.wishes.unshift(localWish);
+          state.lastName = cleanName === 'Anonim' ? '' : cleanName;
+          persist();
+          localWish.savedOffline = true;
+          return localWish;
+        },
+
+        // RPC 3: cheer_wish({ p_wish_id })
         async cheerWish(wishId) {
+          if (!wishId || cheeringInFlight.has(wishId)) return null;
           const target = state.wishes.find(w => w.id === wishId);
           if (!target) return null;
-          if (!state.cheeredIds.includes(wishId)) {
+          if (hasCheered(wishId)) return target;
+
+          cheeringInFlight.add(wishId);
+          try {
+            if (sbClient && storageMode === 'online' && isUuid(wishId) && !target.is_sample) {
+              const hasSession = authReady || await ensureAuth();
+              if (hasSession) {
+                const rpcRes = await withTimeout(
+                  sbClient.rpc('cheer_wish', { p_wish_id: wishId }),
+                  sbTimeoutMs,
+                  'CHEER_TIMEOUT'
+                );
+                if (rpcRes && !rpcRes.error && rpcRes.data) {
+                  const row = Array.isArray(rpcRes.data) ? rpcRes.data[0] : rpcRes.data;
+                  const srvCount = Math.max(0, Number(row && row.cheers_count) || (target.likes + 1));
+                  target.likes = srvCount;
+                  target.cheers_count = srvCount;
+                  target.has_cheered = true;
+                  if (!state.cheeredIds.includes(wishId)) state.cheeredIds.push(wishId);
+                  persist();
+                  return target;
+                }
+                if (rpcRes && rpcRes.error) {
+                  console.warn('Pulau Harapan: cheer_wish gagal — memperbarui status lokal.', rpcRes.error.message || '');
+                }
+              }
+            }
             target.likes += 1;
-            state.cheeredIds.push(wishId);
+            target.cheers_count = target.likes;
+            target.has_cheered = true;
+            if (!state.cheeredIds.includes(wishId)) state.cheeredIds.push(wishId);
             persist();
+            return target;
+          } finally {
+            cheeringInFlight.delete(wishId);
           }
-          return target;
         },
 
-        // Firebase swap: deleteDoc(doc(db,'wishes',wishId)) with owner_token rule
-        // Supabase swap: supabase.from('wishes').delete().eq('id',wishId).eq('owner_token',ownerToken)
+        // RPC 4: report_wish({ p_wish_id, p_reason })
+        async reportWish(wishId, reason) {
+          const target = state.wishes.find(w => w.id === wishId);
+          if (!target || !canReportWish(target)) {
+            return { reported: false, already_reported: false, userMessage: 'Harapan ini tidak dapat dilaporkan.' };
+          }
+          if (isReported(wishId)) {
+            return { reported: false, already_reported: true, userMessage: 'Kamu sudah melaporkan harapan ini sebelumnya.' };
+          }
+          const cleanReason = String(reason || 'Lainnya').trim().slice(0, 64) || 'Lainnya';
+          if (!sbClient || storageMode !== 'online') {
+            return { reported: false, already_reported: false, offline: true, userMessage: 'Mode Offline: laporan hanya bisa dikirim saat online.' };
+          }
+          const hasSession = authReady || await ensureAuth();
+          if (!hasSession) {
+            return { reported: false, already_reported: false, offline: true, userMessage: 'Sesi anonim belum siap. Coba lagi saat online.' };
+          }
+          try {
+            const rpcRes = await withTimeout(
+              sbClient.rpc('report_wish', { p_wish_id: wishId, p_reason: cleanReason }),
+              sbTimeoutMs,
+              'REPORT_TIMEOUT'
+            );
+            if (rpcRes && rpcRes.error) {
+              const mappedErr = mapSupabaseError(rpcRes.error);
+              return { reported: false, already_reported: false, code: mappedErr.code, userMessage: mappedErr.userMessage };
+            }
+            const data = Array.isArray(rpcRes && rpcRes.data) ? rpcRes.data[0] : (rpcRes && rpcRes.data);
+            if (!state.reportedIds.includes(wishId)) {
+              state.reportedIds.push(wishId);
+              persist();
+            }
+            const already = Boolean(data && data.already_reported);
+            return {
+              reported: Boolean(data ? data.reported : !already),
+              already_reported: already,
+              userMessage: already
+                ? 'Kamu sudah melaporkan harapan ini sebelumnya.'
+                : 'Terima kasih, laporanmu telah dikirim untuk ditinjau.'
+            };
+          } catch (_) {
+            return { reported: false, already_reported: false, offline: true, userMessage: 'Gagal mengirim laporan. Periksa koneksimu lalu coba lagi.' };
+          }
+        },
+
+        // RPC 5: delete_own_wish({ p_wish_id })
         async deleteWish(wishId, ownerToken) {
           const idx = state.wishes.findIndex(w => w.id === wishId);
           if (idx === -1) return { deleted: false, reason: 'not_found' };
-          if (!ownerToken || state.wishes[idx].owner_token !== ownerToken) return { deleted: false, reason: 'forbidden' };
+          const target = state.wishes[idx];
+          const allowedLocal = (ownerToken !== undefined && ownerToken !== null)
+            ? Boolean(ownerToken && target.owner_token === ownerToken)
+            : Boolean(target.is_mine === true);
+          if (!allowedLocal) return { deleted: false, reason: 'forbidden' };
+
+          if (sbClient && storageMode === 'online' && isUuid(wishId) && !target.is_sample) {
+            const hasSession = authReady || await ensureAuth();
+            if (!hasSession) return { deleted: false, reason: 'auth_required', userMessage: 'Sesi anonim belum siap. Coba lagi nanti.' };
+            try {
+              const rpcRes = await withTimeout(
+                sbClient.rpc('delete_own_wish', { p_wish_id: wishId }),
+                sbTimeoutMs,
+                'DELETE_TIMEOUT'
+              );
+              if (rpcRes && rpcRes.error) {
+                const mappedErr = mapSupabaseError(rpcRes.error);
+                return { deleted: false, reason: mappedErr.code, userMessage: mappedErr.userMessage };
+              }
+              const ok = rpcRes && (rpcRes.data === true || (Array.isArray(rpcRes.data) && rpcRes.data[0] === true));
+              if (!ok) return { deleted: false, reason: 'forbidden', userMessage: 'Harapan ini hanya bisa dihapus oleh pembuatnya.' };
+            } catch (_) {
+              return { deleted: false, reason: 'network', userMessage: 'Gagal menghapus dari server. Periksa koneksimu.' };
+            }
+          }
           state.wishes.splice(idx, 1);
+          state.cheeredIds = state.cheeredIds.filter(id => id !== wishId);
+          state.reportedIds = state.reportedIds.filter(id => id !== wishId);
           persist();
           return { deleted: true, id: wishId };
         },
@@ -2496,7 +3321,10 @@
 
     globalScope.WishIsland3DCore = {
       WORLD_SIZE, HALF_WORLD, WATER_LEVEL, MAX_TREE_TAGS,
-      STORAGE_KEY_3D, LEGACY_KEY_V2, LEGACY_KEY_V1,
+      STORAGE_KEY_3D, LEGACY_KEY_V2, LEGACY_KEY_V1, SERVER_CFG_KEY,
+      CREATOR_CREDIT, getCreatorCreditDisplay,
+      SUPABASE_CONFIG, isSupabaseConfigured, isSecretSupabaseKey, resolveSupabaseConfig,
+      isUuid, toDbTense, fromDbTense, mapSupabaseError,
       AREAS, TENSES, CATEGORY_RULES_ID, JAPAN_LADDER, IRREGULAR_V3_LIST, LEARNING_LESSONS,
       SPIRIT_REPLIES, SAMPLE_WISHES, NPCS, BENCH_SPOTS, POND_CENTER, PIER_BOUNDS, SOLID_CIRCLES,
       clamp, smoothstep, getTerrainHeight, getWalkHeight, isOnPier, isInsidePond,
@@ -2796,11 +3624,400 @@
         breezeGain.gain.value = muted ? 0 : 0.05;
         src.connect(flt); flt.connect(breezeGain); breezeGain.connect(audioCtx.destination);
         src.start();
+        ensureBgmGraph();
+        if (gameStarted && !muted && !document.hidden) startBgm();
       } catch (_) {}
     }
     function setBreezeVol() {
       if (breezeGain && audioCtx) breezeGain.gain.setTargetAtTime(muted ? 0 : 0.05, audioCtx.currentTime, 0.14);
     }
+
+    // ---------- Procedural Japanese Pentatonic BGM (Koto, Piano, Lonceng & Pad) ----------
+    const BGM_MOODS = {
+      pagi: {
+        bpm: 68,
+        cutoff: 4200,
+        vol: 0.24,
+        scale: [293.66, 329.63, 369.99, 440.0, 493.88, 587.33, 659.25, 739.99, 880.0], // D Yo pentatonic
+        chords: [
+          { root: 146.83, fifth: 220.0 }, // D3 + A3
+          { root: 123.47, fifth: 185.0 }, // B2 + F#3
+          { root: 98.0,   fifth: 146.83 }, // G2 + D3
+          { root: 110.0,  fifth: 164.81 }  // A2 + E3
+        ],
+        kotoPatterns: [
+          [0, 2, 3, -1, 5, 3, 2, -1],
+          [3, 5, 6, -1, 5, -1, 3, 2],
+          [1, 3, 5, -1, 4, 3, 1, -1],
+          [2, -1, 3, 5, 7, 5, 3, -1]
+        ],
+        pianoMelody: [
+          { beat: 0, idx: 5, dur: 2.8 }, { beat: 2.5, idx: 6, dur: 1.9 },
+          { beat: 0, idx: 4, dur: 3.1 }, { beat: 2, idx: 3, dur: 2.2 },
+          { beat: 0, idx: 2, dur: 2.6 }, { beat: 2, idx: 5, dur: 2.4 },
+          { beat: 0, idx: 3, dur: 3.4 }, { beat: 3, idx: 2, dur: 1.8 }
+        ],
+        chimeChance: 0.42,
+        kotoDensity: 0.85,
+        padVol: 0.052
+      },
+      senja: {
+        bpm: 58,
+        cutoff: 2800,
+        vol: 0.25,
+        scale: [293.66, 329.63, 392.0, 440.0, 493.88, 587.33, 659.25, 783.99], // Warm D/G pentatonic
+        chords: [
+          { root: 98.0,   fifth: 146.83 }, // G2 + D3
+          { root: 110.0,  fifth: 164.81 }, // A2 + E3
+          { root: 123.47, fifth: 196.0 },  // B2 + G3
+          { root: 146.83, fifth: 220.0 }   // D3 + A3
+        ],
+        kotoPatterns: [
+          [2, -1, 3, 5, -1, 4, 3, -1],
+          [0, 3, -1, 4, 2, -1, 3, -1],
+          [4, -1, 2, 3, 5, -1, 2, -1],
+          [3, -1, 5, -1, 4, 2, 0, -1]
+        ],
+        pianoMelody: [
+          { beat: 0, idx: 6, dur: 3.4 }, { beat: 2, idx: 4, dur: 2.6 },
+          { beat: 0, idx: 5, dur: 3.2 }, { beat: 2.5, idx: 3, dur: 2.4 },
+          { beat: 0, idx: 3, dur: 3.4 }, { beat: 2, idx: 2, dur: 2.8 },
+          { beat: 0, idx: 4, dur: 3.8 }, { beat: 2.5, idx: 5, dur: 2.6 }
+        ],
+        chimeChance: 0.32,
+        kotoDensity: 0.68,
+        padVol: 0.064
+      },
+      malam: {
+        bpm: 48,
+        cutoff: 1900,
+        vol: 0.22,
+        scale: [220.0, 293.66, 329.63, 369.99, 440.0, 493.88, 587.33, 659.25], // Calm night lullaby
+        chords: [
+          { root: 146.83, fifth: 220.0 }, // D3 + A3
+          { root: 110.0,  fifth: 164.81 }, // A2 + E3
+          { root: 123.47, fifth: 185.0 }, // B2 + F#3
+          { root: 98.0,   fifth: 146.83 }  // G2 + D3
+        ],
+        kotoPatterns: [
+          [1, -1, -1, 4, -1, 3, -1, -1],
+          [2, -1, 4, -1, -1, 2, -1, 1],
+          [0, -1, 2, -1, 4, -1, 3, -1],
+          [3, -1, -1, 5, -1, 4, -1, -1]
+        ],
+        pianoMelody: [
+          { beat: 0, idx: 5, dur: 4.4 }, { beat: 2.5, idx: 4, dur: 3.2 },
+          { beat: 0, idx: 3, dur: 4.2 }, { beat: 2.5, idx: 2, dur: 3.4 },
+          { beat: 0, idx: 4, dur: 4.6 }, { beat: 2, idx: 1, dur: 3.6 },
+          { beat: 0, idx: 2, dur: 4.8 }, { beat: 2.5, idx: 4, dur: 3.0 }
+        ],
+        chimeChance: 0.50,
+        kotoDensity: 0.52,
+        padVol: 0.068
+      }
+    };
+
+    const bgm = {
+      initialized: false,
+      playing: false,
+      mood: 'pagi',
+      busGain: null,
+      masterFilter: null,
+      delaySend: null,
+      timerId: 0,
+      nextBeatTime: 0,
+      bar: 0,
+      step: 0,
+      duckTarget: 0,
+      lastGainSent: -1,
+      lastCutoffSent: -1
+    };
+
+    function ensureBgmGraph() {
+      if (bgm.initialized || !audioCtx) return;
+      try {
+        bgm.busGain = audioCtx.createGain();
+        bgm.busGain.gain.value = 0.0001;
+        bgm.masterFilter = audioCtx.createBiquadFilter();
+        bgm.masterFilter.type = 'lowpass';
+        bgm.masterFilter.frequency.value = (BGM_MOODS[bgm.mood] || BGM_MOODS.pagi).cutoff;
+        bgm.masterFilter.Q.value = 0.55;
+
+        // Soft stereo feedback delay send for warm airy space
+        bgm.delaySend = audioCtx.createGain();
+        bgm.delaySend.gain.value = 0.25;
+        const dL = audioCtx.createDelay(1.0);
+        const dR = audioCtx.createDelay(1.0);
+        dL.delayTime.value = 0.36;
+        dR.delayTime.value = 0.54;
+        const fbL = audioCtx.createGain();
+        const fbR = audioCtx.createGain();
+        fbL.gain.value = 0.27;
+        fbR.gain.value = 0.25;
+        const echoFlt = audioCtx.createBiquadFilter();
+        echoFlt.type = 'lowpass';
+        echoFlt.frequency.value = 1850;
+        const wetGain = audioCtx.createGain();
+        wetGain.gain.value = 0.28;
+
+        bgm.busGain.connect(bgm.masterFilter);
+        bgm.masterFilter.connect(audioCtx.destination);
+        bgm.masterFilter.connect(bgm.delaySend);
+        bgm.delaySend.connect(echoFlt);
+        echoFlt.connect(dL);
+        echoFlt.connect(dR);
+        dL.connect(fbL); fbL.connect(dR);
+        dR.connect(fbR); fbR.connect(dL);
+        dL.connect(wetGain);
+        dR.connect(wetGain);
+        wetGain.connect(audioCtx.destination);
+
+        bgm.initialized = true;
+        bgm.lastGainSent = -1;
+        bgm.lastCutoffSent = -1;
+      } catch (_) {}
+    }
+
+    function playKotoNote(freq, t, dur, vel) {
+      if (!bgm.busGain || !audioCtx) return;
+      const o1 = audioCtx.createOscillator();
+      const o2 = audioCtx.createOscillator();
+      const flt = audioCtx.createBiquadFilter();
+      const g = audioCtx.createGain();
+      o1.type = 'triangle';
+      o2.type = 'sine';
+      // Subtle upward pluck bend reminiscent of koto string tension
+      o1.frequency.setValueAtTime(freq * 0.992, t);
+      o1.frequency.exponentialRampToValueAtTime(freq, t + 0.018);
+      o2.frequency.setValueAtTime(freq * 2.0, t);
+
+      flt.type = 'lowpass';
+      flt.frequency.setValueAtTime(Math.min(4800, freq * 5.2), t);
+      flt.frequency.exponentialRampToValueAtTime(Math.max(480, freq * 1.15), t + Math.min(dur, 1.3));
+
+      const g2 = audioCtx.createGain();
+      g2.gain.value = 0.22;
+
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(vel, t + 0.008);
+      g.gain.exponentialRampToValueAtTime(vel * 0.28, t + 0.22);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+
+      o1.connect(flt);
+      o2.connect(g2); g2.connect(flt);
+      flt.connect(g);
+      g.connect(bgm.busGain);
+      o1.start(t); o2.start(t);
+      o1.stop(t + dur + 0.06); o2.stop(t + dur + 0.06);
+    }
+
+    function playFeltPiano(freq, t, dur, vel) {
+      if (!bgm.busGain || !audioCtx) return;
+      const o1 = audioCtx.createOscillator();
+      const o2 = audioCtx.createOscillator();
+      const g2 = audioCtx.createGain();
+      const flt = audioCtx.createBiquadFilter();
+      const g = audioCtx.createGain();
+      o1.type = 'sine';
+      o2.type = 'triangle';
+      o1.frequency.setValueAtTime(freq, t);
+      o2.frequency.setValueAtTime(freq * 2.002, t);
+      g2.gain.value = 0.14;
+
+      flt.type = 'lowpass';
+      flt.frequency.setValueAtTime(Math.min(2600, freq * 3.6), t);
+      flt.frequency.exponentialRampToValueAtTime(Math.max(360, freq * 1.1), t + dur * 0.8);
+
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(vel, t + 0.032);
+      g.gain.exponentialRampToValueAtTime(vel * 0.42, t + Math.min(0.65, dur * 0.28));
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+
+      o1.connect(flt);
+      o2.connect(g2); g2.connect(flt);
+      flt.connect(g);
+      g.connect(bgm.busGain);
+      o1.start(t); o2.start(t);
+      o1.stop(t + dur + 0.08); o2.stop(t + dur + 0.08);
+    }
+
+    function playBgmChime(freq, t, dur, vel) {
+      if (!bgm.busGain || !audioCtx) return;
+      const o1 = audioCtx.createOscillator();
+      const o2 = audioCtx.createOscillator();
+      const g1 = audioCtx.createGain();
+      const g2 = audioCtx.createGain();
+      o1.type = 'sine'; o2.type = 'sine';
+      o1.frequency.setValueAtTime(freq, t);
+      o2.frequency.setValueAtTime(freq * 2.756, t);
+
+      g1.gain.setValueAtTime(0.0001, t);
+      g1.gain.linearRampToValueAtTime(vel, t + 0.01);
+      g1.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+
+      g2.gain.setValueAtTime(0.0001, t);
+      g2.gain.linearRampToValueAtTime(vel * 0.28, t + 0.006);
+      g2.gain.exponentialRampToValueAtTime(0.0001, t + dur * 0.48);
+
+      o1.connect(g1); g1.connect(bgm.busGain);
+      o2.connect(g2); g2.connect(bgm.busGain);
+      o1.start(t); o2.start(t);
+      o1.stop(t + dur + 0.08); o2.stop(t + dur * 0.55 + 0.08);
+    }
+
+    function playBgmPad(rootFreq, fifthFreq, t, dur, vel) {
+      if (!bgm.busGain || !audioCtx) return;
+      const flt = audioCtx.createBiquadFilter();
+      flt.type = 'lowpass';
+      flt.frequency.value = 660;
+      const g = audioCtx.createGain();
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(vel, t + dur * 0.34);
+      g.gain.linearRampToValueAtTime(vel * 0.72, t + dur * 0.72);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur + 0.45);
+      flt.connect(g); g.connect(bgm.busGain);
+
+      const freqs = [rootFreq, rootFreq * 1.003, fifthFreq, fifthFreq * 0.997];
+      freqs.forEach((f, idx) => {
+        const o = audioCtx.createOscillator();
+        const og = audioCtx.createGain();
+        o.type = idx < 2 ? 'triangle' : 'sine';
+        o.frequency.setValueAtTime(f, t);
+        og.gain.value = idx < 2 ? 0.26 : 0.16;
+        o.connect(og); og.connect(flt);
+        o.start(t);
+        o.stop(t + dur + 0.52);
+      });
+    }
+
+    function scheduleBgmStep() {
+      syncBgmMix();
+      if (!bgm.playing || !audioCtx || muted || !gameStarted || document.hidden) return;
+      if (audioCtx.state !== 'running') return;
+      const cfg = BGM_MOODS[bgm.mood] || BGM_MOODS.pagi;
+      const beatSec = 60 / cfg.bpm;
+      const stepSec = beatSec * 0.5; // 8th-note steps (8 per 4-beat bar)
+      const horizon = audioCtx.currentTime + 0.42;
+
+      if (bgm.nextBeatTime < audioCtx.currentTime - 0.15) {
+        bgm.nextBeatTime = audioCtx.currentTime + 0.05;
+      }
+
+      while (bgm.nextBeatTime < horizon) {
+        const stepInBar = bgm.step % 8;
+        const barIdx = bgm.bar % cfg.chords.length;
+        const chord = cfg.chords[barIdx];
+        const t = bgm.nextBeatTime + (Math.random() - 0.5) * 0.016; // human micro-timing
+
+        // Warm breathing pad every bar
+        if (stepInBar === 0) {
+          playBgmPad(chord.root, chord.fifth, Math.max(audioCtx.currentTime + 0.01, t), beatSec * 4.2, cfg.padVol);
+          // Occasional airy wind chime accent at the start or middle of a phrase
+          if (Math.random() < cfg.chimeChance) {
+            const chimeIdx = Math.min(cfg.scale.length - 1, 5 + Math.floor(Math.random() * 3));
+            const chimeOct = Math.random() < 0.45 ? 2 : 1;
+            playBgmChime(cfg.scale[chimeIdx] * chimeOct, Math.max(audioCtx.currentTime + 0.01, t + 0.06), 3.6, 0.032 + Math.random() * 0.014);
+          }
+        }
+
+        // Delicate felt piano melody (2 gentle notes per bar)
+        const pPairIdx = barIdx * 2;
+        const pFirst = cfg.pianoMelody[pPairIdx % cfg.pianoMelody.length];
+        const pSecond = cfg.pianoMelody[(pPairIdx + 1) % cfg.pianoMelody.length];
+        if (pFirst && Math.round(pFirst.beat * 2) === stepInBar) {
+          const f = cfg.scale[pFirst.idx % cfg.scale.length];
+          playFeltPiano(f, Math.max(audioCtx.currentTime + 0.01, t), pFirst.dur * beatSec, 0.088 + Math.random() * 0.016);
+        } else if (pSecond && Math.round(pSecond.beat * 2) === stepInBar && (bgm.bar % 2 === 0 || Math.random() < 0.72)) {
+          const f = cfg.scale[pSecond.idx % cfg.scale.length];
+          playFeltPiano(f, Math.max(audioCtx.currentTime + 0.01, t), pSecond.dur * beatSec, 0.072 + Math.random() * 0.014);
+        }
+
+        // Soft plucked koto arpeggio with organic breathing rests
+        const kPat = cfg.kotoPatterns[barIdx % cfg.kotoPatterns.length];
+        const kIdx = kPat[stepInBar];
+        if (kIdx >= 0 && Math.random() < cfg.kotoDensity) {
+          const noteIdx = kIdx % cfg.scale.length;
+          const octMult = (stepInBar >= 4 && Math.random() < 0.22) ? 2 : 1;
+          const f = cfg.scale[noteIdx] * octMult;
+          const vel = (stepInBar % 2 === 0 ? 0.068 : 0.048) * (0.85 + Math.random() * 0.28);
+          playKotoNote(f, Math.max(audioCtx.currentTime + 0.01, t), beatSec * (1.5 + Math.random() * 0.9), vel);
+        }
+
+        // Subtle second high chime near bar turn on malam/pagi
+        if (stepInBar === 5 && Math.random() < cfg.chimeChance * 0.52) {
+          const ci = cfg.scale.length - 1 - (Math.random() < 0.5 ? 0 : 1);
+          playBgmChime(cfg.scale[ci] * 2, Math.max(audioCtx.currentTime + 0.01, t), 3.1, 0.022);
+        }
+
+        bgm.step += 1;
+        if (bgm.step % 8 === 0) bgm.bar += 1;
+        bgm.nextBeatTime += stepSec;
+      }
+    }
+
+    function computeBgmDuckTarget() {
+      if (muted || !gameStarted || document.hidden) return 0;
+      if (cutsceneActive || bellCutsceneActive) return 0.20;
+      if (telescopeActive) return 0.30;
+      return 1.0;
+    }
+
+    function syncBgmMix(force = false) {
+      const target = computeBgmDuckTarget();
+      bgm.duckTarget = target;
+      if (!bgm.initialized || !audioCtx || !bgm.busGain || !bgm.masterFilter) return;
+      const cfg = BGM_MOODS[bgm.mood] || BGM_MOODS.pagi;
+      const gainGoal = target <= 0.001 ? 0.0001 : (cfg.vol * target);
+      const cutGoal = target < 0.5 ? Math.max(950, cfg.cutoff * 0.65) : cfg.cutoff;
+      if (force || Math.abs(gainGoal - bgm.lastGainSent) > 0.002) {
+        const tau = gainGoal < bgm.lastGainSent ? 0.24 : 0.62;
+        bgm.busGain.gain.setTargetAtTime(gainGoal, audioCtx.currentTime, tau);
+        bgm.lastGainSent = gainGoal;
+      }
+      if (force || Math.abs(cutGoal - bgm.lastCutoffSent) > 15) {
+        bgm.masterFilter.frequency.setTargetAtTime(cutGoal, audioCtx.currentTime, 0.55);
+        bgm.lastCutoffSent = cutGoal;
+      }
+    }
+
+    function setBgmMood(tod) {
+      const next = BGM_MOODS[tod] ? tod : 'pagi';
+      if (bgm.mood === next) return;
+      bgm.mood = next;
+      syncBgmMix(true);
+    }
+
+    function startBgm() {
+      if (muted || !gameStarted || document.hidden) return;
+      ensureBgmGraph();
+      if (!bgm.initialized || !audioCtx) return;
+      if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+      if (!bgm.playing) {
+        bgm.playing = true;
+        bgm.nextBeatTime = audioCtx.currentTime + 0.14;
+        if (bgm.timerId) clearInterval(bgm.timerId);
+        bgm.timerId = window.setInterval(scheduleBgmStep, 140);
+        scheduleBgmStep();
+      }
+      syncBgmMix(true);
+    }
+
+    function stopBgm() {
+      bgm.playing = false;
+      if (bgm.timerId) {
+        clearInterval(bgm.timerId);
+        bgm.timerId = 0;
+      }
+      syncBgmMix(true);
+    }
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) {
+        if (bgm.playing) stopBgm();
+      } else if (gameStarted && !muted && audioUnlocked) {
+        startBgm();
+      }
+    });
     function playTone(freq, dur, type = 'sine', vol = 0.07, delay = 0) {
       if (muted || !audioCtx || audioCtx.state !== 'running') return;
       const t = audioCtx.currentTime + delay;
@@ -5651,6 +6868,7 @@
 
     const playerPos = { x: 0, z: 9.6, yaw: Math.PI };
     await wishLoader.setProgress(90, 'Memuat bank harapan & karakter...');
+    await storage.init();
     let player = null;
     function spawnPlayerAvatar(gender) {
       if (player) scene.remove(player.group);
@@ -5763,17 +6981,60 @@
       return entry;
     }
 
+    function syncTreeTagWish(updatedWish) {
+      if (!updatedWish) return;
+      for (let i = 0; i < wishTagMeshes.length; i++) {
+        const m = wishTagMeshes[i];
+        if (m.userData && m.userData.wish && m.userData.wish.id === updatedWish.id) {
+          m.userData.wish = updatedWish;
+        }
+      }
+    }
+    function syncWishAcrossViews(updatedWish) {
+      if (!updatedWish) return;
+      syncTreeTagWish(updatedWish);
+      if (typeof StargazingTelescope !== 'undefined' && typeof StargazingTelescope.syncWishUpdate === 'function') {
+        StargazingTelescope.syncWishUpdate(updatedWish);
+      }
+    }
+    function removeWishFromViews(wishId) {
+      if (!wishId) return;
+      if (latestWishId === wishId) latestWishId = null;
+      if (typeof StargazingTelescope !== 'undefined' && typeof StargazingTelescope.removeWishById === 'function') {
+        StargazingTelescope.removeWishById(wishId);
+      }
+    }
+    function syncStorageBadge() {
+      const badge = document.getElementById('drawer-sync-badge');
+      if (!badge) return;
+      const isOnline = storage.getStorageMode() === 'online';
+      badge.classList.toggle('online', isOnline);
+      badge.textContent = isOnline ? 'Online • Tersinkron' : 'Mode Offline (Tersimpan Lokal)';
+    }
+    storage.onModeChange(syncStorageBadge);
+
     async function rebuildWishTags(shuffle = false, opts = {}) {
       if (shuffle) tagSeed = Math.floor(Math.random() * 100000);
+      const reqLimit = opts && opts.limit ? opts.limit : 120;
+      const all = await storage.listWishes({
+        limit: reqLimit,
+        refresh: Boolean(opts && opts.refresh),
+        random: Boolean(opts && opts.random)
+      });
       clearWishTags();
-      const all = await storage.listWishes({ limit: 120 });
       if (!all.length) return { loaded: 0, displayed: 0 };
       const rand = mulberry32(tagSeed);
       const pool = all.slice().sort(() => rand() - 0.5);
-      const count = Math.min(MAX_TREE_TAGS, Math.max(24, pool.length));
+      // Always keep the player's newest wish visible on the tree when present
+      const ownNewest = (latestWishId && storage.getState().wishes.find(w => w.id === latestWishId))
+        || storage.getState().wishes.find(w => storage.isOwnWish(w));
+      if (ownNewest && !pool.some(w => w.id === ownNewest.id)) {
+        pool.unshift(ownNewest);
+      }
+      const count = Math.min(MAX_TREE_TAGS, Math.max(Math.min(24, pool.length), pool.length));
       for (let i = 0; i < count; i++) {
         const w = pool[i % pool.length];
-        const entry = addTagPivot(w, getBranchAnchor(i, count, rand), rand(), w.id === latestWishId);
+        const entry = addTagPivot(w, getBranchAnchor(i, count, rand), rand(), Boolean(ownNewest && w.id === ownNewest.id) || w.id === latestWishId);
         if (opts && opts.flutter) {
           entry.pendVel = (i % 2 === 0 ? 1 : -1) * (1.8 + rand() * 1.4);
           entry.spinOffset = (i % 2 === 0 ? 1 : -1) * (0.45 + rand() * 0.55);
@@ -6205,6 +7466,9 @@
     let canopyBloom = 0;
     let joyHopTimer = 0;
     let cutsceneActive = false;
+    let cutsceneStartedAt = 0;
+    const CUTSCENE_SKIP_GUARD_MS = 450;
+    let skipGuardTimer = 0;
 
     const stateBadgeEl = document.getElementById('goddess-state-badge');
     const sanctuaryVeilEl = document.getElementById('sanctuary-veil');
@@ -7397,6 +8661,8 @@
         if (cutsceneActive) return; // Strict re-entry guard
         init();
         cutsceneActive = true;
+        cutsceneStartedAt = performance.now();
+        syncBgmMix();
         stage = 'release';
         stageT = 0;
         usingSanctuaryScene = false;
@@ -7408,13 +8674,25 @@
         trailSpawnTimer = 0;
         setSanctuaryBadge('RELEASE');
 
-        // Lock controls, joystick, drag, HUD & hide debug bar; show Lewati skip button
+        // Lock controls, joystick, drag, HUD & hide debug bar; show Lewati skip button with 0.45s double-tap guard
         keys.w = keys.a = keys.s = keys.d = false;
         keys.arrowup = keys.arrowdown = keys.arrowleft = keys.arrowright = false;
         joyVec.x = 0; joyVec.y = 0; dragging = false;
         if (hudEl) hudEl.classList.add('cutscene-locked');
         if (debugBarEl) debugBarEl.classList.add('hidden');
-        if (sanctuarySkipBtn) sanctuarySkipBtn.classList.add('show');
+        if (document.activeElement && typeof document.activeElement.blur === 'function') {
+          try { document.activeElement.blur(); } catch (_) {}
+        }
+        if (sanctuarySkipBtn) {
+          sanctuarySkipBtn.classList.add('show', 'is-guard');
+          sanctuarySkipBtn.setAttribute('aria-disabled', 'true');
+          clearTimeout(skipGuardTimer);
+          skipGuardTimer = window.setTimeout(() => {
+            if (!cutsceneActive || !sanctuarySkipBtn) return;
+            sanctuarySkipBtn.classList.remove('is-guard');
+            sanctuarySkipBtn.setAttribute('aria-disabled', 'false');
+          }, CUTSCENE_SKIP_GUARD_MS);
+        }
         if (sanctuaryVeilEl) sanctuaryVeilEl.style.opacity = '0';
         if (sanctuarySubEl) sanctuarySubEl.classList.remove('show');
         resetSanctuaryProps();
@@ -7451,8 +8729,20 @@
       }
 
       // Idempotent cancel / "Lewati" / Escape — works cleanly from ANY millisecond (Stages 1-9!)
-      function cancel() {
-        if (!cutsceneActive && stage === 'idle') return;
+      function canSkipNow() {
+        return cutsceneActive && (performance.now() - cutsceneStartedAt) >= CUTSCENE_SKIP_GUARD_MS;
+      }
+      function cancel(opts = {}) {
+        if (!cutsceneActive && stage === 'idle') return false;
+        if (!opts.force && cutsceneActive && (performance.now() - cutsceneStartedAt) < CUTSCENE_SKIP_GUARD_MS) {
+          return false;
+        }
+        clearTimeout(skipGuardTimer);
+        skipGuardTimer = 0;
+        if (sanctuarySkipBtn) {
+          sanctuarySkipBtn.classList.remove('show', 'is-guard');
+          sanctuarySkipBtn.setAttribute('aria-disabled', 'false');
+        }
         const hadWish = Boolean(pendingWish && pendingWish.id !== 'preview-wish');
         ensureWishTagAttached();
         cleanupReleaseLetter();
@@ -7461,14 +8751,24 @@
         resetOverlays();
         usingSanctuaryScene = false;
         cutsceneActive = false;
+        syncBgmMix();
         stage = 'idle';
         stageT = 0;
         pendingWish = null;
         tagAttached = false;
         setSanctuaryBadge('IDLE');
+        if (typeof hardResetJoystick === 'function') hardResetJoystick();
+        if (camera) camera.rotation.z = 0;
+        if (player && player.group) {
+          const gy = getWalkHeight(playerPos.x, playerPos.z);
+          player.group.position.set(playerPos.x, gy, playerPos.z);
+          player.group.rotation.set(0, playerPos.yaw, 0);
+          player.group.visible = true;
+        }
         if ('speechSynthesis' in window) window.speechSynthesis.cancel();
         if (!hadWish) minimapDirty = true;
-        else showToast('Harapanmu telah digantung di Pohon Harapan!');
+        else showToast('Harapanmu telah tergantung di Pohon Harapan.');
+        return true;
       }
 
       function updateAmbientSanctuary(dt) {
@@ -7905,6 +9205,7 @@
       return {
         start,
         cancel,
+        canSkipNow,
         update,
         render,
         resize,
@@ -7936,7 +9237,10 @@
       };
     })();
 
-    if (sanctuarySkipBtn) sanctuarySkipBtn.addEventListener('click', () => MirrorSanctuaryCutscene.cancel());
+    function skipMainCutscene(opts = {}) {
+      return MirrorSanctuaryCutscene.cancel(opts);
+    }
+    if (sanctuarySkipBtn) sanctuarySkipBtn.addEventListener('click', () => skipMainCutscene({ force: false }));
     document.getElementById('btn-test-wish-tree').addEventListener('click', () => {
       unlockAudio();
       if (cutsceneActive) return;
@@ -7951,7 +9255,7 @@
     // Legacy compatibility aliases
     const cutscene = { get active() { return cutsceneActive; } };
     function startGoddessCutscene() { MirrorSanctuaryCutscene.start(null); }
-    function finishCutscene() { MirrorSanctuaryCutscene.cancel(); }
+    function finishCutscene() { skipMainCutscene({ force: false }); }
 
     // ---------- Dedicated Teleskop Bintang Stargazing Engine (telescopeScene / telescopeCamera) ----------
     const StargazingTelescope = (() => {
@@ -7993,6 +9297,10 @@
       const btnCardGrammarEl = document.getElementById('btn-star-grammar-toggle');
       const cardGrammarNoteEl = document.getElementById('star-card-grammar-note');
       const btnCheerEl = document.getElementById('btn-star-cheer');
+      const btnScopeReportEl = document.getElementById('btn-star-report');
+      const btnScopeDeleteEl = document.getElementById('btn-star-delete');
+      const scopeReportTrayEl = document.getElementById('star-report-tray');
+      const scopeDeleteTrayEl = document.getElementById('star-delete-tray');
 
       // Scene & state
       let initialized = false;
@@ -8719,8 +10027,14 @@
         bloomLife = 0.72;
       }
 
+      function hideScopeActionTrays() {
+        if (scopeReportTrayEl) scopeReportTrayEl.hidden = true;
+        if (scopeDeleteTrayEl) scopeDeleteTrayEl.hidden = true;
+      }
+
       function updateWishCardUI(w) {
         activeCardWish = w;
+        hideScopeActionTrays();
         const t = TENSES[w.tense] || TENSES.will;
         if (cardQuoteEl) cardQuoteEl.textContent = `"${w.message}"`;
         if (cardTransEl) {
@@ -8728,7 +10042,7 @@
           cardTransEl.textContent = tr;
           cardTransEl.hidden = !tr;
         }
-        if (cardAuthorEl) cardAuthorEl.textContent = `— ${w.name}${w.is_sample ? ' (contoh)' : ''}`;
+        if (cardAuthorEl) cardAuthorEl.textContent = `— ${w.name || 'Anonim'}${w.is_sample ? ' (contoh)' : ''}`;
         if (cardTenseEl) {
           cardTenseEl.textContent = '';
           const dot = document.createElement('span');
@@ -8742,10 +10056,35 @@
         }
         if (btnCardGrammarEl) btnCardGrammarEl.setAttribute('aria-expanded', 'false');
         if (btnCheerEl) {
-          const done = storage.getState().cheeredIds.includes(w.id);
-          btnCheerEl.textContent = done ? `Dukungan Terkirim (${w.likes})` : `Siram Dukungan (${w.likes})`;
+          const done = storage.hasCheered(w.id);
+          btnCheerEl.textContent = done ? `Didukung (${w.likes})` : `Siram Dukungan (${w.likes})`;
           btnCheerEl.disabled = done || w.id === 'sky-fallback';
         }
+        if (btnScopeReportEl) {
+          const canRep = w.id !== 'sky-fallback' && storage.canReportWish(w);
+          const alreadyRep = storage.isReported(w.id);
+          btnScopeReportEl.hidden = !canRep;
+          btnScopeReportEl.disabled = alreadyRep;
+          btnScopeReportEl.textContent = alreadyRep ? 'Dilaporkan' : 'Laporkan';
+        }
+        if (btnScopeDeleteEl) {
+          btnScopeDeleteEl.hidden = !(w.id !== 'sky-fallback' && storage.isOwnWish(w));
+        }
+      }
+
+      function syncWishUpdate(updated) {
+        if (!updated) return;
+        const idx = wishes.findIndex(item => item.id === updated.id);
+        if (idx >= 0) wishes[idx] = updated;
+        meteorPool.forEach(m => { if (m.wish && m.wish.id === updated.id) m.wish = updated; });
+        if (activeCardWish && activeCardWish.id === updated.id) updateWishCardUI(updated);
+      }
+
+      function removeWishById(wishId) {
+        if (!wishId) return;
+        wishes = wishes.filter(item => item.id !== wishId);
+        meteorPool.forEach(m => { if (m.wish && m.wish.id === wishId) m.wish = nextWish(); });
+        if (activeCardWish && activeCardWish.id === wishId) closeWishCard();
       }
 
       function openWishCard(wish, worldPos) {
@@ -8758,6 +10097,7 @@
       }
 
       function closeWishCard() {
+        hideScopeActionTrays();
         activeCardWish = null;
         pausedForCard = false;
         if (wishCardEl) wishCardEl.classList.remove('open');
@@ -8765,14 +10105,15 @@
 
       async function cheerActiveWish() {
         if (!activeCardWish || activeCardWish.id === 'sky-fallback') return;
+        if (btnCheerEl) btnCheerEl.disabled = true;
         const u = await storage.cheerWish(activeCardWish.id);
         if (u) {
-          const idx = wishes.findIndex(item => item.id === u.id);
-          if (idx >= 0) wishes[idx] = u;
-          meteorPool.forEach(m => { if (m.wish && m.wish.id === u.id) m.wish = u; });
+          syncWishUpdate(u);
+          syncTreeTagWish(u);
           sfxSparkle();
-          updateWishCardUI(u);
           renderDrawerList();
+        } else if (activeCardWish) {
+          updateWishCardUI(activeCardWish);
         }
       }
 
@@ -8950,6 +10291,7 @@
         if (cutsceneActive || phase !== 'idle') return;
         init();
         telescopeActive = true;
+        syncBgmMix();
         pausedForCard = false;
         previewMode = timeOfDay !== 'malam';
         updatePreviewUI();
@@ -8976,8 +10318,8 @@
         startAudio();
         sfxChime();
 
-        // Fetch latest stored wishes asynchronously (includes user + sample wishes!)
-        storage.listWishes({ limit: 50 }).then(list => {
+        // Fetch random community wishes from server when online (fallback to cached local pool)
+        storage.listWishes({ limit: 50, random: true }).then(list => {
           wishes = Array.isArray(list) ? list.slice() : [];
           wishCursor = 0;
           // Refresh wish attached to any already-visible meteor
@@ -8991,6 +10333,7 @@
         resetViewAndMeteors();
         usingScopeScene = false;
         telescopeActive = false;
+        syncBgmMix();
         if (savedCamPos && savedCamQuat) {
           camera.position.copy(savedCamPos);
           camera.quaternion.copy(savedCamQuat);
@@ -9294,6 +10637,41 @@
       document.getElementById('btn-scope-catch')?.addEventListener('click', catchClosestVisibleMeteor);
       nightBtnEl?.addEventListener('click', switchIslandToNight);
       btnCheerEl?.addEventListener('click', cheerActiveWish);
+      btnScopeReportEl?.addEventListener('click', () => {
+        if (!activeCardWish || !storage.canReportWish(activeCardWish) || storage.isReported(activeCardWish.id)) return;
+        if (scopeDeleteTrayEl) scopeDeleteTrayEl.hidden = true;
+        if (scopeReportTrayEl) scopeReportTrayEl.hidden = !scopeReportTrayEl.hidden;
+      });
+      document.getElementById('btn-star-report-cancel')?.addEventListener('click', hideScopeActionTrays);
+      document.querySelectorAll('[data-scope-reason]').forEach(chip => {
+        chip.addEventListener('click', async () => {
+          if (!activeCardWish) return;
+          const res = await storage.reportWish(activeCardWish.id, chip.dataset.scopeReason);
+          hideScopeActionTrays();
+          showToast(res.userMessage || 'Laporan diproses.', 3400);
+          updateWishCardUI(activeCardWish);
+        });
+      });
+      btnScopeDeleteEl?.addEventListener('click', () => {
+        if (!activeCardWish || !storage.isOwnWish(activeCardWish)) return;
+        if (scopeReportTrayEl) scopeReportTrayEl.hidden = true;
+        if (scopeDeleteTrayEl) scopeDeleteTrayEl.hidden = !scopeDeleteTrayEl.hidden;
+      });
+      document.getElementById('btn-star-delete-cancel')?.addEventListener('click', hideScopeActionTrays);
+      document.getElementById('btn-star-delete-confirm')?.addEventListener('click', async () => {
+        if (!activeCardWish) return;
+        const targetId = activeCardWish.id;
+        const res = await storage.deleteWish(targetId, storage.getOwnerToken());
+        if (res.deleted) {
+          removeWishFromViews(targetId);
+          await rebuildWishTags(false);
+          renderDrawerList();
+          showToast('Kertasmu telah dilepas.');
+        } else {
+          hideScopeActionTrays();
+          showToast(res.userMessage || 'Gagal menghapus harapan.', 3200);
+        }
+      });
       document.getElementById('btn-star-continue')?.addEventListener('click', closeWishCard);
       wishCardEl?.addEventListener('click', e => { if (e.target === wishCardEl) closeWishCard(); });
 
@@ -9305,6 +10683,8 @@
         render,
         resize,
         syncPreset,
+        syncWishUpdate,
+        removeWishById,
         handlePointerDown,
         handlePointerMove,
         handlePointerUp,
@@ -9415,6 +10795,7 @@
         ps.sp.material.opacity = isNight ? 0.88 : 0.68;
       });
       document.querySelectorAll('.tod-btn[data-tod]').forEach(btn => btn.classList.toggle('active', btn.dataset.tod === timeOfDay));
+      setBgmMood(timeOfDay);
       if (!silent) storage.savePrefs({ timeOfDay });
     }
 
@@ -9619,7 +11000,7 @@
 
     function executeBellShuffle({ withToast = false } = {}) {
       tagShimmerT = 1.0;
-      rebuildWishTags(true, { flutter: true }).then(res => {
+      rebuildWishTags(true, { flutter: true, refresh: true, random: true, limit: 45 }).then(res => {
         if (res && typeof res.loaded === 'number') bellLoadedCount = res.loaded;
         if (withToast) {
           showToast(`Angin membawa ${bellLoadedCount || wishTagMeshes.length} harapan baru ke pohon...`);
@@ -9672,6 +11053,7 @@
     function cancelBellMicroCutscene({ completeShuffle = false } = {}) {
       if (!bellCutsceneActive) return false;
       bellCutsceneActive = false;
+      syncBgmMix();
       stopBellAudio();
       setBellLetterbox(false);
       // Smoothly dissipate any lingering tree glow / Goddess opacity in tick() without blocking control
@@ -9710,6 +11092,7 @@
       sfxSuzuBellCinematic();
       lastBellCutsceneAt = now;
       bellCutsceneActive = true;
+      syncBgmMix();
       bellCutsceneT = 0;
       bellShuffleExecuted = false;
       bellGustT = 1.0;
@@ -10016,6 +11399,20 @@
     }
 
     window.addEventListener('keydown', e => {
+      if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === 'k') {
+        if (gameStarted && !cutscene.active && !telescopeActive && !panoramaActive && !wishLoader.isPortraitLocked()) {
+          e.preventDefault();
+          openSupabaseSetupModal();
+        }
+        return;
+      }
+      if (e.key === 'Escape' && !wishLoader.isPortraitLocked()) {
+        if (panoramaActive) { exitPanoramaMode(); return; }
+        if (bellCutsceneActive) { cancelBellMicroCutscene({ completeShuffle: false }); return; }
+        if (cutscene.active) { skipMainCutscene({ force: false }); return; }
+        if (telescopeActive) { exitTelescope(); return; }
+        if (modalOpenCount > 0 || deskCamActive) { closeTopModal(); cancelDeskCameraEase(); return; }
+      }
       const tag = document.activeElement?.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
       if (!gameStarted && (e.key === 'Enter' || e.key === ' ')) {
@@ -10024,13 +11421,10 @@
       }
       if (wishLoader.isPortraitLocked()) return;
       const kl = e.key.toLowerCase();
-      if (e.key === 'Escape') {
-        if (panoramaActive) { exitPanoramaMode(); return; }
-        if (bellCutsceneActive) { cancelBellMicroCutscene({ completeShuffle: false }); return; }
-        if (cutscene.active) finishCutscene();
-        else if (telescopeActive) exitTelescope();
-        else { closeTopModal(); cancelDeskCameraEase(); }
-        return;
+      if ((e.key === '?' || (e.shiftKey && e.key === '/')) && gameStarted && !cutscene.active && !telescopeActive && !panoramaActive) {
+        const gEl = document.getElementById('modal-guide');
+        if (gEl && gEl.classList.contains('open')) { e.preventDefault(); closeOverlay('modal-guide'); return; }
+        if (modalOpenCount === 0) { e.preventDefault(); openGuideModal(); return; }
       }
       if ((kl === 'h' || kl === 'p') && gameStarted && modalOpenCount === 0 && !cutscene.active && !telescopeActive) {
         if (panoramaActive) exitPanoramaMode();
@@ -10090,10 +11484,87 @@
       if (id === 'modal-write') cancelDeskCameraEase();
       syncJoystickVisibility();
     }
-    function closeTopModal() { ['modal-write','modal-read','modal-learn','drawer-wishes'].forEach(id => closeOverlay(id)); }
+    function closeTopModal() { ['modal-write','modal-read','modal-learn','drawer-wishes','modal-guide','modal-server-setup'].forEach(id => closeOverlay(id)); }
     document.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', () => closeOverlay(b.dataset.close)));
-    ['modal-write','modal-read','modal-learn','drawer-wishes'].forEach(id => {
+    ['modal-write','modal-read','modal-learn','drawer-wishes','modal-guide','modal-server-setup'].forEach(id => {
       document.getElementById(id).addEventListener('click', e => { if (e.target.id === id) closeOverlay(id); });
+    });
+
+    // ---------- Pre-launch: Creator Credits, Compact ? Guide & Dev-Only Atur Server ----------
+    const DEV_SETUP_ENABLED = new URLSearchParams(window.location.search).get('setup') === '1';
+    let autoSetupShown = false;
+    const creditInfo = Core.getCreatorCreditDisplay();
+    const loaderCreditEl = document.getElementById('loader-credit-line');
+    if (loaderCreditEl) loaderCreditEl.textContent = creditInfo.line;
+    const guideCreditAuthorEl = document.getElementById('guide-credit-author');
+    const guideCreditNoteEl = document.getElementById('guide-credit-note');
+    if (guideCreditAuthorEl) guideCreditAuthorEl.textContent = creditInfo.line;
+    if (guideCreditNoteEl) guideCreditNoteEl.textContent = creditInfo.note;
+
+    function openGuideModal() {
+      if (!gameStarted || cutscene.active || telescopeActive || panoramaActive || wishLoader.isPortraitLocked()) return;
+      if (bellCutsceneActive) cancelBellMicroCutscene({ completeShuffle: true });
+      openOverlay('modal-guide');
+    }
+    const btnGuideEl = document.getElementById('btn-guide');
+    if (btnGuideEl) btnGuideEl.addEventListener('click', () => {
+      const gEl = document.getElementById('modal-guide');
+      if (gEl && gEl.classList.contains('open')) closeOverlay('modal-guide');
+      else openGuideModal();
+    });
+
+    const btnServerSetupEl = document.getElementById('btn-server-setup');
+    if (btnServerSetupEl) {
+      btnServerSetupEl.hidden = !DEV_SETUP_ENABLED;
+      btnServerSetupEl.addEventListener('click', () => openSupabaseSetupModal());
+    }
+    function openSupabaseSetupModal() {
+      if (!gameStarted || cutscene.active || telescopeActive || panoramaActive || wishLoader.isPortraitLocked()) return;
+      const resolved = Core.resolveSupabaseConfig(localStorage, Core.SUPABASE_CONFIG);
+      const urlEl = document.getElementById('setup-sb-url');
+      const keyEl = document.getElementById('setup-sb-key');
+      const statusEl = document.getElementById('setup-source-status');
+      const errEl = document.getElementById('setup-error');
+      if (urlEl) urlEl.value = resolved.config.url || '';
+      if (keyEl) keyEl.value = resolved.config.publishableKey || '';
+      if (errEl) errEl.textContent = '';
+      if (statusEl) {
+        const label = resolved.source === 'override'
+          ? 'Sumber aktif: Override Lokal (tersimpan di peramban ini).'
+          : resolved.source === 'default'
+            ? 'Sumber aktif: Konfigurasi Bawaan (SUPABASE_CONFIG).'
+            : 'Sumber aktif: Mode Offline (belum ada server aktif).';
+        statusEl.textContent = label;
+      }
+      openOverlay('modal-server-setup');
+    }
+    document.getElementById('btn-setup-save').addEventListener('click', () => {
+      const url = document.getElementById('setup-sb-url').value.trim();
+      const key = document.getElementById('setup-sb-key').value.trim();
+      const errEl = document.getElementById('setup-error');
+      if (!url || !/^https?:\/\//i.test(url)) {
+        errEl.textContent = 'URL Supabase harus diawali protokol https atau http yang valid.';
+        return;
+      }
+      if (!key) {
+        errEl.textContent = 'Publishable / Anon Key wajib diisi.';
+        return;
+      }
+      if (Core.isSecretSupabaseKey(key)) {
+        errEl.textContent = 'Jangan gunakan kunci rahasia server di sisi klien! Pakai Publishable / Anon Key.';
+        return;
+      }
+      try {
+        localStorage.setItem(Core.SERVER_CFG_KEY, JSON.stringify({ url, publishableKey: key }));
+        errEl.textContent = '';
+        window.location.reload();
+      } catch (_) {
+        errEl.textContent = 'Gagal menyimpan pengaturan di penyimpanan lokal.';
+      }
+    });
+    document.getElementById('btn-setup-reset').addEventListener('click', () => {
+      try { localStorage.removeItem(Core.SERVER_CFG_KEY); } catch (_) {}
+      window.location.reload();
     });
 
     let pendingDeskTense = null;
@@ -10287,36 +11758,67 @@
       const sel = document.getElementById('input-tense').value;
       renderFeedback(ValidatorAdapter.analyzeWish(txt, sel));
     });
+    let submitInFlight = false;
     document.getElementById('btn-submit-wish').addEventListener('click', async () => {
-      if (cutsceneActive) return;
-      const name = document.getElementById('input-name').value.trim().slice(0, 20) || 'Pengembara';
+      if (cutsceneActive || submitInFlight) return;
+      const name = document.getElementById('input-name').value.trim().slice(0, 32) || 'Anonim';
       const text = document.getElementById('input-wish').value.trim();
       const sel = document.getElementById('input-tense').value;
       const analysis = ValidatorAdapter.analyzeWish(text, sel);
       const res = analysis.base;
       renderFeedback(analysis);
       if (!res.is_safe) return;
-      const wish = await storage.createWish({
-        name, message: text,
-        tense: res.detected_tense !== 'unclear' ? res.detected_tense : sel,
-        spirit_reply_id: res.spirit_reply_id
-      });
-      document.getElementById('input-wish').value = '';
-      renderHighlightPreview('', []);
-      closeOverlay('modal-write');
-      await renderDrawerList();
-      startPaperSequence(wish);
+
+      const btn = document.getElementById('btn-submit-wish');
+      submitInFlight = true;
+      btn.disabled = true;
+      const origLabel = btn.textContent;
+      btn.textContent = 'Mengirim...';
+      try {
+        const finalTense = res.detected_tense !== 'unclear' ? res.detected_tense : sel;
+        const wish = await storage.createWish({
+          author_name: name,
+          name,
+          text,
+          message: text,
+          tense: finalTense,
+          spirit_reply_id: res.spirit_reply_id,
+          translation_id: analysis.translationHint || '',
+          grammar_note_id: analysis.explanationId || CATEGORY_RULES_ID[finalTense] || ''
+        });
+        document.getElementById('input-wish').value = '';
+        renderHighlightPreview('', []);
+        closeOverlay('modal-write');
+        if (wish && wish.savedOffline) {
+          showToast('Sedang offline — harapan disimpan lokal di perangkatmu.', 3800);
+        }
+        await renderDrawerList();
+        startPaperSequence(wish);
+      } catch (err) {
+        const fb = document.getElementById('write-feedback');
+        fb.className = 'feedback-box show err';
+        fb.textContent = (err && err.userMessage) ? err.userMessage : 'Gagal mengirim harapan. Silakan coba lagi.';
+      } finally {
+        submitInFlight = false;
+        btn.disabled = false;
+        btn.textContent = origLabel;
+      }
     });
 
+    function hideReadActionTrays() {
+      document.getElementById('read-report-tray').hidden = true;
+      document.getElementById('read-delete-tray').hidden = true;
+    }
     function openReadModal(w) {
       activeWishForRead = w;
+      hideReadActionTrays();
       const t = TENSES[w.tense] || TENSES.will;
       document.getElementById('read-message').textContent = `"${w.message}"`;
       const trEl = document.getElementById('read-translation');
       const tr = (w.translationId || '').trim();
       trEl.textContent = tr;
       trEl.hidden = !tr;
-      document.getElementById('read-author').textContent = `— ${w.name}${w.is_sample ? ' (contoh)' : ''}`;
+      document.getElementById('read-author').textContent = `— ${w.name || 'Anonim'}${w.is_sample ? ' (contoh)' : ''}`;
       const rt = document.getElementById('read-tense');
       rt.textContent = '';
       const dot = document.createElement('span');
@@ -10330,10 +11832,17 @@
       gBtn.setAttribute('aria-expanded', 'false');
       document.getElementById('read-spirit-reply').textContent = SPIRIT_REPLIES[w.spirit_reply_id] || SPIRIT_REPLIES.sp_peace;
       const cBtn = document.getElementById('btn-cheer-wish');
-      const done = storage.getState().cheeredIds.includes(w.id);
-      cBtn.textContent = done ? `Dukungan Terkirim (${w.likes})` : `Siram Dukungan (${w.likes})`;
+      const done = storage.hasCheered(w.id);
+      cBtn.textContent = done ? `Didukung (${w.likes})` : `Siram Dukungan (${w.likes})`;
       cBtn.disabled = done;
-      document.getElementById('btn-delete-wish').style.display = (w.owner_token && w.owner_token === storage.getOwnerToken()) ? 'inline-flex' : 'none';
+      const delBtn = document.getElementById('btn-delete-wish');
+      delBtn.style.display = storage.isOwnWish(w) ? 'inline-flex' : 'none';
+      const repBtn = document.getElementById('btn-report-wish');
+      const canRep = storage.canReportWish(w);
+      const alreadyRep = storage.isReported(w.id);
+      repBtn.style.display = canRep ? 'inline-flex' : 'none';
+      repBtn.disabled = alreadyRep;
+      repBtn.textContent = alreadyRep ? 'Dilaporkan' : 'Laporkan';
       openOverlay('modal-read');
     }
     document.getElementById('btn-read-grammar-toggle').addEventListener('click', e => {
@@ -10350,13 +11859,55 @@
     });
     document.getElementById('btn-cheer-wish').addEventListener('click', async () => {
       if (!activeWishForRead) return;
+      const cBtn = document.getElementById('btn-cheer-wish');
+      cBtn.disabled = true;
       const u = await storage.cheerWish(activeWishForRead.id);
-      if (u) { sfxSparkle(); openReadModal(u); renderDrawerList(); }
+      if (u) {
+        sfxSparkle();
+        syncWishAcrossViews(u);
+        openReadModal(u);
+        renderDrawerList();
+      } else if (activeWishForRead) {
+        openReadModal(activeWishForRead);
+      }
     });
-    document.getElementById('btn-delete-wish').addEventListener('click', async () => {
+    document.getElementById('btn-report-wish').addEventListener('click', () => {
+      if (!activeWishForRead || !storage.canReportWish(activeWishForRead) || storage.isReported(activeWishForRead.id)) return;
+      document.getElementById('read-delete-tray').hidden = true;
+      const tray = document.getElementById('read-report-tray');
+      tray.hidden = !tray.hidden;
+    });
+    document.getElementById('btn-read-report-cancel').addEventListener('click', hideReadActionTrays);
+    document.querySelectorAll('[data-read-reason]').forEach(chip => {
+      chip.addEventListener('click', async () => {
+        if (!activeWishForRead) return;
+        const res = await storage.reportWish(activeWishForRead.id, chip.dataset.readReason);
+        hideReadActionTrays();
+        showToast(res.userMessage || 'Laporan diproses.', 3400);
+        openReadModal(activeWishForRead);
+      });
+    });
+    document.getElementById('btn-delete-wish').addEventListener('click', () => {
+      if (!activeWishForRead || !storage.isOwnWish(activeWishForRead)) return;
+      document.getElementById('read-report-tray').hidden = true;
+      const tray = document.getElementById('read-delete-tray');
+      tray.hidden = !tray.hidden;
+    });
+    document.getElementById('btn-read-delete-cancel').addEventListener('click', hideReadActionTrays);
+    document.getElementById('btn-read-delete-confirm').addEventListener('click', async () => {
       if (!activeWishForRead) return;
-      const r = await storage.deleteWish(activeWishForRead.id, storage.getOwnerToken());
-      if (r.deleted) { closeOverlay('modal-read'); await rebuildWishTags(false); renderDrawerList(); showToast('Kertasmu telah dilepas.'); }
+      const targetId = activeWishForRead.id;
+      const r = await storage.deleteWish(targetId, storage.getOwnerToken());
+      if (r.deleted) {
+        closeOverlay('modal-read');
+        removeWishFromViews(targetId);
+        await rebuildWishTags(false);
+        renderDrawerList();
+        showToast('Kertasmu telah dilepas.');
+      } else {
+        hideReadActionTrays();
+        showToast(r.userMessage || 'Gagal menghapus kertas.', 3200);
+      }
     });
 
     // Outer Zone & North-Cliff Read-Only Kartu Belajar (NO Wish Input!)
@@ -10479,13 +12030,17 @@
     }
 
     let filterMineOnly = false;
-    async function renderDrawerList() {
+    let pendingDeleteRowId = null;
+    async function renderDrawerList(opts = {}) {
+      syncStorageBadge();
       const selVal = document.getElementById('filter-tense').value;
       syncDrawerChips(selVal);
       const list = await storage.listWishes({
         tense: selVal,
         search: document.getElementById('filter-search').value,
-        mineOnly: filterMineOnly, limit: 150
+        mineOnly: filterMineOnly,
+        limit: 150,
+        refresh: Boolean(opts && opts.refresh)
       });
       const el = document.getElementById('drawer-list'); el.textContent = '';
       document.getElementById('drawer-count').textContent = `${list.length} kertas`;
@@ -10506,16 +12061,37 @@
         top.append(left, dt);
         const msg = document.createElement('p'); msg.className = 'wish-msg'; msg.textContent = `"${w.message}"`;
         const foot = document.createElement('div'); foot.className = 'wish-item-foot';
-        const au = document.createElement('span'); au.textContent = `— ${w.name}${w.is_sample ? ' (contoh)' : ''}`;
-        const acts = document.createElement('div'); acts.style.cssText = 'display:flex;gap:6px;';
+        const au = document.createElement('span'); au.textContent = `— ${w.name || 'Anonim'}${w.is_sample ? ' (contoh)' : ''}`;
+        const acts = document.createElement('div'); acts.style.cssText = 'display:flex;gap:5px;align-items:center;';
         const rb = document.createElement('button'); rb.type = 'button'; rb.className = 'ui-btn'; rb.style.cssText = 'padding:4px 8px;font-size:11.5px;';
         rb.textContent = `Baca (${w.likes})`; rb.addEventListener('click', () => { closeOverlay('drawer-wishes'); openReadModal(w); });
         acts.appendChild(rb);
-        if (w.owner_token && w.owner_token === storage.getOwnerToken()) {
-          const db = document.createElement('button'); db.type = 'button'; db.className = 'ui-btn danger'; db.style.cssText = 'padding:4px 8px;font-size:11.5px;';
-          db.textContent = 'Hapus';
-          db.addEventListener('click', async () => { await storage.deleteWish(w.id, storage.getOwnerToken()); await rebuildWishTags(false); renderDrawerList(); });
-          acts.appendChild(db);
+        if (storage.isOwnWish(w)) {
+          if (pendingDeleteRowId === w.id) {
+            const yesBtn = document.createElement('button'); yesBtn.type = 'button'; yesBtn.className = 'ui-btn danger'; yesBtn.style.cssText = 'padding:4px 8px;font-size:11px;';
+            yesBtn.textContent = 'Ya, Hapus';
+            yesBtn.addEventListener('click', async () => {
+              const res = await storage.deleteWish(w.id, storage.getOwnerToken());
+              pendingDeleteRowId = null;
+              if (res.deleted) {
+                removeWishFromViews(w.id);
+                await rebuildWishTags(false);
+                showToast('Kertasmu telah dilepas.');
+              } else {
+                showToast(res.userMessage || 'Gagal menghapus kertas.', 3200);
+              }
+              renderDrawerList();
+            });
+            const noBtn = document.createElement('button'); noBtn.type = 'button'; noBtn.className = 'ui-btn subtle'; noBtn.style.cssText = 'padding:4px 7px;font-size:11px;';
+            noBtn.textContent = 'Batal';
+            noBtn.addEventListener('click', () => { pendingDeleteRowId = null; renderDrawerList(); });
+            acts.append(yesBtn, noBtn);
+          } else {
+            const db = document.createElement('button'); db.type = 'button'; db.className = 'ui-btn danger subtle'; db.style.cssText = 'padding:4px 8px;font-size:11px;';
+            db.textContent = 'Hapus';
+            db.addEventListener('click', () => { pendingDeleteRowId = w.id; renderDrawerList(); });
+            acts.appendChild(db);
+          }
         }
         foot.append(au, acts);
         item.append(top, msg);
@@ -10526,9 +12102,14 @@
         item.appendChild(foot); el.appendChild(item);
       });
     }
-    document.getElementById('btn-drawer').addEventListener('click', async () => { sfxPaper(); await renderDrawerList(); openOverlay('drawer-wishes'); });
-    document.getElementById('filter-search').addEventListener('input', renderDrawerList);
-    document.getElementById('filter-tense').addEventListener('change', renderDrawerList);
+    document.getElementById('btn-drawer').addEventListener('click', async () => {
+      sfxPaper();
+      pendingDeleteRowId = null;
+      await renderDrawerList({ refresh: true });
+      openOverlay('drawer-wishes');
+    });
+    document.getElementById('filter-search').addEventListener('input', () => renderDrawerList());
+    document.getElementById('filter-tense').addEventListener('change', () => renderDrawerList());
     document.querySelectorAll('#drawer-tense-chips .drawer-chip').forEach(btn => {
       btn.addEventListener('click', () => {
         document.getElementById('filter-tense').value = btn.dataset.filter;
@@ -10536,7 +12117,7 @@
       });
     });
     document.getElementById('btn-filter-mine').addEventListener('click', e => { filterMineOnly = !filterMineOnly; e.currentTarget.classList.toggle('active', filterMineOnly); renderDrawerList(); });
-    const doShuffle = async () => { await rebuildWishTags(true, { flutter: true }); sfxChime(); showToast('Kertas di Pohon Harapan telah diacak!'); };
+    const doShuffle = async () => { await rebuildWishTags(true, { flutter: true, refresh: true, random: true, limit: 45 }); sfxChime(); showToast('Kertas di Pohon Harapan telah diacak!'); };
     document.getElementById('btn-shuffle-drawer').addEventListener('click', doShuffle);
 
     document.getElementById('btn-export-json').addEventListener('click', () => {
@@ -10597,7 +12178,9 @@
     document.getElementById('btn-audio').textContent = muted ? 'Hening' : 'Suara';
     document.getElementById('btn-audio').addEventListener('click', e => {
       unlockAudio(); muted = !muted; e.currentTarget.textContent = muted ? 'Hening' : 'Suara'; setBreezeVol();
-      if (muted) stopBellAudio();
+      if (muted) { stopBellAudio(); stopBgm(); }
+      else if (gameStarted) { setBgmMood(timeOfDay); startBgm(); }
+      else { syncBgmMix(true); }
       if (typeof StargazingTelescope !== 'undefined') StargazingTelescope.onMuteChanged();
       storage.savePrefs({ muted });
     });
@@ -10698,7 +12281,8 @@
       const typed = document.getElementById('welcome-name').value.trim().slice(0, 20);
       if (typed) storage.savePrefs({ lastName: typed });
       gameStarted = true;
-      if (!silent) { try { unlockAudio(); } catch (_) {} }
+      setBgmMood(timeOfDay);
+      if (!silent) { try { unlockAudio(); if (!muted) startBgm(); } catch (_) {} }
       document.getElementById('title-screen').classList.add('hidden');
       document.getElementById('hud').classList.add('visible');
       syncJoystickVisibility();
@@ -10706,6 +12290,10 @@
       syncDebugBarOffset();
       renderActiveScene();
       if (!silent) sfxChime();
+      if (DEV_SETUP_ENABLED && !autoSetupShown) {
+        autoSetupShown = true;
+        setTimeout(() => openSupabaseSetupModal(), 260);
+      }
     }
     document.getElementById('btn-start').addEventListener('click', () => startGame(false));
 
@@ -10729,6 +12317,7 @@
     function tick() {
       const now = performance.now(), dt = Math.min(0.05, Math.max(0.001, (now - lastT) / 1000)); lastT = now;
       elapsed += dt; blinkTimer += dt;
+      syncBgmMix();
       skyMat.uniforms.uTime.value = elapsed;
       oceanMat.uniforms.uTime.value = elapsed;
       pondMat.uniforms.uTime.value = elapsed;
@@ -11223,7 +12812,8 @@
     await wishLoader.setProgress(98, 'Menyiapkan cahaya & tampilan awal...');
     applyTimeOfDay(timeOfDay, true);
     applyGraphicsPreset(graphicsQuality, { save: false, notify: false });
-    await rebuildWishTags(false);
+    await rebuildWishTags(false, { refresh: true, limit: 80 });
+    syncStorageBadge();
     updateAreaHud();
     if (wishLoader.getSelectedGender() !== playerGender) spawnPlayerAvatar(wishLoader.getSelectedGender());
     syncOrientationSize();
@@ -11236,6 +12826,7 @@
       getState: () => ({
         started: gameStarted, gender: playerGender, area: currentAreaId, timeOfDay,
         graphicsQuality, panoramaActive,
+        storageMode: storage.getStorageMode(),
         portraitLocked: wishLoader.isPortraitLocked(),
         mobileTouch: wishLoader.isMobileTouchDevice(),
         loaderReady: wishLoader.isReady(),
@@ -11285,7 +12876,10 @@
       openWriteModal,
       openLearnModal,
       triggerWishTree: (msg) => MirrorSanctuaryCutscene.start({ id: 'debug-wish', tense: 'will', message: msg || 'I will keep blooming gently tomorrow.' }),
-      dismissWishTree: () => MirrorSanctuaryCutscene.cancel(),
+      dismissWishTree: () => skipMainCutscene({ force: true }),
+      skipMainCutscene: (opts) => skipMainCutscene(opts),
+      openGuideModal,
+      openSupabaseSetupModal,
       triggerWindBell: () => triggerWindBellShuffle(),
       cancelWindBell: (opts) => cancelBellMicroCutscene(opts),
       openWishDesk: () => openWishDesk(),
@@ -11353,6 +12947,27 @@
         updateBellMicroCutscene(0.001);
         renderer.render(scene, camera);
       },
+      getBgmState: () => ({
+        initialized: bgm.initialized,
+        playing: bgm.playing,
+        mood: bgm.mood,
+        duckTarget: Number(bgm.duckTarget.toFixed(2)),
+        targetVol: Number((bgm.duckTarget * (BGM_MOODS[bgm.mood] || BGM_MOODS.pagi).vol).toFixed(4)),
+        muted,
+        hidden: Boolean(document.hidden),
+        bar: bgm.bar,
+        step: bgm.step
+      }),
+      getPreLaunchState: () => ({
+        devSetupEnabled: DEV_SETUP_ENABLED,
+        serverBtnHidden: document.getElementById('btn-server-setup')?.hidden ?? true,
+        creditLine: creditInfo.line,
+        guideOpen: document.getElementById('modal-guide')?.classList.contains('open') ?? false,
+        setupOpen: document.getElementById('modal-server-setup')?.classList.contains('open') ?? false,
+        skipShown: sanctuarySkipBtn?.classList.contains('show') ?? false,
+        skipGuarded: sanctuarySkipBtn?.classList.contains('is-guard') ?? false,
+        canSkipNow: MirrorSanctuaryCutscene.canSkipNow()
+      }),
       getAnchors: () => ({ tree: getWishingTreeAnchor(), dock: getDockEndAnchor() })
     };
 
