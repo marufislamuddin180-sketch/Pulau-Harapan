@@ -6,6 +6,9 @@
   <title>Pulau Harapan — Wish Island | Game 3D Belajar Future Tense</title>
   <meta name="description" content="Jelajahi pulau 3D interaktif, pelajari 5 bentuk Future Tense serta pola I hope dan I wish, lalu gantungkan harapanmu di Pohon Harapan." />
   <meta name="theme-color" content="#DCEBF7" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
 
   <!-- Favicon inline SVG sakura Palet 1 (tanpa file eksternal) -->
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23DCEBF7'/%3E%3Cg transform='translate(32 32)'%3E%3Cg fill='%23F4B6C2' stroke='%238C6F76' stroke-width='2' stroke-linejoin='round'%3E%3Cpath d='M0-4C-8-10-12-20-6-25-2-28 0-23 0-23S2-28 6-25C12-20 8-10 0-4Z'/%3E%3Cpath d='M0-4C-8-10-12-20-6-25-2-28 0-23 0-23S2-28 6-25C12-20 8-10 0-4Z' transform='rotate(72)'/%3E%3Cpath d='M0-4C-8-10-12-20-6-25-2-28 0-23 0-23S2-28 6-25C12-20 8-10 0-4Z' transform='rotate(144)'/%3E%3Cpath d='M0-4C-8-10-12-20-6-25-2-28 0-23 0-23S2-28 6-25C12-20 8-10 0-4Z' transform='rotate(216)'/%3E%3Cpath d='M0-4C-8-10-12-20-6-25-2-28 0-23 0-23S2-28 6-25C12-20 8-10 0-4Z' transform='rotate(288)'/%3E%3C/g%3E%3Ccircle r='6.5' fill='%23FFE0A8' stroke='%238C6F76' stroke-width='1.8'/%3E%3C/g%3E%3C/svg%3E" />
@@ -64,12 +67,20 @@
 
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     html, body {
-      margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
+      position: fixed; inset: 0;
+      margin: 0; padding: 0; width: 100%;
+      height: 100vh; height: 100svh; height: 100dvh; height: var(--app-height, 100dvh);
+      overflow: hidden; overscroll-behavior: none;
+      -webkit-text-size-adjust: 100%;
       background: #67b2cc; color: var(--ink); font-family: var(--font-ui);
       user-select: none; touch-action: none;
     }
 
-    #gl-mount { position: fixed; inset: 0; width: 100%; height: 100%; cursor: grab; }
+    #gl-mount {
+      position: fixed; inset: 0; width: 100%;
+      height: 100vh; height: 100svh; height: 100dvh; height: var(--app-height, 100dvh);
+      cursor: grab;
+    }
     #gl-mount:active { cursor: grabbing; }
     #gl-mount canvas { display: block; width: 100%; height: 100%; }
 
@@ -121,7 +132,7 @@
     /* Lightweight 2D Pastel Glass Loading Screen + Gender Select (Option 4A — zero live 3D bg!) */
     #title-screen {
       position: fixed; inset: 0; z-index: 80;
-      width: 100%; height: 100vh; height: 100dvh;
+      width: 100%; height: 100vh; height: 100svh; height: 100dvh; height: var(--app-height, 100dvh);
       display: flex; align-items: center; justify-content: center;
       padding:
         max(14px, env(safe-area-inset-top))
@@ -789,7 +800,7 @@
     /* Option 2A — Mobile Forced Rotate-to-Landscape Overlay (Highest z-index, zero extra buttons!) */
     #mobile-portrait-lock {
       position: fixed; inset: 0; z-index: 120;
-      width: 100%; height: 100vh; height: 100dvh;
+      width: 100%; height: 100vh; height: 100svh; height: 100dvh; height: var(--app-height, 100dvh);
       display: none; flex-direction: column; align-items: center; justify-content: center;
       gap: 14px; text-align: center;
       padding:
@@ -828,9 +839,9 @@
     }
 
     #toast {
-      position: fixed; bottom: 56px; left: 50%; transform: translateX(-50%) translateY(10px);
+      position: fixed; bottom: max(56px, calc(env(safe-area-inset-bottom) + 18px)); left: 50%; transform: translateX(-50%) translateY(10px);
       background: var(--ink); color: #fffaf0; border-radius: 10px; padding: 9px 15px;
-      font-size: 13px; font-weight: 600; max-width: 90vw; text-align: center;
+      font-size: 13px; font-weight: 600; max-width: min(90vw, 440px); text-align: center;
       opacity: 0; pointer-events: none; transition: opacity 0.2s ease, transform 0.2s ease;
       z-index: 65; box-shadow: var(--shadow);
     }
@@ -839,12 +850,19 @@
     /* Modals & Drawers */
     .modal-backdrop {
       position: fixed; inset: 0; z-index: 50; display: none;
-      align-items: center; justify-content: center; padding: 16px;
+      align-items: center; justify-content: center;
+      padding:
+        max(12px, env(safe-area-inset-top))
+        max(12px, env(safe-area-inset-right))
+        max(12px, env(safe-area-inset-bottom))
+        max(12px, env(safe-area-inset-left));
       background: rgba(30,24,22,0.4);
     }
     .modal-backdrop.open { display: flex; }
     .modal-card {
-      width: min(520px, 100%); max-height: 88vh; overflow-y: auto;
+      width: min(520px, 100%);
+      max-height: calc(var(--app-height, 100dvh) - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+      overflow-y: auto; -webkit-overflow-scrolling: touch;
       background: var(--paper-solid); border: 2px solid var(--ink);
       border-radius: 18px; padding: 20px 22px;
       box-shadow: 0 18px 46px rgba(24,18,14,0.3);
@@ -1048,7 +1066,7 @@
     }
     .drawer-backdrop.open { display: flex; }
     .drawer-panel {
-      width: min(400px, 100%); height: 100%; background: var(--paper-solid);
+      width: min(400px, 100%); height: 100%; max-height: var(--app-height, 100dvh); background: var(--paper-solid);
       border-left: 2px solid var(--ink); display: flex; flex-direction: column;
       box-shadow: -12px 0 36px rgba(24,18,14,0.24);
     }
@@ -1394,6 +1412,165 @@
       #sanctuary-subtitle { bottom: calc(clamp(42px, 8vh, 66px) + 14px); }
     }
 
+    /* Mobile-only Consolidated Top Bar & Menu Panel (STRICTLY hidden on PC even in narrow windows!) */
+    #btn-fullscreen,
+    #btn-mobile-menu,
+    #mobile-menu-backdrop,
+    #mobile-menu-panel {
+      display: none;
+    }
+    body.is-mobile-touch .hud-top {
+      top: max(10px, env(safe-area-inset-top));
+      left: max(12px, env(safe-area-inset-left));
+      right: max(12px, env(safe-area-inset-right));
+      flex-direction: row !important;
+      align-items: center !important;
+      justify-content: space-between !important;
+      gap: 6px !important;
+    }
+    body.is-mobile-touch .hud-left {
+      width: auto !important;
+      flex: 0 1 auto;
+      min-width: 0;
+      flex-wrap: nowrap !important;
+      gap: 6px !important;
+    }
+    body.is-mobile-touch .hud-left .area-badge {
+      flex: 0 1 auto !important;
+      max-width: 40vw;
+      min-width: 0;
+      padding: 5px 10px !important;
+      min-height: 40px;
+      border-radius: 11px;
+    }
+    body.is-mobile-touch .hud-left .area-badge > div { min-width: 0; }
+    body.is-mobile-touch .area-title {
+      font-size: 12px !important;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    body.is-mobile-touch .area-tense {
+      font-size: 9.8px !important;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    body.is-mobile-touch #btn-map {
+      min-height: 40px; padding: 0 11px; font-size: 12px; flex-shrink: 0;
+    }
+    body.is-mobile-touch .hud-right {
+      width: auto !important;
+      flex: 0 0 auto;
+      flex-wrap: nowrap !important;
+      justify-content: flex-end !important;
+      gap: 6px !important;
+    }
+    /* Hide crowded individual top-bar buttons strictly on touch mobile */
+    body.is-mobile-touch .hud-right .tod-group,
+    body.is-mobile-touch #gfx-group,
+    body.is-mobile-touch #btn-gfx-cycle,
+    body.is-mobile-touch #btn-autocycle,
+    body.is-mobile-touch #btn-gender-toggle,
+    body.is-mobile-touch #btn-drawer,
+    body.is-mobile-touch #btn-audio,
+    body.is-mobile-touch #btn-panorama {
+      display: none !important;
+    }
+    /* Show strictly 3 clean top-right mobile controls: Layar Penuh, ?, Menu */
+    body.is-mobile-touch #btn-fullscreen,
+    body.is-mobile-touch #btn-guide,
+    body.is-mobile-touch #btn-mobile-menu {
+      display: inline-flex !important;
+      align-items: center; justify-content: center;
+      min-width: 40px; min-height: 40px;
+      padding: 0 10px; gap: 5px;
+      font-size: 12px; font-weight: 700;
+      border-radius: 11px;
+      background: rgba(251, 245, 232, 0.90);
+      border: 1.5px solid var(--paper-border);
+      color: var(--ink);
+      box-shadow: 0 4px 12px rgba(36, 28, 24, 0.14);
+    }
+    body.is-mobile-touch #btn-fullscreen.active,
+    body.is-mobile-touch #btn-mobile-menu[aria-expanded="true"] {
+      background: var(--ink); color: #fffaf0; border-color: var(--ink);
+    }
+    body.is-mobile-touch #btn-fullscreen { padding: 0; width: 40px; }
+    body.is-mobile-touch #btn-guide { padding: 0; width: 40px; font-size: 14px; }
+    body.is-mobile-touch #mobile-menu-backdrop.open {
+      display: block;
+      position: fixed; inset: 0; z-index: 46;
+      pointer-events: auto;
+      background: rgba(28, 24, 22, 0.18);
+      touch-action: none;
+    }
+    body.is-mobile-touch #mobile-menu-panel.open {
+      display: flex; flex-direction: column; gap: 5px;
+      position: fixed; z-index: 47;
+      pointer-events: auto;
+      right: max(12px, env(safe-area-inset-right));
+      top: calc(max(10px, env(safe-area-inset-top)) + 44px);
+      width: min(296px, calc(100vw - 24px - env(safe-area-inset-left) - env(safe-area-inset-right)));
+      max-height: calc(var(--app-height, 100dvh) - 62px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+      overflow-y: auto; -webkit-overflow-scrolling: touch;
+      padding: 8px 10px;
+      border-radius: 15px;
+      background: rgba(251, 246, 236, 0.96);
+      border: 1.5px solid rgba(58, 46, 42, 0.24);
+      box-shadow: 0 14px 36px rgba(24, 18, 14, 0.26);
+    }
+    body.is-mobile-touch #cinema-debug-bar {
+      left: max(12px, env(safe-area-inset-left));
+      right: auto;
+      max-width: calc(100vw - 24px - env(safe-area-inset-left) - env(safe-area-inset-right));
+    }
+    .mm-section { display: flex; flex-direction: column; gap: 3px; }
+    .mm-label {
+      font-size: 9.6px; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 0.05em; color: var(--ink-soft); line-height: 1.1;
+    }
+    .mm-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+    .mm-seg {
+      display: flex; border-radius: 9px; overflow: hidden;
+      border: 1.5px solid var(--paper-border); background: rgba(255, 253, 248, 0.9);
+    }
+    .mm-seg button {
+      flex: 1; border: none; background: transparent;
+      min-height: 30px; padding: 4px 4px;
+      font: 600 11.2px/1 var(--font-ui); color: var(--ink-soft); cursor: pointer;
+    }
+    .mm-seg button + button { border-left: 1px solid var(--paper-border); }
+    .mm-seg button.active { background: var(--ink); color: #fffaf0; }
+    .mm-btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+      min-height: 31px; padding: 4px 9px; border-radius: 9px;
+      border: 1.5px solid var(--paper-border); background: rgba(255, 253, 248, 0.94);
+      font: 600 11.2px/1.1 var(--font-ui); color: var(--ink); cursor: pointer;
+    }
+    .mm-btn.active { background: var(--ink); color: #fffaf0; border-color: var(--ink); }
+    .mm-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    }
+    .mm-row-btn {
+      width: 100%; justify-content: space-between;
+    }
+    .mm-pill-state {
+      font-size: 10.5px; font-weight: 700; padding: 2px 7px; border-radius: 999px;
+      background: rgba(58, 46, 42, 0.10); color: var(--ink-soft);
+    }
+    .mm-btn.active .mm-pill-state {
+      background: rgba(255, 250, 240, 0.22); color: #fffaf0;
+    }
+    body.panorama-mode #mobile-menu-backdrop,
+    body.panorama-mode #mobile-menu-panel,
+    body.mobile-portrait-lock #mobile-menu-backdrop,
+    body.mobile-portrait-lock #mobile-menu-panel,
+    #hud.cutscene-locked ~ #mobile-menu-backdrop,
+    #hud.cutscene-locked ~ #mobile-menu-panel {
+      display: none !important;
+    }
+    body.is-mobile-touch #touch-joystick {
+      left: max(18px, env(safe-area-inset-left));
+      bottom: max(16px, env(safe-area-inset-bottom));
+    }
+
     @media (max-width: 720px) {
       .hud-top { flex-direction: column; align-items: stretch; gap: 6px; top: 8px; left: 8px; right: 8px; }
       .hud-left, .hud-right { width: 100%; justify-content: flex-start; gap: 4px; }
@@ -1560,7 +1737,21 @@
           </svg>
           <span>Panorama</span>
         </button>
+        <button id="btn-fullscreen" class="ui-btn" type="button" title="Layar Penuh" aria-label="Layar Penuh" aria-pressed="false">
+          <svg id="icon-fs-enter" viewBox="0 0 20 20" width="16" height="16" fill="none" aria-hidden="true">
+            <path d="M3.5 7.5v-4h4M12.5 3.5h4v4M16.5 12.5v4h-4M7.5 16.5h-4v-4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <svg id="icon-fs-exit" viewBox="0 0 20 20" width="16" height="16" fill="none" aria-hidden="true" style="display:none;">
+            <path d="M7.5 3.5v4h-4M16.5 7.5h-4v-4M12.5 16.5v-4h4M3.5 12.5h4v4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </button>
         <button id="btn-guide" class="ui-btn" type="button" title="Panduan Singkat (?)" aria-label="Panduan Singkat">?</button>
+        <button id="btn-mobile-menu" class="ui-btn" type="button" aria-label="Buka menu" aria-expanded="false" aria-controls="mobile-menu-panel">
+          <svg viewBox="0 0 20 20" width="15" height="15" fill="none" aria-hidden="true">
+            <path d="M3.5 5.5h13M3.5 10h13M3.5 14.5h13" stroke="currentColor" stroke-width="1.85" stroke-linecap="round"/>
+          </svg>
+          <span>Menu</span>
+        </button>
       </div>
     </div>
 
@@ -1588,6 +1779,51 @@
     <div class="hud-bottom-right">
       <button id="btn-sit-stand" class="ui-btn" type="button" style="display:none;">Berdiri</button>
       <button id="btn-go-tree" class="ui-btn primary" type="button">Ke Pohon Harapan</button>
+    </div>
+  </div>
+
+  <!-- Mobile-only consolidated Menu backdrop (click-shield) + panel (outside #hud stacking context) -->
+  <div id="mobile-menu-backdrop" aria-hidden="true"></div>
+  <div id="mobile-menu-panel" role="dialog" aria-label="Menu Pulau Harapan">
+    <div class="mm-section">
+      <div class="mm-label">Aksi Cepat</div>
+      <div class="mm-grid-2">
+        <button id="mm-btn-drawer" class="mm-btn" type="button">Daftar Kertas</button>
+        <button id="mm-btn-panorama" class="mm-btn" type="button">Mode Panorama</button>
+      </div>
+    </div>
+    <div class="mm-section">
+      <div class="mm-label">Waktu</div>
+      <div class="mm-seg" role="group" aria-label="Waktu cahaya">
+        <button class="mm-tod-btn" data-tod="pagi" type="button">Pagi</button>
+        <button class="mm-tod-btn" data-tod="senja" type="button">Senja</button>
+        <button class="mm-tod-btn" data-tod="malam" type="button">Malam</button>
+      </div>
+      <button id="mm-btn-autocycle" class="mm-btn mm-row-btn" type="button">
+        <span>Siklus Waktu Otomatis</span>
+        <span id="mm-autocycle-state" class="mm-pill-state">Mati</span>
+      </button>
+    </div>
+    <div class="mm-section">
+      <div class="mm-label">Kualitas Grafis</div>
+      <div class="mm-seg" role="group" aria-label="Kualitas grafis">
+        <button class="mm-gfx-btn" data-gfx="ringan" type="button">Ringan</button>
+        <button class="mm-gfx-btn" data-gfx="medium" type="button">Medium</button>
+        <button class="mm-gfx-btn" data-gfx="tinggi" type="button">Tinggi</button>
+      </div>
+    </div>
+    <div class="mm-section">
+      <div class="mm-label">Karakter</div>
+      <div class="mm-seg" role="group" aria-label="Pilih karakter">
+        <button class="mm-gender-btn" data-gender="male" type="button">Laki-laki</button>
+        <button class="mm-gender-btn" data-gender="female" type="button">Perempuan</button>
+      </div>
+    </div>
+    <div class="mm-section">
+      <button id="mm-btn-audio" class="mm-btn mm-row-btn" type="button">
+        <span>Suara</span>
+        <span id="mm-audio-state" class="mm-pill-state">Aktif</span>
+      </button>
     </div>
   </div>
 
@@ -3346,11 +3582,42 @@
       function isMobileTouchDevice() {
         return Boolean(coarseMq.matches && (navigator.maxTouchPoints > 0 || 'ontouchstart' in window));
       }
+      const portraitMq = typeof window.matchMedia === 'function' ? window.matchMedia('(orientation: portrait)') : { matches: false };
+      function isFormInputFocused() {
+        const ae = document.activeElement;
+        if (!ae) return false;
+        const tag = ae.tagName;
+        return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
+      }
+      function getTrueViewportSize() {
+        const vv = window.visualViewport;
+        const vw = Math.max(1, Math.round((vv && vv.width) ? vv.width : window.innerWidth));
+        const vh = Math.max(1, Math.round((vv && vv.height) ? vv.height : window.innerHeight));
+        return { vw, vh };
+      }
+      function applyViewportCssVars() {
+        const { vw, vh } = getTrueViewportSize();
+        document.documentElement.style.setProperty('--app-height', `${vh}px`);
+        document.documentElement.style.setProperty('--app-width', `${vw}px`);
+        return { vw, vh };
+      }
+      function detectIsPortrait() {
+        if (isFormInputFocused()) return document.body.classList.contains('mobile-portrait-lock');
+        const orientType = window.screen && window.screen.orientation && typeof window.screen.orientation.type === 'string'
+          ? window.screen.orientation.type : '';
+        if (orientType) return orientType.startsWith('portrait');
+        if (typeof portraitMq.matches === 'boolean' && (window.innerHeight > window.innerWidth) === portraitMq.matches) {
+          return portraitMq.matches;
+        }
+        return window.innerHeight > window.innerWidth;
+      }
       function syncMobilePortraitLock() {
+        applyViewportCssVars();
         const mobile = isMobileTouchDevice();
-        const portrait = mobile && window.innerHeight > window.innerWidth;
+        const portrait = mobile && detectIsPortrait();
         document.body.classList.toggle('is-mobile-touch', mobile);
         document.body.classList.toggle('mobile-portrait-lock', portrait);
+        if (portrait && typeof window.__wishCloseMobileMenu === 'function') window.__wishCloseMobileMenu();
         if (portrait && typeof window.__wishHardResetJoy === 'function') window.__wishHardResetJoy();
         if (typeof window.__wishSyncJoyVis === 'function') window.__wishSyncJoyVis();
         return { mobile, portrait };
@@ -3361,6 +3628,13 @@
         syncMobilePortraitLock();
         requestAnimationFrame(syncMobilePortraitLock);
       });
+      document.addEventListener('focusout', () => {
+        window.setTimeout(syncMobilePortraitLock, 140);
+      });
+      if (window.visualViewport) {
+        window.visualViewport.addEventListener('resize', applyViewportCssVars);
+        window.visualViewport.addEventListener('scroll', applyViewportCssVars);
+      }
       if (typeof coarseMq.addEventListener === 'function') coarseMq.addEventListener('change', syncMobilePortraitLock);
 
       const fillEl = document.getElementById('loader-progress-fill');
@@ -10796,6 +11070,7 @@
       });
       document.querySelectorAll('.tod-btn[data-tod]').forEach(btn => btn.classList.toggle('active', btn.dataset.tod === timeOfDay));
       setBgmMood(timeOfDay);
+      if (typeof syncMobileMenuState === 'function') syncMobileMenuState();
       if (!silent) storage.savePrefs({ timeOfDay });
     }
 
@@ -10899,6 +11174,7 @@
       });
       const cycleBtn = document.getElementById('btn-gfx-cycle');
       if (cycleBtn) cycleBtn.textContent = `Grafis: ${preset.label}`;
+      if (typeof syncMobileMenuState === 'function') syncMobileMenuState();
 
       if (o.save !== false) storage.savePrefs({ graphicsQuality: key });
       if (typeof syncDebugBarOffset === 'function') syncDebugBarOffset();
@@ -11255,6 +11531,7 @@
 
     function enterPanoramaMode() {
       if (!gameStarted || cutsceneActive || telescopeActive || modalOpenCount > 0 || wishLoader.isPortraitLocked()) return false;
+      if (typeof closeMobileMenu === 'function') closeMobileMenu();
       if (bellCutsceneActive) cancelBellMicroCutscene({ completeShuffle: true });
       cancelDeskCameraEase();
       hardResetJoystick();
@@ -11407,6 +11684,7 @@
         return;
       }
       if (e.key === 'Escape' && !wishLoader.isPortraitLocked()) {
+        if (typeof isMobileMenuOpen === 'function' && isMobileMenuOpen()) { closeMobileMenu(); return; }
         if (panoramaActive) { exitPanoramaMode(); return; }
         if (bellCutsceneActive) { cancelBellMicroCutscene({ completeShuffle: false }); return; }
         if (cutscene.active) { skipMainCutscene({ force: false }); return; }
@@ -11471,6 +11749,7 @@
       clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('show'), ms);
     }
     function openOverlay(id) {
+      if (typeof closeMobileMenu === 'function') closeMobileMenu();
       cancelBellMicroCutscene({ completeShuffle: false });
       hardResetJoystick();
       if (id !== 'modal-write') cancelDeskCameraEase();
@@ -12168,12 +12447,14 @@
     document.getElementById('btn-gender-toggle').addEventListener('click', () => {
       const next = playerGender === 'male' ? 'female' : 'male';
       spawnPlayerAvatar(next); storage.savePrefs({ gender: next }); sfxPaper();
+      syncMobileMenuState();
       showToast(`Karakter diganti ke ${next === 'female' ? 'Perempuan' : 'Laki-laki'}.`);
     });
 
     document.getElementById('btn-autocycle').classList.toggle('active', autoCycle);
     document.getElementById('btn-autocycle').addEventListener('click', e => {
       autoCycle = !autoCycle; e.currentTarget.classList.toggle('active', autoCycle); storage.savePrefs({ autoCycle });
+      syncMobileMenuState();
     });
     document.getElementById('btn-audio').textContent = muted ? 'Hening' : 'Suara';
     document.getElementById('btn-audio').addEventListener('click', e => {
@@ -12182,8 +12463,184 @@
       else if (gameStarted) { setBgmMood(timeOfDay); startBgm(); }
       else { syncBgmMix(true); }
       if (typeof StargazingTelescope !== 'undefined') StargazingTelescope.onMuteChanged();
+      syncMobileMenuState();
       storage.savePrefs({ muted });
     });
+
+    // ---------- Mobile Consolidated Menu Panel & Cross-Browser Fullscreen Controller ----------
+    const btnFsEl = document.getElementById('btn-fullscreen');
+    const iconFsEnter = document.getElementById('icon-fs-enter');
+    const iconFsExit = document.getElementById('icon-fs-exit');
+    const btnMobileMenuEl = document.getElementById('btn-mobile-menu');
+    const mobileMenuBackdropEl = document.getElementById('mobile-menu-backdrop');
+    const mobileMenuPanelEl = document.getElementById('mobile-menu-panel');
+    const FS_FALLBACK_TOAST = "Browser HP ini membatasi layar penuh otomatis. Pilih 'Tambahkan ke Layar Utama' untuk tampilan penuh.";
+
+    function isFullscreenActive() {
+      return Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+    }
+    function isFullscreenSupported() {
+      const el = document.documentElement;
+      return Boolean(el && (typeof el.requestFullscreen === 'function' || typeof el.webkitRequestFullscreen === 'function'));
+    }
+    function syncFullscreenUi() {
+      const active = isFullscreenActive();
+      if (btnFsEl) {
+        btnFsEl.classList.toggle('active', active);
+        btnFsEl.setAttribute('aria-pressed', String(active));
+        btnFsEl.setAttribute('aria-label', active ? 'Keluar Layar Penuh' : 'Layar Penuh');
+        btnFsEl.setAttribute('title', active ? 'Keluar Layar Penuh' : 'Layar Penuh');
+      }
+      if (iconFsEnter) iconFsEnter.style.display = active ? 'none' : 'block';
+      if (iconFsExit) iconFsExit.style.display = active ? 'block' : 'none';
+    }
+    async function enterFullscreen({ silentOnUnsupported = false } = {}) {
+      if (isFullscreenActive()) return true;
+      if (!isFullscreenSupported()) {
+        if (!silentOnUnsupported) showToast(FS_FALLBACK_TOAST, 3600);
+        return false;
+      }
+      const el = document.documentElement;
+      try {
+        if (typeof el.requestFullscreen === 'function') {
+          try { await el.requestFullscreen({ navigationUI: 'hide' }); }
+          catch (_) { await el.requestFullscreen(); }
+        } else if (typeof el.webkitRequestFullscreen === 'function') {
+          el.webkitRequestFullscreen();
+        }
+        try {
+          if (screen.orientation && typeof screen.orientation.lock === 'function') {
+            screen.orientation.lock('landscape').catch(() => {});
+          }
+        } catch (_) {}
+        syncFullscreenUi();
+        scheduleOrientationSync();
+        return true;
+      } catch (_) {
+        if (!silentOnUnsupported) showToast(FS_FALLBACK_TOAST, 3600);
+        syncFullscreenUi();
+        return false;
+      }
+    }
+    async function exitFullscreen() {
+      try {
+        if (typeof document.exitFullscreen === 'function') await document.exitFullscreen();
+        else if (typeof document.webkitExitFullscreen === 'function') document.webkitExitFullscreen();
+      } catch (_) {}
+      try { window.scrollTo(0, 0); } catch (_) {}
+      syncFullscreenUi();
+      scheduleOrientationSync();
+    }
+    function toggleFullscreen() {
+      if (isFullscreenActive()) return exitFullscreen();
+      return enterFullscreen({ silentOnUnsupported: false });
+    }
+    if (btnFsEl) btnFsEl.addEventListener('click', () => { toggleFullscreen(); });
+    document.addEventListener('fullscreenchange', () => {
+      if (!isFullscreenActive()) { try { window.scrollTo(0, 0); } catch (_) {} }
+      syncFullscreenUi();
+      scheduleOrientationSync();
+    });
+    document.addEventListener('webkitfullscreenchange', () => {
+      if (!isFullscreenActive()) { try { window.scrollTo(0, 0); } catch (_) {} }
+      syncFullscreenUi();
+      scheduleOrientationSync();
+    });
+    syncFullscreenUi();
+
+    function isMobileMenuOpen() {
+      return Boolean(mobileMenuPanelEl && mobileMenuPanelEl.classList.contains('open'));
+    }
+    function syncMobileMenuState() {
+      document.querySelectorAll('.mm-tod-btn[data-tod]').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.tod === timeOfDay);
+      });
+      document.querySelectorAll('.mm-gfx-btn[data-gfx]').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.gfx === graphicsQuality);
+      });
+      document.querySelectorAll('.mm-gender-btn[data-gender]').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.gender === playerGender);
+      });
+      const autoBtn = document.getElementById('mm-btn-autocycle');
+      const autoSt = document.getElementById('mm-autocycle-state');
+      if (autoBtn) autoBtn.classList.toggle('active', autoCycle);
+      if (autoSt) autoSt.textContent = autoCycle ? 'Aktif' : 'Mati';
+      const audioBtn = document.getElementById('mm-btn-audio');
+      const audioSt = document.getElementById('mm-audio-state');
+      if (audioBtn) audioBtn.classList.toggle('active', !muted);
+      if (audioSt) audioSt.textContent = muted ? 'Bisu' : 'Aktif';
+    }
+    function openMobileMenu() {
+      if (!gameStarted || !wishLoader.isMobileTouchDevice() || cutsceneActive || telescopeActive || panoramaActive || wishLoader.isPortraitLocked()) return false;
+      if (bellCutsceneActive) cancelBellMicroCutscene({ completeShuffle: true });
+      syncMobileMenuState();
+      if (mobileMenuBackdropEl) mobileMenuBackdropEl.classList.add('open');
+      if (mobileMenuPanelEl) mobileMenuPanelEl.classList.add('open');
+      if (btnMobileMenuEl) btnMobileMenuEl.setAttribute('aria-expanded', 'true');
+      return true;
+    }
+    function closeMobileMenu() {
+      if (mobileMenuBackdropEl) mobileMenuBackdropEl.classList.remove('open');
+      if (mobileMenuPanelEl) mobileMenuPanelEl.classList.remove('open');
+      if (btnMobileMenuEl) btnMobileMenuEl.setAttribute('aria-expanded', 'false');
+    }
+    window.__wishCloseMobileMenu = closeMobileMenu;
+    if (btnMobileMenuEl) {
+      btnMobileMenuEl.addEventListener('click', () => {
+        if (isMobileMenuOpen()) closeMobileMenu();
+        else openMobileMenu();
+      });
+    }
+    if (mobileMenuBackdropEl) {
+      mobileMenuBackdropEl.addEventListener('click', e => {
+        e.stopPropagation();
+        closeMobileMenu();
+      });
+      mobileMenuBackdropEl.addEventListener('pointerdown', e => { e.stopPropagation(); });
+    }
+    document.getElementById('mm-btn-drawer')?.addEventListener('click', () => {
+      closeMobileMenu();
+      document.getElementById('btn-drawer')?.click();
+    });
+    document.getElementById('mm-btn-panorama')?.addEventListener('click', () => {
+      closeMobileMenu();
+      enterPanoramaMode();
+    });
+    document.querySelectorAll('.mm-tod-btn[data-tod]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        autoCycle = false;
+        document.getElementById('btn-autocycle')?.classList.remove('active');
+        storage.savePrefs({ autoCycle: false });
+        applyTimeOfDay(btn.dataset.tod, false);
+        syncMobileMenuState();
+      });
+    });
+    document.getElementById('mm-btn-autocycle')?.addEventListener('click', () => {
+      document.getElementById('btn-autocycle')?.click();
+      syncMobileMenuState();
+    });
+    document.querySelectorAll('.mm-gfx-btn[data-gfx]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        applyGraphicsPreset(btn.dataset.gfx, { save: true, notify: true });
+        syncMobileMenuState();
+      });
+    });
+    document.querySelectorAll('.mm-gender-btn[data-gender]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const g = btn.dataset.gender;
+        if (g === playerGender) return;
+        spawnPlayerAvatar(g);
+        storage.savePrefs({ gender: g });
+        sfxPaper();
+        syncMobileMenuState();
+        showToast(`Karakter diganti ke ${g === 'female' ? 'Perempuan' : 'Laki-laki'}.`);
+      });
+    });
+    document.getElementById('mm-btn-audio')?.addEventListener('click', () => {
+      document.getElementById('btn-audio')?.click();
+      syncMobileMenuState();
+    });
+    syncMobileMenuState();
     document.querySelectorAll('.tod-btn[data-tod]').forEach(b => b.addEventListener('click', () => {
       autoCycle = false; document.getElementById('btn-autocycle').classList.remove('active');
       storage.savePrefs({ autoCycle: false }); applyTimeOfDay(b.dataset.tod, false);
@@ -12283,10 +12740,13 @@
       gameStarted = true;
       setBgmMood(timeOfDay);
       if (!silent) { try { unlockAudio(); if (!muted) startBgm(); } catch (_) {} }
+      if (!silent && wishLoader.isMobileTouchDevice()) {
+        enterFullscreen({ silentOnUnsupported: true });
+      }
       document.getElementById('title-screen').classList.add('hidden');
       document.getElementById('hud').classList.add('visible');
       syncJoystickVisibility();
-      syncOrientationSize();
+      syncViewportMetrics();
       syncDebugBarOffset();
       renderActiveScene();
       if (!silent) sfxChime();
@@ -12779,9 +13239,13 @@
       new ResizeObserver(() => syncDebugBarOffset()).observe(hudTopEl);
     }
 
-    function syncOrientationSize() {
-      const w = Math.max(1, window.innerWidth);
-      const h = Math.max(1, window.innerHeight);
+    let settleTimerId = 0;
+    function syncViewportMetrics() {
+      const vv = window.visualViewport;
+      const w = Math.max(1, Math.round((vv && vv.width) ? vv.width : window.innerWidth));
+      const h = Math.max(1, Math.round((vv && vv.height) ? vv.height : window.innerHeight));
+      document.documentElement.style.setProperty('--app-height', `${h}px`);
+      document.documentElement.style.setProperty('--app-width', `${w}px`);
       const aspect = w / h;
       wishLoader.syncMobilePortraitLock();
       camera.aspect = aspect;
@@ -12798,16 +13262,29 @@
       syncDebugBarOffset();
       if (resized && gameStarted) renderActiveScene();
     }
+    const syncOrientationSize = syncViewportMetrics;
     function scheduleOrientationSync() {
-      syncOrientationSize();
+      syncViewportMetrics();
       if (resizeRafId) cancelAnimationFrame(resizeRafId);
       resizeRafId = requestAnimationFrame(() => {
         resizeRafId = 0;
-        syncOrientationSize();
+        syncViewportMetrics();
       });
+      clearTimeout(settleTimerId);
+      settleTimerId = window.setTimeout(() => {
+        settleTimerId = 0;
+        if (!document.activeElement || !['INPUT','TEXTAREA'].includes(document.activeElement.tagName)) {
+          try { window.scrollTo(0, 0); } catch (_) {}
+        }
+        syncViewportMetrics();
+      }, 120);
     }
     window.addEventListener('resize', scheduleOrientationSync);
     window.addEventListener('orientationchange', scheduleOrientationSync);
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener('resize', scheduleOrientationSync);
+      window.visualViewport.addEventListener('scroll', scheduleOrientationSync);
+    }
 
     await wishLoader.setProgress(98, 'Menyiapkan cahaya & tampilan awal...');
     applyTimeOfDay(timeOfDay, true);
@@ -12968,6 +13445,18 @@
         skipGuarded: sanctuarySkipBtn?.classList.contains('is-guard') ?? false,
         canSkipNow: MirrorSanctuaryCutscene.canSkipNow()
       }),
+      getMobileUiState: () => ({
+        isMobileTouch: wishLoader.isMobileTouchDevice(),
+        portraitLocked: wishLoader.isPortraitLocked(),
+        appHeight: document.documentElement.style.getPropertyValue('--app-height'),
+        menuOpen: isMobileMenuOpen(),
+        fullscreenActive: isFullscreenActive(),
+        fullscreenSupported: isFullscreenSupported()
+      }),
+      openMobileMenu,
+      closeMobileMenu,
+      toggleFullscreen,
+      syncViewportMetrics,
       getAnchors: () => ({ tree: getWishingTreeAnchor(), dock: getDockEndAnchor() })
     };
 
