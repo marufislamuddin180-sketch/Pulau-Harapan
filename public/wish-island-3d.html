@@ -3118,6 +3118,7 @@
       };
     }
     function makeServerRejectionError(mapped) {
+      console.error('🔥 ERROR ASLI:', mapped); // <-- tambahkan baris ini
       const thrown = new Error(mapped.userMessage);
       thrown.code = mapped.code;
       thrown.userMessage = mapped.userMessage;
