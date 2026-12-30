@@ -3127,14 +3127,14 @@
       return thrown;
     }
     function withTimeout(promise, ms, label) {
-      let timer = null;
-      return Promise.race([
-        promise.finally(() => { if (timer !== null) clearTimeout(timer); }),
-        new Promise((_, reject) => {
-          timer = setTimeout(() => reject(new Error(label || 'TIMEOUT')), ms);
-        })
-      ]);
-    }
+  let timer = null;
+  return Promise.race([
+    Promise.resolve(promise).finally(() => { if (timer !== null) clearTimeout(timer); }),
+    new Promise((_, reject) => {
+      timer = setTimeout(() => reject(new Error(label || 'TIMEOUT')), ms);
+    })
+  ]);
+}
     function makeToken() {
       return 'tok_' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
     }
