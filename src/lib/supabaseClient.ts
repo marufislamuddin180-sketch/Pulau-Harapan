@@ -42,7 +42,8 @@ export interface SupabaseConnectionCheck {
 }
 
 const rawUrl = (import.meta.env.VITE_SUPABASE_URL ?? '').trim();
-const rawAnonKey = (import.meta.env.VITE_SUPABASE_ANON_KEY ?? '').trim();
+const rawAnonKeyEnv = (import.meta.env.VITE_SUPABASE_ANON_KEY ?? '').trim();
+const rawPublishableKeyEnv = (import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY ?? '').trim();
 
 function isPlaceholderValue(value: string): boolean {
   if (!value) return true;
@@ -66,13 +67,33 @@ function isForbiddenSecretKey(key: string): boolean {
   return /^sb_secret_/i.test(key) || /service_role/i.test(key) || isServiceRoleJwt(key);
 }
 
-function validateSupabaseEnv(url: string, anonKey: string): string | null {
+const resolvedKeyInfo = (() => {
+  if (isForbiddenSecretKey(rawAnonKeyEnv)) {
+    return { key: rawAnonKeyEnv, keyName: 'VITE_SUPABASE_ANON_KEY' as const };
+  }
+  if (isForbiddenSecretKey(rawPublishableKeyEnv)) {
+    return { key: rawPublishableKeyEnv, keyName: 'VITE_SUPABASE_PUBLISHABLE_KEY' as const };
+  }
+  if (!isPlaceholderValue(rawPublishableKeyEnv)) {
+    return { key: rawPublishableKeyEnv, keyName: 'VITE_SUPABASE_PUBLISHABLE_KEY' as const };
+  }
+  if (!isPlaceholderValue(rawAnonKeyEnv)) {
+    return { key: rawAnonKeyEnv, keyName: 'VITE_SUPABASE_ANON_KEY' as const };
+  }
+  return { key: '', keyName: 'VITE_SUPABASE_ANON_KEY' as const };
+})();
+
+const rawPublicKey = resolvedKeyInfo.key;
+
+function validateSupabaseEnv(url: string, publicKey: string, keyName: string): string | null {
   const missing: string[] = [];
   if (isPlaceholderValue(url)) missing.push('VITE_SUPABASE_URL');
-  if (isPlaceholderValue(anonKey)) missing.push('VITE_SUPABASE_ANON_KEY');
+  if (isPlaceholderValue(publicKey) && !isForbiddenSecretKey(publicKey)) {
+    missing.push('VITE_SUPABASE_ANON_KEY atau VITE_SUPABASE_PUBLISHABLE_KEY');
+  }
 
   if (missing.length > 0) {
-    return `Variabel environment belum diatur: ${missing.join(', ')}. Tambahkan nilai Project URL dan Publishable/Anon Key Supabase Anda di file .env (lihat .env.example).`;
+    return `Variabel environment belum diatur: ${missing.join(', ')}. Tambahkan Project URL dan Publishable/Anon Key Supabase Anda di file .env atau Environment Variables hosting (lihat .env.example).`;
   }
 
   let parsedUrl: URL;
@@ -89,21 +110,27 @@ function validateSupabaseEnv(url: string, anonKey: string): string | null {
     return 'VITE_SUPABASE_URL harus menggunakan HTTPS (kecuali localhost untuk pengembangan).';
   }
 
-  if (isForbiddenSecretKey(anonKey)) {
-    return 'Konfigurasi tidak aman: VITE_SUPABASE_ANON_KEY tidak boleh berisi service_role atau sb_secret_ key. Gunakan publishable/anon key khusus browser.';
+  if (isForbiddenSecretKey(publicKey)) {
+    return `Konfigurasi tidak aman: ${keyName} tidak boleh berisi service_role atau sb_secret_ key. Gunakan publishable/anon key khusus browser.`;
   }
 
   return null;
 }
 
-export const supabaseConfigError: string | null = validateSupabaseEnv(rawUrl, rawAnonKey);
+export const supabaseConfigError: string | null = validateSupabaseEnv(
+  rawUrl,
+  rawPublicKey,
+  resolvedKeyInfo.keyName
+);
 export const isSupabaseEnvConfigured: boolean = supabaseConfigError === null;
+export const supabasePublicConfig: { url: string; publishableKey: string } | null =
+  isSupabaseEnvConfigured ? { url: rawUrl, publishableKey: rawPublicKey } : null;
 
 let clientInstance: SupabaseClient | null = null;
 
-if (isSupabaseEnvConfigured) {
+if (supabasePublicConfig) {
   try {
-    clientInstance = createClient(rawUrl, rawAnonKey, {
+    clientInstance = createClient(supabasePublicConfig.url, supabasePublicConfig.publishableKey, {
       auth: {
         persistSession: true,
         autoRefreshToken: true,

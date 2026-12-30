@@ -3,9 +3,10 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   supabaseConfigError,
+  supabasePublicConfig,
   testSupabaseConnection,
   type SupabaseConnectionCheck,
 } from './lib/supabaseClient';
@@ -21,11 +22,38 @@ export default function App() {
   );
   const [bannerDismissed, setBannerDismissed] = useState(false);
 
+  const sendConfigToFrame = useCallback(() => {
+    if (!supabasePublicConfig || typeof window === 'undefined') return;
+    const targetWindow = frameRef.current?.contentWindow;
+    if (!targetWindow) return;
+    targetWindow.postMessage(
+      {
+        type: 'wish-island:supabase-config',
+        url: supabasePublicConfig.url,
+        publishableKey: supabasePublicConfig.publishableKey,
+      },
+      window.location.origin
+    );
+  }, []);
+
   useEffect(() => {
     const focusFrame = () => {
       frameRef.current?.contentWindow?.focus();
     };
     const timer = window.setTimeout(focusFrame, 120);
+
+    const handleFrameMessage = (event: MessageEvent) => {
+      if (event.origin !== window.location.origin) return;
+      if (event.source !== frameRef.current?.contentWindow) return;
+      if (
+        event.data &&
+        typeof event.data === 'object' &&
+        event.data.type === 'wish-island:request-config'
+      ) {
+        sendConfigToFrame();
+      }
+    };
+    window.addEventListener('message', handleFrameMessage);
 
     let active = true;
     void testSupabaseConnection().then((result) => {
@@ -35,8 +63,9 @@ export default function App() {
     return () => {
       active = false;
       window.clearTimeout(timer);
+      window.removeEventListener('message', handleFrameMessage);
     };
-  }, []);
+  }, [sendConfigToFrame]);
 
   const showErrorBanner = Boolean(connCheck && !connCheck.ok && !bannerDismissed);
 
@@ -48,7 +77,10 @@ export default function App() {
         title="Pulau Harapan 3D — Wish Island"
         className="block h-full w-full border-0"
         allow="autoplay"
-        onLoad={() => frameRef.current?.contentWindow?.focus()}
+        onLoad={() => {
+          sendConfigToFrame();
+          frameRef.current?.contentWindow?.focus();
+        }}
       />
 
       {showErrorBanner && connCheck && (

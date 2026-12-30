@@ -3019,6 +3019,26 @@
       if (isSecretSupabaseKey(k)) return false;
       return /^https?:\/\//i.test(u);
     }
+    function sanitizeExternalSupabaseConfig(rawCfg) {
+      if (!rawCfg || typeof rawCfg !== 'object') return null;
+      if (typeof rawCfg.url !== 'string' || typeof rawCfg.publishableKey !== 'string') return null;
+      const u = rawCfg.url.trim();
+      const k = rawCfg.publishableKey.trim();
+      const isPh = (v) => !v || /^(YOUR_|ISI_|MY_|<|REPLACE_)/i.test(v) || v.includes('YOUR_PROJECT_ID');
+      if (isPh(u) || isPh(k)) return null;
+      if (isSecretSupabaseKey(k)) return null;
+      const isLocalHttp = /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?(\/|$)/i.test(u);
+      if (!/^https:\/\//i.test(u) && !isLocalHttp) return null;
+      try {
+        if (typeof URL === 'function') {
+          const parsed = new URL(u);
+          if (parsed.protocol !== 'https:' && !isLocalHttp) return null;
+        }
+      } catch (_) {
+        return null;
+      }
+      return { url: u, publishableKey: k };
+    }
     function toDbTense(localKey) {
       if (localKey === 'be_going_to' || localKey === 'going_to') return 'going_to';
       if (localKey === 'will' || localKey === 'present_continuous' || localKey === 'future_continuous' || localKey === 'future_perfect' || localKey === 'hope_wish') {
@@ -3172,7 +3192,7 @@
       const resolvedSb = opts.supabaseConfig
         ? { config: opts.supabaseConfig, source: 'custom' }
         : resolveSupabaseConfig(store, SUPABASE_CONFIG);
-      const sbCfg = resolvedSb.config;
+      let sbCfg = resolvedSb.config;
       const sbTimeoutMs = Number(opts.timeoutMs) > 0 ? Number(opts.timeoutMs) : SUPABASE_TIMEOUT_MS;
       const authTimeoutMs = Number(opts.authTimeoutMs) > 0 ? Number(opts.authTimeoutMs) : AUTH_TIMEOUT_MS;
       const authRetryBackoffMs = opts.authRetryBackoffMs !== undefined ? Math.max(0, Number(opts.authRetryBackoffMs)) : AUTH_RETRY_BACKOFF_MS;
@@ -3493,6 +3513,23 @@
           authInFlight: Boolean(authInFlight),
           configured: isSupabaseConfigured(sbCfg)
         }),
+        reconfigureSupabase(nextCfg) {
+          const clean = sanitizeExternalSupabaseConfig(nextCfg);
+          if (!clean) return { updated: false, reason: 'invalid' };
+          if (sbCfg && sbCfg.url === clean.url && sbCfg.publishableKey === clean.publishableKey) {
+            return { updated: false, reason: 'unchanged' };
+          }
+          sbCfg = clean;
+          sbClient = null;
+          canReadOnline = false;
+          hasWriteAuth = false;
+          lastAuthCode = '';
+          initialServerFetchDone = false;
+          initPromise = null;
+          authInFlight = null;
+          syncModeFromFlags();
+          return { updated: true };
+        },
         canWriteOnline: () => Boolean(canReadOnline && hasWriteAuth),
         onModeChange(fn) {
           if (typeof fn === 'function') modeListeners.add(fn);
@@ -3855,7 +3892,7 @@
       WORLD_SIZE, HALF_WORLD, WATER_LEVEL, MAX_TREE_TAGS,
       STORAGE_KEY_3D, LEGACY_KEY_V2, LEGACY_KEY_V1, SERVER_CFG_KEY,
       CREATOR_CREDIT, getCreatorCreditDisplay,
-      ALLOW_SERVER_OVERRIDE, SUPABASE_CONFIG, isSupabaseConfigured, isSecretSupabaseKey, resolveSupabaseConfig,
+      ALLOW_SERVER_OVERRIDE, SUPABASE_CONFIG, isSupabaseConfigured, isSecretSupabaseKey, sanitizeExternalSupabaseConfig, resolveSupabaseConfig,
       AUTH_TIMEOUT_MS, AUTH_RETRY_BACKOFF_MS, AUTH_DIAG_HINTS, classifyAuthFailure,
       isUuid, toDbTense, fromDbTense, mapSupabaseError,
       AREAS, TENSES, CATEGORY_RULES_ID, JAPAN_LADDER, IRREGULAR_V3_LIST, LEARNING_LESSONS,
@@ -4097,6 +4134,40 @@
 
     // ---------- Persistent State ----------
     const storage = createStorageAdapter();
+    let parentCfgResolved = false;
+    let resolveParentCfgWait = null;
+    const parentCfgWaitPromise = (window.parent && window.parent !== window)
+      ? new Promise((resolve) => {
+          resolveParentCfgWait = resolve;
+          window.setTimeout(() => {
+            if (!parentCfgResolved) { parentCfgResolved = true; resolve(false); }
+          }, 220);
+        })
+      : Promise.resolve(false);
+    let gameInitStarted = false;
+    if (window.parent && window.parent !== window) {
+      window.addEventListener('message', (event) => {
+        if (event.origin !== window.location.origin) return;
+        if (event.source !== window.parent) return;
+        const d = event.data;
+        if (!d || typeof d !== 'object' || d.type !== 'wish-island:supabase-config') return;
+        const clean = Core.sanitizeExternalSupabaseConfig({ url: d.url, publishableKey: d.publishableKey });
+        if (!clean) return;
+        const res = storage.reconfigureSupabase(clean);
+        if (!parentCfgResolved) {
+          parentCfgResolved = true;
+          if (resolveParentCfgWait) resolveParentCfgWait(true);
+        }
+        if (gameInitStarted && res && res.updated) {
+          storage.init({ awaitAuth: false }).then(() => {
+            if (typeof syncStorageBadge === 'function') syncStorageBadge();
+          }).catch(() => {});
+        }
+      });
+      try {
+        window.parent.postMessage({ type: 'wish-island:request-config' }, window.location.origin);
+      } catch (_) {}
+    }
     const prefs = storage.getState();
     let gameStarted = false;
     let playerGender = prefs.gender === 'female' ? 'female' : 'male';
@@ -7439,6 +7510,8 @@
 
     const playerPos = { x: 0, z: 9.6, yaw: Math.PI };
     await wishLoader.setProgress(90, 'Memuat bank harapan & karakter...');
+    await parentCfgWaitPromise;
+    gameInitStarted = true;
     await storage.init({ awaitAuth: false });
     let player = null;
     function spawnPlayerAvatar(gender) {

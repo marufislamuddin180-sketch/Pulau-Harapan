@@ -503,3 +503,51 @@ test('Resilient anonymous auth: single-flight, 10s timeout, 1 transient retry, a
   assert.equal((await sBlocked.init()).mode, 'offline');
   assert.ok((await sBlocked.listWishes()).length > 0);
 });
+
+test('External same-origin Supabase config sanitization & reconfigureSupabase safety', async () => {
+  const Core = loadCore();
+  assert.equal(Core.ALLOW_SERVER_OVERRIDE, false);
+
+  // Accepts valid HTTPS + publishable key and localhost HTTP
+  const validHttps = Core.sanitizeExternalSupabaseConfig({
+    url: 'https://example.supabase.co',
+    publishableKey: 'sb_publishable_demo_key'
+  });
+  assert.deepEqual(Object.assign({}, validHttps), {
+    url: 'https://example.supabase.co',
+    publishableKey: 'sb_publishable_demo_key'
+  });
+  assert.ok(Core.sanitizeExternalSupabaseConfig({
+    url: 'http://localhost:54321',
+    publishableKey: 'sb_publishable_local_key'
+  }));
+
+  // Rejects placeholders, non-local HTTP, sb_secret_, and service_role JWTs
+  assert.equal(Core.sanitizeExternalSupabaseConfig({ url: 'https://YOUR_PROJECT_ID.supabase.co', publishableKey: 'sb_publishable_x' }), null);
+  assert.equal(Core.sanitizeExternalSupabaseConfig({ url: 'ISI_URL', publishableKey: 'sb_publishable_x' }), null);
+  assert.equal(Core.sanitizeExternalSupabaseConfig({ url: 'http://example.com', publishableKey: 'sb_publishable_x' }), null);
+  assert.equal(Core.sanitizeExternalSupabaseConfig({ url: 'https://example.supabase.co', publishableKey: 'sb_secret_forbidden' }), null);
+
+  // storage.reconfigureSupabase safely switches config, ignores invalid/identical updates
+  const usedUrls: string[] = [];
+  const sCfg = Core.createStorageAdapter(makeMemStore(), {
+    supabaseConfig: { url: 'ISI_OFFLINE', publishableKey: 'ISI_OFFLINE' },
+    createClientFactory: async (cfg: any) => {
+      usedUrls.push(cfg.url);
+      return {
+        auth: {
+          getSession: async () => ({ data: { session: { user: { id: 'anon-reconf' } } } }),
+          signInAnonymously: async () => ({ data: { session: { user: { id: 'anon-reconf' } } }, error: null })
+        },
+        async rpc() { return { data: [], error: null }; }
+      };
+    }
+  });
+  assert.equal((await sCfg.init()).mode, 'offline');
+  assert.equal(sCfg.reconfigureSupabase({ url: 'https://example.supabase.co', publishableKey: 'sb_secret_bad' }).updated, false);
+  assert.equal(sCfg.reconfigureSupabase({ url: 'https://example.supabase.co', publishableKey: 'sb_publishable_valid' }).updated, true);
+  assert.equal(sCfg.reconfigureSupabase({ url: 'https://example.supabase.co', publishableKey: 'sb_publishable_valid' }).updated, false);
+  assert.equal((await sCfg.init()).mode, 'online');
+  assert.deepEqual(usedUrls, ['https://example.supabase.co']);
+});
+
