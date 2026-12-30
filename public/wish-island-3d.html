@@ -3098,6 +3098,7 @@
       return '';
     }
     function mapSupabaseError(err) {
+      console.error('🚨 RAW SUPABASE ERROR:', err); // <-- tambahkan ini!
       const code = extractSupabaseErrorCode(err);
       if (code) {
         return {
