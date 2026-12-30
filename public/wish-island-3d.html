@@ -688,6 +688,10 @@
       background: #e1f1e6; border-color: rgba(76, 138, 101, 0.36); color: #2b6141;
     }
     .sync-badge.online::before { background: #4c8a65; }
+    .sync-badge.readonly {
+      background: #fdf0d8; border-color: rgba(186, 128, 38, 0.42); color: #7e5210;
+    }
+    .sync-badge.readonly::before { background: #c58420; }
     .ui-btn.subtle {
       font-size: 11.5px; padding: 5px 10px;
       background: transparent; border-color: rgba(58, 46, 42, 0.22); color: var(--ink-soft);
@@ -1094,7 +1098,13 @@
       font-size: 11.5px; color: var(--ink-soft); margin-bottom: 6px;
     }
     .wish-msg { margin: 0 0 8px; font-family: var(--font-serif); font-size: 14.5px; line-height: 1.45; }
-    .wish-item-foot { display: flex; justify-content: space-between; align-items: center; font-size: 11.5px; }
+    .wish-item-foot { display: flex; justify-content: space-between; align-items: center; gap: 6px; font-size: 11.5px; flex-wrap: wrap; }
+    .wish-local-badge {
+      display: inline-flex; align-items: center; gap: 4px;
+      margin-left: 6px; padding: 1px 7px; border-radius: 999px;
+      font: 600 10px/1.3 var(--font-ui);
+      background: #fdf0d8; border: 1px solid rgba(186, 128, 38, 0.38); color: #7e5210;
+    }
     .drawer-foot {
       padding: 10px 16px; border-top: 1.5px solid var(--paper-border);
       display: flex; justify-content: space-between; gap: 8px; background: #f4ebd5; font-size: 11.5px;
@@ -1366,6 +1376,21 @@
     }
     .drawer-head-actions { display: flex; align-items: center; gap: 6px; }
     .drawer-sync-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 3px; }
+    #btn-retry-auth {
+      display: inline-flex; align-items: center; justify-content: center;
+      margin-top: 4px; padding: 2px 9px; border-radius: 999px;
+      font: 700 10.5px/1.3 var(--font-ui);
+      background: #fff9ec; border: 1px solid rgba(186, 128, 38, 0.48);
+      color: #7e5210; cursor: pointer;
+    }
+    #btn-retry-auth:hover:not(:disabled) { background: #fdf0d8; }
+    #btn-retry-auth:disabled { opacity: 0.68; cursor: wait; }
+    #btn-retry-auth[hidden] { display: none !important; }
+    .sync-hint {
+      margin: 4px 0 0; font: 500 10.8px/1.35 var(--font-ui);
+      color: #7e5210; max-width: 280px;
+    }
+    .sync-hint[hidden] { display: none !important; }
     #btn-server-setup {
       padding: 2px 7px; font-size: 10.5px; border-radius: 6px;
       background: rgba(255, 251, 242, 0.9); border: 1px solid rgba(58, 46, 42, 0.22);
@@ -2073,8 +2098,10 @@
           <h2 id="drawer-title">Daftar Kertas</h2>
           <div class="drawer-sync-row">
             <div id="drawer-sync-badge" class="sync-badge" aria-live="polite">Mode Offline (Tersimpan Lokal)</div>
+            <button id="btn-retry-auth" type="button" hidden>Coba Lagi</button>
             <button id="btn-server-setup" type="button" hidden>Atur Server</button>
           </div>
+          <p id="drawer-sync-hint" class="sync-hint" hidden></p>
         </div>
         <button class="close-btn" data-close="drawer-wishes" type="button" aria-label="Tutup">×</button>
       </div>
@@ -2190,6 +2217,8 @@
     const MAX_TREE_TAGS = 48;
 
     // ---------- Konfigurasi Supabase (kosong / 'ISI_...' = Mode Offline localStorage) ----------
+    // Set false untuk rilis publik agar override localStorage / ?setup=1 / Ctrl+Shift+K dinonaktifkan.
+    // Ubah ke true hanya saat pengujian lokal/dev server Supabase lain.
     const ALLOW_SERVER_OVERRIDE = false;
     const SUPABASE_CONFIG = {
       url: 'https://awvkfslqdpztqhrpaybn.supabase.co',
@@ -2211,6 +2240,46 @@
     const SERVER_CFG_KEY = 'wish_island_supabase_cfg_v1';
     const SUPABASE_ESM_URL = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
     const SUPABASE_TIMEOUT_MS = 4500;
+    const AUTH_TIMEOUT_MS = 10000;
+    const AUTH_RETRY_BACKOFF_MS = 1200;
+    const AUTH_DIAG_HINTS = {
+      AUTH_DISABLED: 'Login anonim sedang nonaktif di server.',
+      RATE_LIMIT: 'Terlalu banyak percobaan. Tunggu sebentar lalu coba lagi.',
+      CAPTCHA_ON: 'Verifikasi keamanan server sedang aktif.',
+      TIMEOUT: 'Koneksi ke server terasa lambat. Coba ulangi sebentar lagi.',
+      NETWORK_ERR: 'Jaringan terganggu atau terblokir. Periksa koneksi internet.',
+      AUTH_ERR: 'Sesi kirim belum aktif. Coba lagi beberapa saat lagi.'
+    };
+    function classifyAuthFailure(err) {
+      if (!err) return 'AUTH_ERR';
+      const status = Number(err.status || err.statusCode || 0);
+      const raw = [err.code, err.name, err.message, err.error_description].filter(Boolean).join(' ');
+      if (/anonymous_provider_disabled|anonymous sign-ins are disabled|anonymous.*disabled/i.test(raw)) return 'AUTH_DISABLED';
+      if (status === 429 || /over_request_rate_limit|rate_limit|rate limit|too many requests/i.test(raw)) return 'RATE_LIMIT';
+      if (/captcha/i.test(raw)) return 'CAPTCHA_ON';
+      if (/AUTH_TIMEOUT|SDK_LOAD_TIMEOUT|TIMEOUT/i.test(raw)) return 'TIMEOUT';
+      if (/Failed to fetch|FetchError|NetworkError|Load failed|CORS|ERR_NETWORK|ECONN|ENOTFOUND|offline/i.test(raw)) return 'NETWORK_ERR';
+      return 'AUTH_ERR';
+    }
+    function getSafeLocalStorage() {
+      try {
+        if (typeof localStorage === 'undefined' || !localStorage) return null;
+        const probeKey = '__wish_ls_probe__';
+        localStorage.setItem(probeKey, '1');
+        localStorage.removeItem(probeKey);
+        return localStorage;
+      } catch (_) {
+        return null;
+      }
+    }
+    function makeMemoryAuthStorage() {
+      const mem = new Map();
+      return {
+        getItem: (k) => (mem.has(k) ? mem.get(k) : null),
+        setItem: (k, v) => { mem.set(k, String(v)); },
+        removeItem: (k) => { mem.delete(k); }
+      };
+    }
 
     const STORAGE_KEY_3D = 'wish_island_3d_v1';
     const LEGACY_KEY_V2 = 'wish_island_v2';
@@ -2965,17 +3034,38 @@
       return 'will';
     }
     const SUPABASE_ERROR_CODES = {
-      AUTH_REQUIRED: 'Sesi anonim belum siap. Silakan coba lagi sebentar.',
-      INVALID_TENSE: 'Kategori pola kalimat tidak valid.',
+      AUTH_REQUIRED: 'Sesi kirim belum aktif di server. Coba muat ulang halaman atau cek Anonymous Sign-Ins di Supabase.',
+      '42501': 'Sesi kirim belum aktif di server. Coba muat ulang halaman atau cek Anonymous Sign-Ins di Supabase.',
+      INVALID_TENSE: 'Kategori pola kalimat tidak cocok dengan server. Coba pilih ulang tab.',
       INVALID_LENGTH: 'Panjang kalimat harus 6–220 karakter.',
       PROFANITY_DETECTED: 'Kalimat atau nama panggilan mengandung kata yang kurang pantas.',
       PII_OR_LINK_DETECTED: 'Hindari menulis tautan, email, atau nomor telepon pada harapan publik.',
       COOLDOWN_ACTIVE: 'Tunggu sebentar (~20 detik) sebelum menerbangkan harapan berikutnya.',
       RATE_LIMIT_REACHED: 'Batas pengiriman per jam tercapai. Coba lagi nanti.',
       CANNOT_REPORT_OWN: 'Kamu tidak bisa melaporkan harapanmu sendiri.',
-      WISH_NOT_FOUND: 'Harapan ini tidak ditemukan di server.'
+      WISH_NOT_FOUND: 'Harapan ini tidak ditemukan di server.',
+      PGRST202: 'Fungsi kirim di server belum sesuai versi terbaru.',
+      '42883': 'Fungsi kirim di server belum sesuai versi terbaru.'
     };
+    function isAuthErrorCode(code) {
+      return code === 'AUTH_REQUIRED' || code === '42501';
+    }
+    function isLikelyNetworkError(err) {
+      if (!err) return false;
+      const raw = [
+        err && err.name,
+        err && err.code,
+        err && err.message,
+        err && err.details
+      ].filter(Boolean).join(' ');
+      if (/PGRST|42501|42883|23514|22P02|AUTH_REQUIRED|PROFANITY_DETECTED|PII_OR_LINK_DETECTED|COOLDOWN_ACTIVE|RATE_LIMIT_REACHED|INVALID_LENGTH|INVALID_TENSE|CANNOT_REPORT_OWN|WISH_NOT_FOUND/i.test(raw)) {
+        return false;
+      }
+      return /TIMEOUT|Failed to fetch|FetchError|NetworkError|Load failed|ERR_NETWORK|ECONN|ENOTFOUND|offline|SUPABASE_SDK_MISSING/i.test(raw);
+    }
     function extractSupabaseErrorCode(err) {
+      const exactCode = err && typeof err.code === 'string' ? err.code.trim() : '';
+      if (exactCode && SUPABASE_ERROR_CODES[exactCode]) return exactCode;
       const raw = [
         err && err.code,
         err && err.message,
@@ -2989,11 +3079,30 @@
     }
     function mapSupabaseError(err) {
       const code = extractSupabaseErrorCode(err);
+      if (code) {
+        return {
+          code,
+          isKnownServerRule: true,
+          isNetworkError: false,
+          userMessage: SUPABASE_ERROR_CODES[code]
+        };
+      }
+      const net = isLikelyNetworkError(err);
       return {
-        code: code || 'NETWORK_ERROR',
-        isKnownServerRule: Boolean(code),
-        userMessage: code ? SUPABASE_ERROR_CODES[code] : 'Koneksi ke server belum tersedia.'
+        code: net ? 'NETWORK_ERROR' : 'SERVER_ERROR',
+        isKnownServerRule: false,
+        isNetworkError: net,
+        userMessage: net
+          ? 'Koneksi ke server belum tersedia.'
+          : 'Permintaan ditolak oleh server. Silakan periksa kalimatmu lalu coba lagi.'
       };
+    }
+    function makeServerRejectionError(mapped) {
+      const thrown = new Error(mapped.userMessage);
+      thrown.code = mapped.code;
+      thrown.userMessage = mapped.userMessage;
+      thrown.isServerRejection = true;
+      return thrown;
     }
     function withTimeout(promise, ms, label) {
       let timer = null;
@@ -3014,7 +3123,7 @@
       const rawName = item.name !== undefined ? item.name : item.author_name;
       const nameClean = String(rawName || '').trim().slice(0, 32) || 'Anonim';
       const localTense = fromDbTense(item.tense || item.tense_type || 'will');
-      const createdRaw = String(item.created_at || item.createdAt || new Date().toISOString().slice(0, 10));
+      const createdRaw = String(item.created_at_iso || item.created_at || item.createdAt || new Date().toISOString());
       const createdShort = createdRaw.length >= 10 ? createdRaw.slice(0, 10) : createdRaw;
       const likesVal = item.likes !== undefined ? item.likes : item.cheers_count;
       return {
@@ -3028,6 +3137,7 @@
         likes: Math.max(0, Number(likesVal) || 0),
         cheers_count: Math.max(0, Number(likesVal) || 0),
         created_at: createdShort,
+        created_at_iso: createdRaw,
         is_sample: Boolean(item.is_sample || item.isStarter),
         owner_token: item.owner_token || item.ownerToken || '',
         is_mine: Boolean(item.is_mine),
@@ -3039,22 +3149,41 @@
         grammarNoteId: String(item.grammarNoteId || item.grammar_note_id || '').trim().slice(0, 260)
       };
     }
+    function getWishTimestampMs(w) {
+      if (!w) return 0;
+      const raw = w.created_at_iso || w.created_at || '';
+      const parsed = Date.parse(raw);
+      return Number.isFinite(parsed) ? parsed : 0;
+    }
+    function sortWishesNewestFirst(list) {
+      return list.slice().sort((a, b) => {
+        const aSample = a && a.is_sample ? 1 : 0;
+        const bSample = b && b.is_sample ? 1 : 0;
+        if (aSample !== bSample) return aSample - bSample;
+        const dt = getWishTimestampMs(b) - getWishTimestampMs(a);
+        if (dt !== 0) return dt;
+        return 0;
+      });
+    }
 
     function createStorageAdapter(customStore, customOptions) {
-      const store = customStore || (typeof localStorage !== 'undefined' ? localStorage : null);
+      const store = customStore || getSafeLocalStorage();
       const opts = customOptions || {};
       const resolvedSb = opts.supabaseConfig
         ? { config: opts.supabaseConfig, source: 'custom' }
         : resolveSupabaseConfig(store, SUPABASE_CONFIG);
       const sbCfg = resolvedSb.config;
       const sbTimeoutMs = Number(opts.timeoutMs) > 0 ? Number(opts.timeoutMs) : SUPABASE_TIMEOUT_MS;
+      const authTimeoutMs = Number(opts.authTimeoutMs) > 0 ? Number(opts.authTimeoutMs) : AUTH_TIMEOUT_MS;
+      const authRetryBackoffMs = opts.authRetryBackoffMs !== undefined ? Math.max(0, Number(opts.authRetryBackoffMs)) : AUTH_RETRY_BACKOFF_MS;
       const loadClientFn = typeof opts.createClientFactory === 'function'
         ? opts.createClientFactory
         : async (cfg) => {
             const mod = await import(SUPABASE_ESM_URL);
             if (!mod || typeof mod.createClient !== 'function') throw new Error('SUPABASE_SDK_MISSING');
+            const authStorage = getSafeLocalStorage() || makeMemoryAuthStorage();
             return mod.createClient(cfg.url.trim(), cfg.publishableKey.trim(), {
-              auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false }
+              auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false, storage: authStorage }
             });
           };
 
@@ -3074,17 +3203,32 @@
       });
       let state = defaultState();
       let sbClient = null;
-      let authReady = false;
+      let canReadOnline = false;
+      let hasWriteAuth = false;
+      let lastAuthCode = '';
       let storageMode = 'offline';
+      let initialServerFetchDone = false;
       let initPromise = null;
+      let authInFlight = null;
       const modeListeners = new Set();
       const cheeringInFlight = new Set();
 
-      function setStorageMode(nextMode) {
-        const clean = nextMode === 'online' ? 'online' : 'offline';
-        if (storageMode !== clean) {
-          storageMode = clean;
-          modeListeners.forEach(fn => { try { fn(storageMode); } catch (_) {} });
+      function computeStorageMode() {
+        if (canReadOnline && hasWriteAuth) return 'online';
+        if (canReadOnline && !hasWriteAuth) return 'read_only';
+        return 'offline';
+      }
+      function notifyModeListeners() {
+        modeListeners.forEach(fn => { try { fn(storageMode, lastAuthCode); } catch (_) {} });
+      }
+      let lastNotifiedKey = 'offline|';
+      function syncModeFromFlags() {
+        const next = computeStorageMode();
+        storageMode = next;
+        const key = `${storageMode}|${lastAuthCode}`;
+        if (key !== lastNotifiedKey) {
+          lastNotifiedKey = key;
+          notifyModeListeners();
         }
       }
 
@@ -3146,6 +3290,10 @@
         if (w.is_mine === true) return true;
         return Boolean(w.owner_token && w.owner_token === state.owner_token);
       }
+      function isLocalUnsyncedWish(w) {
+        if (!w || w.is_sample) return false;
+        return !w.synced || !isUuid(String(w.id || ''));
+      }
       function hasCheered(wishId) {
         if (!wishId) return false;
         if (state.cheeredIds.includes(wishId)) return true;
@@ -3172,10 +3320,11 @@
           grammar_note_id: row.grammar_note_id || '',
           cheers_count: Number(row.cheers_count) || 0,
           created_at: row.created_at,
+          created_at_iso: row.created_at,
           is_sample: false,
           is_mine: Boolean(row.is_mine),
           has_cheered: Boolean(row.has_cheered),
-          synced: true,
+          synced: isUuid(String(row.id || '')),
           owner_token: row.is_mine ? state.owner_token : '',
           spirit_reply_id: row.tense_type === 'going_to' ? 'sp_plan'
             : row.tense_type === 'present_continuous' ? 'sp_schedule'
@@ -3189,12 +3338,18 @@
         return norm;
       }
 
+      function extractRpcRows(data) {
+        if (Array.isArray(data)) return data;
+        if (data && typeof data === 'object') return [data];
+        return [];
+      }
+
       function mergeServerWishesIntoCache(serverRows) {
-        const mapped = (Array.isArray(serverRows) ? serverRows : []).map(mapDbRowToWish).filter(Boolean);
+        const mapped = sortWishesNewestFirst(extractRpcRows(serverRows).map(mapDbRowToWish).filter(Boolean));
         const serverIds = new Set(mapped.map(w => w.id));
-        // Keep unsynced local-only wishes (never overwrite or lose player's offline wishes!)
-        const localUnsynced = state.wishes.filter(w => !w.is_sample && !w.synced && !serverIds.has(w.id));
-        const merged = localUnsynced.concat(mapped);
+        // Keep genuinely unsynced local-only wishes without hiding or overwriting server rows
+        const localUnsynced = state.wishes.filter(w => !w.is_sample && isLocalUnsyncedWish(w) && !serverIds.has(w.id));
+        const merged = sortWishesNewestFirst(localUnsynced.concat(mapped));
         if (merged.length > 0) {
           state.wishes = merged;
           persist();
@@ -3213,51 +3368,113 @@
         }).slice(0, limit);
       }
 
-      async function ensureAuth() {
-        if (!sbClient) return false;
-        try {
-          const sessRes = await withTimeout(sbClient.auth.getSession(), sbTimeoutMs, 'AUTH_TIMEOUT');
+      function waitMs(ms) {
+        if (ms <= 0) return Promise.resolve();
+        return new Promise(resolve => setTimeout(resolve, ms));
+      }
+      async function runSingleAuthAttempt(forceRefresh) {
+        if (!forceRefresh) {
+          const sessRes = await withTimeout(sbClient.auth.getSession(), authTimeoutMs, 'AUTH_TIMEOUT');
           if (sessRes && sessRes.data && sessRes.data.session) {
-            authReady = true;
-            return true;
+            return { ok: true, code: '' };
           }
-          const anonRes = await withTimeout(sbClient.auth.signInAnonymously(), sbTimeoutMs, 'AUTH_TIMEOUT');
-          if (anonRes && !anonRes.error && anonRes.data && anonRes.data.session) {
-            authReady = true;
-            return true;
-          }
-          authReady = false;
-          console.warn('Pulau Harapan: Sesi anonim belum aktif — berjalan dalam Mode Offline.');
-          return false;
-        } catch (_) {
-          authReady = false;
-          console.warn('Pulau Harapan: Tidak dapat memulai sesi anonim — Mode Offline aktif.');
-          return false;
         }
+        const anonRes = await withTimeout(sbClient.auth.signInAnonymously(), authTimeoutMs, 'AUTH_TIMEOUT');
+        if (anonRes && !anonRes.error && anonRes.data && anonRes.data.session) {
+          return { ok: true, code: '' };
+        }
+        return { ok: false, code: classifyAuthFailure(anonRes && anonRes.error) };
       }
 
-      async function init() {
+      async function ensureAuth(authOpts) {
+        if (!sbClient) {
+          if (isSupabaseConfigured(sbCfg)) {
+            if (authInFlight) return authInFlight;
+            authInFlight = (async () => {
+              try {
+                sbClient = await withTimeout(loadClientFn(sbCfg), authTimeoutMs, 'SDK_LOAD_TIMEOUT');
+                canReadOnline = true;
+                syncModeFromFlags();
+              } catch (err) {
+                sbClient = null;
+                canReadOnline = false;
+                hasWriteAuth = false;
+                lastAuthCode = classifyAuthFailure(err);
+                syncModeFromFlags();
+                return false;
+              }
+              return runAuthWithRetry(Boolean(authOpts && (authOpts.forceRefresh || authOpts.forceRetry)));
+            })().finally(() => { authInFlight = null; });
+            return authInFlight;
+          }
+          hasWriteAuth = false;
+          lastAuthCode = '';
+          syncModeFromFlags();
+          return false;
+        }
+        if (authInFlight) return authInFlight;
+        const forceRefresh = Boolean(authOpts && (authOpts.forceRefresh || authOpts.forceRetry));
+        authInFlight = runAuthWithRetry(forceRefresh).finally(() => { authInFlight = null; });
+        return authInFlight;
+      }
+
+      async function runAuthWithRetry(forceRefresh) {
+        let code = 'AUTH_ERR';
+        for (let attempt = 0; attempt < 2; attempt++) {
+          try {
+            const res = await runSingleAuthAttempt(forceRefresh || attempt > 0);
+            if (res.ok) {
+              hasWriteAuth = true;
+              lastAuthCode = '';
+              syncModeFromFlags();
+              return true;
+            }
+            code = res.code || 'AUTH_ERR';
+          } catch (err) {
+            code = classifyAuthFailure(err);
+          }
+          const isTransient = code === 'TIMEOUT' || code === 'NETWORK_ERR';
+          if (!isTransient || attempt === 1) break;
+          await waitMs(authRetryBackoffMs);
+        }
+        hasWriteAuth = false;
+        lastAuthCode = AUTH_DIAG_HINTS[code] ? code : 'AUTH_ERR';
+        syncModeFromFlags();
+        console.warn(`Pulau Harapan: Sesi kirim anonim belum aktif (${lastAuthCode}).`);
+        return false;
+      }
+
+      async function init(initOpts) {
+        const awaitAuth = !(initOpts && initOpts.awaitAuth === false);
         if (initPromise) return initPromise;
         initPromise = (async () => {
           if (!isSupabaseConfigured(sbCfg)) {
-            setStorageMode('offline');
-            return { mode: 'offline', configured: false };
+            canReadOnline = false;
+            hasWriteAuth = false;
+            lastAuthCode = '';
+            syncModeFromFlags();
+            return { mode: storageMode, canReadOnline, hasWriteAuth, lastAuthCode, configured: false };
           }
           try {
             sbClient = await withTimeout(loadClientFn(sbCfg), sbTimeoutMs, 'SDK_LOAD_TIMEOUT');
-            const okAuth = await ensureAuth();
-            if (!okAuth) {
-              setStorageMode('offline');
-              return { mode: 'offline', configured: true };
+            canReadOnline = true;
+            syncModeFromFlags();
+            const authWork = ensureAuth();
+            if (awaitAuth) {
+              await authWork;
+            } else {
+              authWork.catch(() => {});
             }
-            setStorageMode('online');
-            return { mode: 'online', configured: true };
-          } catch (_) {
+            syncModeFromFlags();
+            return { mode: storageMode, canReadOnline, hasWriteAuth, lastAuthCode, configured: true };
+          } catch (err) {
             sbClient = null;
-            authReady = false;
-            setStorageMode('offline');
-            console.warn('Pulau Harapan: Layanan sinkronisasi belum tersedia — berjalan dalam Mode Offline.');
-            return { mode: 'offline', configured: true };
+            canReadOnline = false;
+            hasWriteAuth = false;
+            lastAuthCode = classifyAuthFailure(err);
+            syncModeFromFlags();
+            console.warn(`Pulau Harapan: Layanan sinkronisasi belum tersedia (${lastAuthCode}).`);
+            return { mode: storageMode, canReadOnline, hasWriteAuth, lastAuthCode, configured: true };
           }
         })();
         return initPromise;
@@ -3267,6 +3484,16 @@
         getState: () => state,
         getOwnerToken: () => state.owner_token,
         getStorageMode: () => storageMode,
+        getSyncStatus: () => ({
+          mode: storageMode,
+          canReadOnline,
+          hasWriteAuth,
+          lastAuthCode,
+          lastAuthHint: lastAuthCode ? (AUTH_DIAG_HINTS[lastAuthCode] || AUTH_DIAG_HINTS.AUTH_ERR) : '',
+          authInFlight: Boolean(authInFlight),
+          configured: isSupabaseConfigured(sbCfg)
+        }),
+        canWriteOnline: () => Boolean(canReadOnline && hasWriteAuth),
         onModeChange(fn) {
           if (typeof fn === 'function') modeListeners.add(fn);
           return () => modeListeners.delete(fn);
@@ -3275,6 +3502,7 @@
         fromDbTense,
         isUuid,
         isOwnWish,
+        isLocalUnsyncedWish,
         hasCheered,
         isReported,
         canReportWish,
@@ -3291,11 +3519,11 @@
         // RPC 1: list_public_wishes({ p_limit, p_tense_type, p_random })
         async listWishes(optsArg) {
           const o = optsArg || {};
-          const limit = o.limit ? Math.max(1, Math.min(200, Number(o.limit))) : 80;
+          const limit = o.limit ? Math.max(1, Math.min(200, Number(o.limit))) : 100;
           const dbTense = (o.tense && o.tense !== 'all') ? toDbTense(o.tense) : null;
-          const shouldPull = Boolean(o.refresh || o.random);
+          const shouldPull = Boolean(o.refresh || o.random || !initialServerFetchDone);
 
-          if (shouldPull && sbClient && storageMode === 'online') {
+          if (shouldPull && sbClient && (canReadOnline || storageMode !== 'offline' || !initialServerFetchDone)) {
             try {
               const rpcRes = await withTimeout(
                 sbClient.rpc('list_public_wishes', {
@@ -3306,27 +3534,38 @@
                 sbTimeoutMs,
                 'LIST_TIMEOUT'
               );
-              if (rpcRes && !rpcRes.error && Array.isArray(rpcRes.data)) {
-                setStorageMode('online');
-                const rows = rpcRes.data.map(mapDbRowToWish).filter(Boolean);
+              if (rpcRes && !rpcRes.error && rpcRes.data !== undefined && rpcRes.data !== null) {
+                canReadOnline = true;
+                initialServerFetchDone = true;
+                syncModeFromFlags();
+                const rawRows = extractRpcRows(rpcRes.data);
+                const rows = rawRows.map(mapDbRowToWish).filter(Boolean);
                 if (!o.random && !dbTense) {
-                  mergeServerWishesIntoCache(rpcRes.data);
-                } else {
-                  // Upsert latest counts/flags into local cache without wiping full list
-                  const byId = new Map(state.wishes.map(w => [w.id, w]));
-                  rows.forEach(rw => byId.set(rw.id, rw));
-                  state.wishes = Array.from(byId.values());
-                  persist();
+                  const merged = mergeServerWishesIntoCache(rawRows);
+                  return filterLocalWishes(merged, Object.assign({}, o, { limit }));
                 }
-                const combined = o.random
-                  ? state.wishes.filter(w => !w.is_sample && !w.synced && (!o.tense || o.tense === 'all' || w.tense === o.tense)).concat(rows)
-                  : rows;
-                return filterLocalWishes(combined.length ? combined : state.wishes, Object.assign({}, o, { limit }));
+                // Upsert server counts/flags without wiping or scrambling newest-first cache order
+                const byId = new Map(state.wishes.map(w => [w.id, w]));
+                rows.forEach(rw => byId.set(rw.id, rw));
+                state.wishes = sortWishesNewestFirst(Array.from(byId.values()));
+                persist();
+                const ordered = o.random
+                  ? state.wishes.filter(w => !w.is_sample && isLocalUnsyncedWish(w) && (!o.tense || o.tense === 'all' || w.tense === o.tense)).concat(rows)
+                  : sortWishesNewestFirst(rows);
+                return filterLocalWishes(ordered.length ? ordered : state.wishes, Object.assign({}, o, { limit }));
               }
               if (rpcRes && rpcRes.error) {
+                if (isLikelyNetworkError(rpcRes.error)) {
+                  canReadOnline = false;
+                  syncModeFromFlags();
+                }
                 console.warn('Pulau Harapan: Tidak dapat memuat daftar terbaru — memakai cache lokal.');
               }
-            } catch (_) {
+            } catch (err) {
+              if (isLikelyNetworkError(err)) {
+                canReadOnline = false;
+                syncModeFromFlags();
+              }
               console.warn('Pulau Harapan: Koneksi lambat atau terputus — memakai cache lokal.');
             }
           }
@@ -3344,52 +3583,86 @@
 
           if (!cleanText) throw new Error('Invalid wish payload');
 
-          if (sbClient && storageMode === 'online') {
-            const hasSession = authReady || await ensureAuth();
-            if (hasSession) {
-              try {
-                const rpcRes = await withTimeout(
-                  sbClient.rpc('create_wish', {
-                    p_tense_type: toDbTense(localTense),
-                    p_text: cleanText,
-                    p_author_name: cleanName,
-                    p_translation_id: cleanTrans || null,
-                    p_grammar_note_id: cleanNote || null
-                  }),
-                  sbTimeoutMs,
-                  'CREATE_TIMEOUT'
-                );
-                if (rpcRes && rpcRes.error) {
-                  const mappedErr = mapSupabaseError(rpcRes.error);
-                  if (mappedErr.isKnownServerRule && mappedErr.code !== 'AUTH_REQUIRED') {
-                    const thrown = new Error(mappedErr.userMessage);
-                    thrown.code = mappedErr.code;
-                    thrown.userMessage = mappedErr.userMessage;
-                    throw thrown;
-                  }
-                  console.warn('Pulau Harapan: Pengiriman ke server tertunda — disimpan secara lokal.');
-                } else if (rpcRes && Array.isArray(rpcRes.data) && rpcRes.data[0]) {
-                  const serverWish = mapDbRowToWish(rpcRes.data[0]);
-                  if (serverWish) {
-                    serverWish.is_mine = true;
-                    serverWish.has_cheered = false;
-                    serverWish.owner_token = state.owner_token;
-                    if (!serverWish.translationId && cleanTrans) serverWish.translationId = cleanTrans;
-                    if (!serverWish.grammarNoteId && cleanNote) serverWish.grammarNoteId = cleanNote;
-                    state.wishes = [serverWish].concat(state.wishes.filter(w => w.id !== serverWish.id));
-                    state.lastName = cleanName === 'Anonim' ? '' : cleanName;
-                    persist();
-                    return serverWish;
-                  }
+          if (sbClient && (canReadOnline || hasWriteAuth)) {
+            let hasSession = hasWriteAuth || await ensureAuth();
+            if (!hasSession) {
+              hasSession = await ensureAuth({ forceRefresh: true });
+            }
+            if (!hasSession) {
+              throw makeServerRejectionError({
+                code: 'AUTH_REQUIRED',
+                userMessage: SUPABASE_ERROR_CODES.AUTH_REQUIRED
+              });
+            }
+            const callCreate = () => withTimeout(
+              sbClient.rpc('create_wish', {
+                p_tense_type: toDbTense(localTense),
+                p_text: cleanText,
+                p_author_name: cleanName,
+                p_translation_id: cleanTrans || null,
+                p_grammar_note_id: cleanNote || null
+              }),
+              sbTimeoutMs,
+              'CREATE_TIMEOUT'
+            );
+            try {
+              let rpcRes = await callCreate();
+              if (rpcRes && rpcRes.error) {
+                const firstErr = mapSupabaseError(rpcRes.error);
+                if (isAuthErrorCode(firstErr.code)) {
+                  const refreshed = await ensureAuth({ forceRefresh: true });
+                  if (refreshed) rpcRes = await callCreate();
                 }
-              } catch (err) {
-                if (err && err.code && SUPABASE_ERROR_CODES[err.code]) throw err;
-                console.warn('Pulau Harapan: Koneksi lambat — harapan disimpan secara lokal.');
               }
+              if (rpcRes && rpcRes.error) {
+                const mappedErr = mapSupabaseError(rpcRes.error);
+                if (mappedErr.isNetworkError) {
+                  canReadOnline = false;
+                  syncModeFromFlags();
+                  console.warn('Pulau Harapan: Koneksi terputus saat mengirim — harapan disimpan lokal.');
+                } else {
+                  if (isAuthErrorCode(mappedErr.code)) {
+                    hasWriteAuth = false;
+                    syncModeFromFlags();
+                  }
+                  throw makeServerRejectionError(mappedErr);
+                }
+              } else {
+                const row = extractRpcRows(rpcRes && rpcRes.data)[0];
+                const serverWish = row ? mapDbRowToWish(row) : null;
+                if (!serverWish || !isUuid(serverWish.id)) {
+                  throw makeServerRejectionError({
+                    code: 'SERVER_ERROR',
+                    userMessage: 'Server tidak mengembalikan konfirmasi harapan yang valid.'
+                  });
+                }
+                canReadOnline = true;
+                hasWriteAuth = true;
+                syncModeFromFlags();
+                serverWish.is_mine = true;
+                serverWish.has_cheered = false;
+                serverWish.synced = true;
+                serverWish.owner_token = state.owner_token;
+                if (!serverWish.translationId && cleanTrans) serverWish.translationId = cleanTrans;
+                if (!serverWish.grammarNoteId && cleanNote) serverWish.grammarNoteId = cleanNote;
+                state.wishes = sortWishesNewestFirst([serverWish].concat(state.wishes.filter(w => w.id !== serverWish.id)));
+                state.lastName = cleanName === 'Anonim' ? '' : cleanName;
+                persist();
+                return serverWish;
+              }
+            } catch (err) {
+              if (err && err.isServerRejection) throw err;
+              if (!isLikelyNetworkError(err)) {
+                throw makeServerRejectionError(mapSupabaseError(err));
+              }
+              canReadOnline = false;
+              syncModeFromFlags();
+              console.warn('Pulau Harapan: Koneksi lambat — harapan disimpan secara lokal.');
             }
           }
 
-          // Automatic offline localStorage fallback
+          // Offline localStorage fallback ONLY when unconfigured, SDK missing, or genuine network failure
+          const nowIso = new Date().toISOString();
           const localWish = normalizeWish({
             id: 'w_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 6),
             name: cleanName,
@@ -3403,7 +3676,8 @@
             is_sample: false,
             synced: false,
             likes: 0,
-            created_at: new Date().toISOString().slice(0, 10),
+            created_at: nowIso.slice(0, 10),
+            created_at_iso: nowIso,
             spirit_reply_id: p.spirit_reply_id || 'sp_peace',
             translationId: cleanTrans,
             grammarNoteId: cleanNote
@@ -3425,16 +3699,22 @@
 
           cheeringInFlight.add(wishId);
           try {
-            if (sbClient && storageMode === 'online' && isUuid(wishId) && !target.is_sample) {
-              const hasSession = authReady || await ensureAuth();
+            if (sbClient && canReadOnline && isUuid(wishId) && !target.is_sample) {
+              let hasSession = hasWriteAuth || await ensureAuth();
+              if (!hasSession) hasSession = await ensureAuth({ forceRefresh: true });
               if (hasSession) {
-                const rpcRes = await withTimeout(
+                const callCheer = () => withTimeout(
                   sbClient.rpc('cheer_wish', { p_wish_id: wishId }),
                   sbTimeoutMs,
                   'CHEER_TIMEOUT'
                 );
+                let rpcRes = await callCheer();
+                if (rpcRes && rpcRes.error && isAuthErrorCode(mapSupabaseError(rpcRes.error).code)) {
+                  const refreshed = await ensureAuth({ forceRefresh: true });
+                  if (refreshed) rpcRes = await callCheer();
+                }
                 if (rpcRes && !rpcRes.error && rpcRes.data) {
-                  const row = Array.isArray(rpcRes.data) ? rpcRes.data[0] : rpcRes.data;
+                  const row = extractRpcRows(rpcRes.data)[0];
                   const srvCount = Math.max(0, Number(row && row.cheers_count) || (target.likes + 1));
                   target.likes = srvCount;
                   target.cheers_count = srvCount;
@@ -3444,7 +3724,7 @@
                   return target;
                 }
                 if (rpcRes && rpcRes.error) {
-                  console.warn('Pulau Harapan: Dukungan belum tersinkron — diperbarui secara lokal.');
+                  console.warn('Pulau Harapan: Dukungan belum tersinkron ke server.');
                 }
               }
             }
@@ -3469,24 +3749,30 @@
             return { reported: false, already_reported: true, userMessage: 'Kamu sudah melaporkan harapan ini sebelumnya.' };
           }
           const cleanReason = String(reason || 'Lainnya').trim().slice(0, 64) || 'Lainnya';
-          if (!sbClient || storageMode !== 'online') {
+          if (!sbClient || !canReadOnline) {
             return { reported: false, already_reported: false, offline: true, userMessage: 'Mode Offline: laporan hanya bisa dikirim saat online.' };
           }
-          const hasSession = authReady || await ensureAuth();
+          let hasSession = hasWriteAuth || await ensureAuth();
+          if (!hasSession) hasSession = await ensureAuth({ forceRefresh: true });
           if (!hasSession) {
-            return { reported: false, already_reported: false, offline: true, userMessage: 'Sesi anonim belum siap. Coba lagi saat online.' };
+            return { reported: false, already_reported: false, code: 'AUTH_REQUIRED', userMessage: SUPABASE_ERROR_CODES.AUTH_REQUIRED };
           }
+          const callReport = () => withTimeout(
+            sbClient.rpc('report_wish', { p_wish_id: wishId, p_reason: cleanReason }),
+            sbTimeoutMs,
+            'REPORT_TIMEOUT'
+          );
           try {
-            const rpcRes = await withTimeout(
-              sbClient.rpc('report_wish', { p_wish_id: wishId, p_reason: cleanReason }),
-              sbTimeoutMs,
-              'REPORT_TIMEOUT'
-            );
+            let rpcRes = await callReport();
+            if (rpcRes && rpcRes.error && isAuthErrorCode(mapSupabaseError(rpcRes.error).code)) {
+              const refreshed = await ensureAuth({ forceRefresh: true });
+              if (refreshed) rpcRes = await callReport();
+            }
             if (rpcRes && rpcRes.error) {
               const mappedErr = mapSupabaseError(rpcRes.error);
               return { reported: false, already_reported: false, code: mappedErr.code, userMessage: mappedErr.userMessage };
             }
-            const data = Array.isArray(rpcRes && rpcRes.data) ? rpcRes.data[0] : (rpcRes && rpcRes.data);
+            const data = extractRpcRows(rpcRes && rpcRes.data)[0];
             if (!state.reportedIds.includes(wishId)) {
               state.reportedIds.push(wishId);
               persist();
@@ -3514,15 +3800,21 @@
             : Boolean(target.is_mine === true);
           if (!allowedLocal) return { deleted: false, reason: 'forbidden' };
 
-          if (sbClient && storageMode === 'online' && isUuid(wishId) && !target.is_sample) {
-            const hasSession = authReady || await ensureAuth();
-            if (!hasSession) return { deleted: false, reason: 'auth_required', userMessage: 'Sesi anonim belum siap. Coba lagi nanti.' };
+          if (sbClient && canReadOnline && isUuid(wishId) && !target.is_sample) {
+            let hasSession = hasWriteAuth || await ensureAuth();
+            if (!hasSession) hasSession = await ensureAuth({ forceRefresh: true });
+            if (!hasSession) return { deleted: false, reason: 'AUTH_REQUIRED', userMessage: SUPABASE_ERROR_CODES.AUTH_REQUIRED };
+            const callDelete = () => withTimeout(
+              sbClient.rpc('delete_own_wish', { p_wish_id: wishId }),
+              sbTimeoutMs,
+              'DELETE_TIMEOUT'
+            );
             try {
-              const rpcRes = await withTimeout(
-                sbClient.rpc('delete_own_wish', { p_wish_id: wishId }),
-                sbTimeoutMs,
-                'DELETE_TIMEOUT'
-              );
+              let rpcRes = await callDelete();
+              if (rpcRes && rpcRes.error && isAuthErrorCode(mapSupabaseError(rpcRes.error).code)) {
+                const refreshed = await ensureAuth({ forceRefresh: true });
+                if (refreshed) rpcRes = await callDelete();
+              }
               if (rpcRes && rpcRes.error) {
                 const mappedErr = mapSupabaseError(rpcRes.error);
                 return { deleted: false, reason: mappedErr.code, userMessage: mappedErr.userMessage };
@@ -3564,6 +3856,7 @@
       STORAGE_KEY_3D, LEGACY_KEY_V2, LEGACY_KEY_V1, SERVER_CFG_KEY,
       CREATOR_CREDIT, getCreatorCreditDisplay,
       ALLOW_SERVER_OVERRIDE, SUPABASE_CONFIG, isSupabaseConfigured, isSecretSupabaseKey, resolveSupabaseConfig,
+      AUTH_TIMEOUT_MS, AUTH_RETRY_BACKOFF_MS, AUTH_DIAG_HINTS, classifyAuthFailure,
       isUuid, toDbTense, fromDbTense, mapSupabaseError,
       AREAS, TENSES, CATEGORY_RULES_ID, JAPAN_LADDER, IRREGULAR_V3_LIST, LEARNING_LESSONS,
       SPIRIT_REPLIES, SAMPLE_WISHES, NPCS, BENCH_SPOTS, POND_CENTER, PIER_BOUNDS, SOLID_CIRCLES,
@@ -7146,7 +7439,7 @@
 
     const playerPos = { x: 0, z: 9.6, yaw: Math.PI };
     await wishLoader.setProgress(90, 'Memuat bank harapan & karakter...');
-    await storage.init();
+    await storage.init({ awaitAuth: false });
     let player = null;
     function spawnPlayerAvatar(gender) {
       if (player) scene.remove(player.group);
@@ -7284,30 +7577,86 @@
     }
     function syncStorageBadge() {
       const badge = document.getElementById('drawer-sync-badge');
+      const retryBtn = document.getElementById('btn-retry-auth');
+      const hintEl = document.getElementById('drawer-sync-hint');
       if (!badge) return;
-      const isOnline = storage.getStorageMode() === 'online';
-      badge.classList.toggle('online', isOnline);
-      badge.textContent = isOnline ? 'Online • Tersinkron' : 'Mode Offline (Tersimpan Lokal)';
+      const st = storage.getSyncStatus();
+      const mode = st.mode;
+      badge.classList.toggle('online', mode === 'online');
+      badge.classList.toggle('readonly', mode === 'read_only');
+      if (mode === 'online') {
+        badge.textContent = 'Online • Tersinkron';
+      } else if (mode === 'read_only') {
+        badge.textContent = st.lastAuthCode
+          ? `Baca Online • Belum Bisa Kirim (${st.lastAuthCode})`
+          : 'Baca Online • Belum Bisa Kirim';
+      } else {
+        badge.textContent = st.lastAuthCode
+          ? `Mode Offline (${st.lastAuthCode})`
+          : 'Mode Offline (Tersimpan Lokal)';
+      }
+      if (retryBtn) {
+        const showRetry = Boolean(st.configured && !st.hasWriteAuth);
+        retryBtn.hidden = !showRetry;
+        if (!retryBtn.disabled) retryBtn.textContent = 'Coba Lagi';
+      }
+      if (hintEl) {
+        const showHint = Boolean(st.configured && !st.hasWriteAuth && st.lastAuthHint);
+        hintEl.hidden = !showHint;
+        hintEl.textContent = showHint ? st.lastAuthHint : '';
+      }
     }
     storage.onModeChange(syncStorageBadge);
+    const retryAuthBtnEl = document.getElementById('btn-retry-auth');
+    if (retryAuthBtnEl) {
+      retryAuthBtnEl.addEventListener('click', async () => {
+        if (retryAuthBtnEl.disabled) return;
+        retryAuthBtnEl.disabled = true;
+        retryAuthBtnEl.textContent = 'Menghubungkan...';
+        try {
+          const ok = await storage.ensureAuth({ forceRetry: true });
+          if (ok) {
+            showToast('Sesi kirim aktif — harapan kini bisa tersinkron.', 3000);
+          } else {
+            const st = storage.getSyncStatus();
+            showToast(st.lastAuthHint || 'Sesi kirim belum aktif.', 3400);
+          }
+        } finally {
+          retryAuthBtnEl.disabled = false;
+          retryAuthBtnEl.textContent = 'Coba Lagi';
+          syncStorageBadge();
+        }
+      });
+    }
 
     async function rebuildWishTags(shuffle = false, opts = {}) {
       if (shuffle) tagSeed = Math.floor(Math.random() * 100000);
-      const reqLimit = opts && opts.limit ? opts.limit : 120;
+      const isRandomPull = Boolean(opts && opts.random);
+      const reqLimit = opts && opts.limit ? opts.limit : 100;
       const all = await storage.listWishes({
         limit: reqLimit,
         refresh: Boolean(opts && opts.refresh),
-        random: Boolean(opts && opts.random)
+        random: isRandomPull
       });
       clearWishTags();
       if (!all.length) return { loaded: 0, displayed: 0 };
       const rand = mulberry32(tagSeed);
-      const pool = all.slice().sort(() => rand() - 0.5);
-      // Always keep the player's newest wish visible on the tree when present
       const ownNewest = (latestWishId && storage.getState().wishes.find(w => w.id === latestWishId))
         || storage.getState().wishes.find(w => storage.isOwnWish(w));
+      let pool;
+      if (isRandomPull) {
+        pool = all.slice().sort(() => rand() - 0.5);
+      } else {
+        // Prioritize newest non-seed server wishes first, then unsynced local, then samples
+        const nonSeedServer = all.filter(w => !w.is_sample && !storage.isLocalUnsyncedWish(w));
+        const localUnsynced = all.filter(w => !w.is_sample && storage.isLocalUnsyncedWish(w));
+        const samples = all.filter(w => w.is_sample).sort(() => rand() - 0.5);
+        pool = nonSeedServer.concat(localUnsynced, samples);
+      }
       if (ownNewest && !pool.some(w => w.id === ownNewest.id)) {
         pool.unshift(ownNewest);
+      } else if (ownNewest && pool.length > MAX_TREE_TAGS) {
+        pool = [ownNewest].concat(pool.filter(w => w.id !== ownNewest.id));
       }
       const count = Math.min(MAX_TREE_TAGS, Math.max(Math.min(24, pool.length), pool.length));
       for (let i = 0; i < count; i++) {
@@ -12060,8 +12409,25 @@
       submitInFlight = true;
       btn.disabled = true;
       const origLabel = btn.textContent;
-      btn.textContent = 'Mengirim...';
       try {
+        const syncBefore = storage.getSyncStatus();
+        if (syncBefore.configured && syncBefore.canReadOnline && !syncBefore.hasWriteAuth) {
+          btn.textContent = 'Menghubungkan...';
+          const okAuth = await storage.ensureAuth();
+          syncStorageBadge();
+          if (okAuth) {
+            showToast('Sesi kirim aktif — harapan kini bisa tersinkron.', 2800);
+          } else {
+            const stAfter = storage.getSyncStatus();
+            const fb = document.getElementById('write-feedback');
+            fb.className = 'feedback-box show err';
+            fb.textContent = stAfter.lastAuthCode
+              ? `${stAfter.lastAuthHint} (${stAfter.lastAuthCode})`
+              : 'Sesi kirim belum aktif di server. Coba lagi sebentar.';
+            return;
+          }
+        }
+        btn.textContent = 'Mengirim...';
         const finalTense = res.detected_tense !== 'unclear' ? res.detected_tense : sel;
         const wish = await storage.createWish({
           author_name: name,
@@ -12348,7 +12714,14 @@
         top.append(left, dt);
         const msg = document.createElement('p'); msg.className = 'wish-msg'; msg.textContent = `"${w.message}"`;
         const foot = document.createElement('div'); foot.className = 'wish-item-foot';
-        const au = document.createElement('span'); au.textContent = `— ${w.name || 'Anonim'}${w.is_sample ? ' (contoh)' : ''}`;
+        const au = document.createElement('span');
+        au.textContent = `— ${w.name || 'Anonim'}${w.is_sample ? ' (contoh)' : ''}`;
+        if (!w.is_sample && storage.isLocalUnsyncedWish(w)) {
+          const localTag = document.createElement('span');
+          localTag.className = 'wish-local-badge';
+          localTag.textContent = 'Lokal • Belum terkirim';
+          au.appendChild(localTag);
+        }
         const acts = document.createElement('div'); acts.style.cssText = 'display:flex;gap:5px;align-items:center;';
         const rb = document.createElement('button'); rb.type = 'button'; rb.className = 'ui-btn'; rb.style.cssText = 'padding:4px 8px;font-size:11.5px;';
         rb.textContent = `Baca (${w.likes})`; rb.addEventListener('click', () => { closeOverlay('drawer-wishes'); openReadModal(w); });
@@ -13297,7 +13670,7 @@
     await wishLoader.setProgress(98, 'Menyiapkan cahaya & tampilan awal...');
     applyTimeOfDay(timeOfDay, true);
     applyGraphicsPreset(graphicsQuality, { save: false, notify: false });
-    await rebuildWishTags(false, { refresh: true, limit: 80 });
+    await rebuildWishTags(false, { refresh: true, limit: 100 });
     syncStorageBadge();
     updateAreaHud();
     if (wishLoader.getSelectedGender() !== playerGender) spawnPlayerAvatar(wishLoader.getSelectedGender());

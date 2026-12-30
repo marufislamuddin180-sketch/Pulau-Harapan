@@ -275,3 +275,231 @@ test('Supabase Backend Adapter tense mapping, 5 exact RPCs, Anonymous Auth & off
     true
   );
 });
+
+test('Supabase sync audit fixes: read_only mode, strict RPC errors, auth retry, single-row return & override lock', async () => {
+  const Core = loadCore();
+  assert.equal(Core.ALLOW_SERVER_OVERRIDE, false, 'ALLOW_SERVER_OVERRIDE must stay false in production');
+
+  // Stale wish_island_supabase_cfg_v1 must be ignored when ALLOW_SERVER_OVERRIDE is false
+  const staleCfgStore = makeMemStore({
+    [Core.SERVER_CFG_KEY]: JSON.stringify({ url: 'https://nama-proyek.supabase.co', publishableKey: 'sb_publishable_stale' })
+  });
+  const resolved = Core.resolveSupabaseConfig(staleCfgStore, Core.SUPABASE_CONFIG);
+  assert.equal(resolved.source, 'default');
+  assert.equal(resolved.config.url, Core.SUPABASE_CONFIG.url);
+
+  // Read-only mode: signInAnonymously fails, yet list_public_wishes still pulls fresh newest-first rows
+  const roUuidNew = '22222222-3333-4444-8555-666666666666';
+  const roUuidOld = '33333333-4444-4555-8666-777777777777';
+  const roCalls: Array<{ name: string; args: any }> = [];
+  const roClient = {
+    auth: {
+      getSession: async () => ({ data: { session: null } }),
+      signInAnonymously: async () => ({ data: { session: null }, error: { message: 'Anonymous sign-ins are disabled' } })
+    },
+    async rpc(name: string, args: any) {
+      roCalls.push({ name, args });
+      if (name === 'list_public_wishes') {
+        return {
+          data: [
+            { id: roUuidOld, author_name: 'Bima', tense_type: 'will', text: 'I will read tonight.', cheers_count: 1, created_at: '2026-12-28T09:00:00Z', is_mine: false, has_cheered: false },
+            { id: roUuidNew, author_name: 'Sari', tense_type: 'hope_wish', text: 'I hope I will pass.', cheers_count: 0, created_at: '2026-12-28T18:30:00Z', is_mine: false, has_cheered: false }
+          ],
+          error: null
+        };
+      }
+      return { data: null, error: { message: 'AUTH_REQUIRED' } };
+    }
+  };
+  const roStore = makeMemStore();
+  const sRo = Core.createStorageAdapter(roStore, {
+    supabaseConfig: { url: 'https://example.supabase.co', publishableKey: 'sb_publishable_test' },
+    createClientFactory: async () => roClient
+  });
+  const roInit = await sRo.init();
+  assert.equal(roInit.mode, 'read_only');
+  assert.equal(roInit.canReadOnline, true);
+  assert.equal(roInit.hasWriteAuth, false);
+
+  // First listWishes() without refresh:true MUST pull fresh limit 100, p_random:false and sort newest-first
+  const roList = await sRo.listWishes();
+  assert.deepEqual(Object.assign({}, roCalls[0].args), { p_limit: 100, p_tense_type: null, p_random: false });
+  assert.equal(roList[0].id, roUuidNew);
+  assert.equal(roList[1].id, roUuidOld);
+
+  // createWish in read_only mode MUST throw AUTH_REQUIRED and NOT silently save locally
+  const countBefore = sRo.getState().wishes.length;
+  await assert.rejects(
+    () => sRo.createWish({ author_name: 'Sari', text: 'I will stay brave.', tense: 'will' }),
+    (err: any) => err && err.code === 'AUTH_REQUIRED' && /Anonymous Sign-Ins/i.test(err.userMessage)
+  );
+  assert.equal(sRo.getState().wishes.length, countBefore);
+
+  // Auth retry once on AUTH_REQUIRED, single-row create_wish return shape, strict RPC errors, and genuine network fallback
+  let authAttempts = 0;
+  let createMode: 'auth_then_ok' | 'pgrst202' | 'code_42501' | 'pii' | 'network' = 'auth_then_ok';
+  let firstCreateCall = true;
+  const singleUuid = '44444444-5555-4666-8777-888888888888';
+  const retryClient = {
+    auth: {
+      getSession: async () => ({ data: { session: { user: { id: 'u-1' } } } }),
+      signInAnonymously: async () => {
+        authAttempts++;
+        return { data: { session: { user: { id: 'u-2' } } }, error: null };
+      }
+    },
+    async rpc(name: string, args: any) {
+      if (name === 'list_public_wishes') return { data: [], error: null };
+      if (name === 'create_wish') {
+        if (createMode === 'auth_then_ok' && firstCreateCall) {
+          firstCreateCall = false;
+          return { data: null, error: { code: '42501', message: 'AUTH_REQUIRED' } };
+        }
+        if (createMode === 'auth_then_ok') {
+          return {
+            data: {
+              id: singleUuid, author_name: args.p_author_name, tense_type: args.p_tense_type,
+              text: args.p_text, translation_id: args.p_translation_id, grammar_note_id: args.p_grammar_note_id,
+              cheers_count: 0, created_at: '2026-12-29T10:00:00Z', is_mine: true, has_cheered: false
+            },
+            error: null
+          };
+        }
+        if (createMode === 'pgrst202') return { data: null, error: { code: 'PGRST202', message: 'Function not found' } };
+        if (createMode === 'code_42501') return { data: null, error: { code: '42501', message: 'permission denied' } };
+        if (createMode === 'pii') return { data: null, error: { message: 'PII_OR_LINK_DETECTED' } };
+        if (createMode === 'network') throw new TypeError('Failed to fetch');
+      }
+      return { data: null, error: null };
+    }
+  };
+  const sRetry = Core.createStorageAdapter(makeMemStore(), {
+    supabaseConfig: { url: 'https://example.supabase.co', publishableKey: 'sb_publishable_test' },
+    createClientFactory: async () => retryClient
+  });
+  await sRetry.init();
+  const createdSingle = await sRetry.createWish({ author_name: 'Nia', text: 'I will keep learning English.', tense: 'will' });
+  assert.equal(authAttempts, 1, 'Should retry anonymous auth once on AUTH_REQUIRED/42501');
+  assert.equal(createdSingle.id, singleUuid);
+  assert.equal(createdSingle.synced, true);
+
+  createMode = 'pgrst202';
+  await assert.rejects(() => sRetry.createWish({ text: 'I will finish soon.', tense: 'will' }), /belum sesuai versi terbaru/i);
+
+  createMode = 'code_42501';
+  await assert.rejects(() => sRetry.createWish({ text: 'I will finish soon.', tense: 'will' }), /Anonymous Sign-Ins/i);
+
+  createMode = 'pii';
+  await assert.rejects(() => sRetry.createWish({ text: 'I will email test@mail.com.', tense: 'will' }), /tautan, email, atau nomor telepon/i);
+
+  // Genuine network error falls back cleanly with synced: false & savedOffline: true
+  createMode = 'network';
+  const offlineFallback = await sRetry.createWish({ author_name: 'Nia', text: 'I will stay hopeful offline.', tense: 'will' });
+  assert.equal(offlineFallback.savedOffline, true);
+  assert.equal(offlineFallback.synced, false);
+  assert.equal(sRetry.isLocalUnsyncedWish(offlineFallback), true);
+  assert.equal(sRetry.getStorageMode(), 'offline');
+});
+
+test('Resilient anonymous auth: single-flight, 10s timeout, 1 transient retry, allowlisted codes, non-blocking init & blocked localStorage', async () => {
+  const Core = loadCore();
+  assert.equal(Core.AUTH_TIMEOUT_MS, 10000);
+  assert.equal(Core.AUTH_RETRY_BACKOFF_MS, 1200);
+
+  // Strict allowlisted diagnostic code classification
+  assert.equal(Core.classifyAuthFailure({ message: 'anonymous_provider_disabled' }), 'AUTH_DISABLED');
+  assert.equal(Core.classifyAuthFailure({ status: 429, message: 'Too many requests' }), 'RATE_LIMIT');
+  assert.equal(Core.classifyAuthFailure({ message: 'over_request_rate_limit' }), 'RATE_LIMIT');
+  assert.equal(Core.classifyAuthFailure({ message: 'captcha verification failed' }), 'CAPTCHA_ON');
+  assert.equal(Core.classifyAuthFailure(new Error('AUTH_TIMEOUT')), 'TIMEOUT');
+  assert.equal(Core.classifyAuthFailure(new TypeError('Failed to fetch')), 'NETWORK_ERR');
+  assert.equal(Core.classifyAuthFailure({ message: 'some raw JWT eyJhbGciOi...' }), 'AUTH_ERR');
+
+  // Single-flight deduplication: 3 concurrent ensureAuth() calls fire ONLY 1 signInAnonymously()
+  let sfCalls = 0;
+  let resolveSf!: (v: any) => void;
+  const sfClient = {
+    auth: {
+      getSession: async () => ({ data: { session: null } }),
+      signInAnonymously: () => new Promise(res => { sfCalls++; resolveSf = res; })
+    },
+    async rpc() { return { data: [], error: null }; }
+  };
+  const sSf = Core.createStorageAdapter(makeMemStore(), {
+    supabaseConfig: { url: 'https://example.supabase.co', publishableKey: 'sb_publishable_test' },
+    createClientFactory: async () => sfClient,
+    authRetryBackoffMs: 0
+  });
+  const initRes = await sSf.init({ awaitAuth: false });
+  assert.equal(initRes.mode, 'read_only', 'Non-blocking init returns immediately while auth is still in flight');
+  assert.equal(sSf.getSyncStatus().authInFlight, true);
+  const p1 = sSf.ensureAuth();
+  const p2 = sSf.ensureAuth({ forceRetry: true });
+  await new Promise(r => setTimeout(r, 0));
+  assert.equal(sfCalls, 1, 'Concurrent calls must share one single-flight auth promise');
+  resolveSf({ data: { session: { user: { id: 'anon-sf' } } }, error: null });
+  const results = await Promise.all([p1, p2]);
+  assert.deepEqual(results, [true, true]);
+  assert.equal(sSf.getStorageMode(), 'online');
+  assert.equal(sSf.getSyncStatus().lastAuthCode, '');
+
+  // Transient NETWORK_ERR retries exactly ONCE and succeeds on attempt 2
+  let netAttempts = 0;
+  const sNet = Core.createStorageAdapter(makeMemStore(), {
+    supabaseConfig: { url: 'https://example.supabase.co', publishableKey: 'sb_publishable_test' },
+    authRetryBackoffMs: 5,
+    createClientFactory: async () => ({
+      auth: {
+        getSession: async () => ({ data: { session: null } }),
+        signInAnonymously: async () => {
+          netAttempts++;
+          if (netAttempts === 1) throw new TypeError('Failed to fetch');
+          return { data: { session: { user: { id: 'anon-net' } } }, error: null };
+        }
+      },
+      async rpc() { return { data: [], error: null }; }
+    })
+  });
+  await sNet.init();
+  assert.equal(netAttempts, 2, 'Transient NETWORK_ERR must auto-retry once');
+  assert.equal(sNet.getStorageMode(), 'online');
+
+  // Non-transient codes (AUTH_DISABLED, RATE_LIMIT, CAPTCHA_ON) must NOT auto-retry (1 attempt only)
+  for (const [errObj, expectedCode] of [
+    [{ message: 'anonymous sign-ins are disabled' }, 'AUTH_DISABLED'],
+    [{ status: 429, message: 'rate_limit' }, 'RATE_LIMIT'],
+    [{ message: 'captcha required' }, 'CAPTCHA_ON']
+  ] as const) {
+    let attempts = 0;
+    const sFail = Core.createStorageAdapter(makeMemStore(), {
+      supabaseConfig: { url: 'https://example.supabase.co', publishableKey: 'sb_publishable_test' },
+      authRetryBackoffMs: 5,
+      createClientFactory: async () => ({
+        auth: {
+          getSession: async () => ({ data: { session: null } }),
+          signInAnonymously: async () => {
+            attempts++;
+            return { data: { session: null }, error: errObj };
+          }
+        },
+        async rpc() { return { data: [], error: null }; }
+      })
+    });
+    await sFail.init();
+    assert.equal(attempts, 1, `${expectedCode} must not auto-retry`);
+    assert.equal(sFail.getSyncStatus().lastAuthCode, expectedCode);
+    assert.equal(sFail.getStorageMode(), 'read_only');
+  }
+
+  // Blocked localStorage must never crash createStorageAdapter
+  const blockedStore = {
+    getItem() { throw new Error('SecurityError'); },
+    setItem() { throw new Error('SecurityError'); },
+    removeItem() { throw new Error('SecurityError'); }
+  };
+  const sBlocked = Core.createStorageAdapter(blockedStore, {
+    supabaseConfig: { url: 'ISI_OFFLINE', publishableKey: 'ISI_OFFLINE' }
+  });
+  assert.equal((await sBlocked.init()).mode, 'offline');
+  assert.ok((await sBlocked.listWishes()).length > 0);
+});
