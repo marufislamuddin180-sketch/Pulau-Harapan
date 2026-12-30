@@ -3126,7 +3126,7 @@
       thrown.isServerRejection = true;
       return thrown;
     }
-    function withTimeout(promise, ms, label) {
+function withTimeout(promise, ms, label) {
   let timer = null;
   return Promise.race([
     Promise.resolve(promise).finally(() => { if (timer !== null) clearTimeout(timer); }),
