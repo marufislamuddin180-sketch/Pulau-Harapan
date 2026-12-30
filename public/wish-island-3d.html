@@ -2190,6 +2190,7 @@
     const MAX_TREE_TAGS = 48;
 
     // ---------- Konfigurasi Supabase (kosong / 'ISI_...' = Mode Offline localStorage) ----------
+    const ALLOW_SERVER_OVERRIDE = false;
     const SUPABASE_CONFIG = {
       url: 'https://awvkfslqdpztqhrpaybn.supabase.co',
       publishableKey: 'sb_publishable_tc_uIn8LbHq0sToziEXApg_UGtGz3Ky'
@@ -2930,8 +2931,10 @@
       }
     }
     function resolveSupabaseConfig(store, fallbackCfg) {
-      const override = readServerConfigOverride(store);
-      if (override) return { config: override, source: 'override' };
+      if (ALLOW_SERVER_OVERRIDE) {
+        const override = readServerConfigOverride(store);
+        if (override) return { config: override, source: 'override' };
+      }
       const base = fallbackCfg || SUPABASE_CONFIG;
       if (base && !isSecretSupabaseKey(base.publishableKey) && isSupabaseConfigured(base)) {
         return { config: { url: base.url.trim(), publishableKey: base.publishableKey.trim() }, source: 'default' };
@@ -2966,6 +2969,7 @@
       INVALID_TENSE: 'Kategori pola kalimat tidak valid.',
       INVALID_LENGTH: 'Panjang kalimat harus 6–220 karakter.',
       PROFANITY_DETECTED: 'Kalimat atau nama panggilan mengandung kata yang kurang pantas.',
+      PII_OR_LINK_DETECTED: 'Hindari menulis tautan, email, atau nomor telepon pada harapan publik.',
       COOLDOWN_ACTIVE: 'Tunggu sebentar (~20 detik) sebelum menerbangkan harapan berikutnya.',
       RATE_LIMIT_REACHED: 'Batas pengiriman per jam tercapai. Coba lagi nanti.',
       CANNOT_REPORT_OWN: 'Kamu tidak bisa melaporkan harapanmu sendiri.',
@@ -3174,9 +3178,9 @@
           synced: true,
           owner_token: row.is_mine ? state.owner_token : '',
           spirit_reply_id: row.tense_type === 'going_to' ? 'sp_plan'
-            : row.tense_type === 'present_continuous' ? 'sp_sched'
-            : row.tense_type === 'future_continuous' ? 'sp_journey'
-            : row.tense_type === 'future_perfect' ? 'sp_done'
+            : row.tense_type === 'present_continuous' ? 'sp_schedule'
+            : row.tense_type === 'future_continuous' ? 'sp_cloud'
+            : row.tense_type === 'future_perfect' ? 'sp_cloud'
             : row.tense_type === 'hope_wish' ? 'sp_hope' : 'sp_will'
         });
         if (norm && norm.has_cheered && !state.cheeredIds.includes(norm.id)) {
@@ -3223,11 +3227,11 @@
             return true;
           }
           authReady = false;
-          console.warn('Pulau Harapan: Anonymous Auth tidak aktif/gagal — beralih ke Mode Offline.', anonRes && anonRes.error ? anonRes.error.message : '');
+          console.warn('Pulau Harapan: Sesi anonim belum aktif — berjalan dalam Mode Offline.');
           return false;
-        } catch (err) {
+        } catch (_) {
           authReady = false;
-          console.warn('Pulau Harapan: Tidak dapat memulai sesi anonim — Mode Offline aktif.', err && err.message ? err.message : '');
+          console.warn('Pulau Harapan: Tidak dapat memulai sesi anonim — Mode Offline aktif.');
           return false;
         }
       }
@@ -3248,11 +3252,11 @@
             }
             setStorageMode('online');
             return { mode: 'online', configured: true };
-          } catch (err) {
+          } catch (_) {
             sbClient = null;
             authReady = false;
             setStorageMode('offline');
-            console.warn('Pulau Harapan: Gagal memuat Supabase — berjalan dalam Mode Offline.', err && err.message ? err.message : '');
+            console.warn('Pulau Harapan: Layanan sinkronisasi belum tersedia — berjalan dalam Mode Offline.');
             return { mode: 'offline', configured: true };
           }
         })();
@@ -3320,10 +3324,10 @@
                 return filterLocalWishes(combined.length ? combined : state.wishes, Object.assign({}, o, { limit }));
               }
               if (rpcRes && rpcRes.error) {
-                console.warn('Pulau Harapan: list_public_wishes gagal — memakai cache lokal.', rpcRes.error.message || '');
+                console.warn('Pulau Harapan: Tidak dapat memuat daftar terbaru — memakai cache lokal.');
               }
-            } catch (err) {
-              console.warn('Pulau Harapan: Koneksi tarik data lambat/putus — memakai cache lokal.', err && err.message ? err.message : '');
+            } catch (_) {
+              console.warn('Pulau Harapan: Koneksi lambat atau terputus — memakai cache lokal.');
             }
           }
           return filterLocalWishes(state.wishes, o);
@@ -3363,7 +3367,7 @@
                     thrown.userMessage = mappedErr.userMessage;
                     throw thrown;
                   }
-                  console.warn('Pulau Harapan: create_wish beralih ke penyimpanan lokal.', rpcRes.error.message || '');
+                  console.warn('Pulau Harapan: Pengiriman ke server tertunda — disimpan secara lokal.');
                 } else if (rpcRes && Array.isArray(rpcRes.data) && rpcRes.data[0]) {
                   const serverWish = mapDbRowToWish(rpcRes.data[0]);
                   if (serverWish) {
@@ -3380,7 +3384,7 @@
                 }
               } catch (err) {
                 if (err && err.code && SUPABASE_ERROR_CODES[err.code]) throw err;
-                console.warn('Pulau Harapan: create_wish offline/timeout — disimpan lokal.', err && err.message ? err.message : '');
+                console.warn('Pulau Harapan: Koneksi lambat — harapan disimpan secara lokal.');
               }
             }
           }
@@ -3440,7 +3444,7 @@
                   return target;
                 }
                 if (rpcRes && rpcRes.error) {
-                  console.warn('Pulau Harapan: cheer_wish gagal — memperbarui status lokal.', rpcRes.error.message || '');
+                  console.warn('Pulau Harapan: Dukungan belum tersinkron — diperbarui secara lokal.');
                 }
               }
             }
@@ -3559,7 +3563,7 @@
       WORLD_SIZE, HALF_WORLD, WATER_LEVEL, MAX_TREE_TAGS,
       STORAGE_KEY_3D, LEGACY_KEY_V2, LEGACY_KEY_V1, SERVER_CFG_KEY,
       CREATOR_CREDIT, getCreatorCreditDisplay,
-      SUPABASE_CONFIG, isSupabaseConfigured, isSecretSupabaseKey, resolveSupabaseConfig,
+      ALLOW_SERVER_OVERRIDE, SUPABASE_CONFIG, isSupabaseConfigured, isSecretSupabaseKey, resolveSupabaseConfig,
       isUuid, toDbTense, fromDbTense, mapSupabaseError,
       AREAS, TENSES, CATEGORY_RULES_ID, JAPAN_LADDER, IRREGULAR_V3_LIST, LEARNING_LESSONS,
       SPIRIT_REPLIES, SAMPLE_WISHES, NPCS, BENCH_SPOTS, POND_CENTER, PIER_BOUNDS, SOLID_CIRCLES,
@@ -11677,6 +11681,7 @@
 
     window.addEventListener('keydown', e => {
       if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === 'k') {
+        if (!Core.ALLOW_SERVER_OVERRIDE) return;
         if (gameStarted && !cutscene.active && !telescopeActive && !panoramaActive && !wishLoader.isPortraitLocked()) {
           e.preventDefault();
           openSupabaseSetupModal();
@@ -11770,7 +11775,7 @@
     });
 
     // ---------- Pre-launch: Creator Credits, Compact ? Guide & Dev-Only Atur Server ----------
-    const DEV_SETUP_ENABLED = new URLSearchParams(window.location.search).get('setup') === '1';
+    const DEV_SETUP_ENABLED = Core.ALLOW_SERVER_OVERRIDE && new URLSearchParams(window.location.search).get('setup') === '1';
     let autoSetupShown = false;
     const creditInfo = Core.getCreatorCreditDisplay();
     const loaderCreditEl = document.getElementById('loader-credit-line');
@@ -11798,6 +11803,7 @@
       btnServerSetupEl.addEventListener('click', () => openSupabaseSetupModal());
     }
     function openSupabaseSetupModal() {
+      if (!Core.ALLOW_SERVER_OVERRIDE) return;
       if (!gameStarted || cutscene.active || telescopeActive || panoramaActive || wishLoader.isPortraitLocked()) return;
       const resolved = Core.resolveSupabaseConfig(localStorage, Core.SUPABASE_CONFIG);
       const urlEl = document.getElementById('setup-sb-url');
@@ -11818,6 +11824,7 @@
       openOverlay('modal-server-setup');
     }
     document.getElementById('btn-setup-save').addEventListener('click', () => {
+      if (!Core.ALLOW_SERVER_OVERRIDE) return;
       const url = document.getElementById('setup-sb-url').value.trim();
       const key = document.getElementById('setup-sb-key').value.trim();
       const errEl = document.getElementById('setup-error');
@@ -11842,6 +11849,7 @@
       }
     });
     document.getElementById('btn-setup-reset').addEventListener('click', () => {
+      if (!Core.ALLOW_SERVER_OVERRIDE) return;
       try { localStorage.removeItem(Core.SERVER_CFG_KEY); } catch (_) {}
       window.location.reload();
     });
