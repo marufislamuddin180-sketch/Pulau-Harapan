@@ -765,7 +765,6 @@
     /* Option 1A — Mode Panorama (Minimal Clean Screenshot) */
     body.panorama-mode #hud,
     body.panorama-mode #interact-prompt,
-    body.panorama-mode #cinema-debug-bar,
     body.panorama-mode #toast,
     body.panorama-mode #minimap-panel {
       opacity: 0 !important;
@@ -1186,45 +1185,6 @@
 
     /* ========== Mirror Sanctuary Cutscene Overlays (Zero backdrop-filter) ========== */
     #hud.cutscene-locked { opacity: 0; pointer-events: none; transition: opacity 0.35s ease; }
-    #cinema-debug-bar {
-      position: fixed; left: 14px; top: var(--hud-top-bottom, 64px); z-index: 44;
-      display: flex; align-items: center; flex-wrap: nowrap; gap: 6px; padding: 4px 8px;
-      border-radius: 10px;
-      background: rgba(251, 245, 232, 0.90);
-      border: 1px solid rgba(178, 130, 52, 0.45);
-      box-shadow: 0 5px 16px rgba(34, 24, 20, 0.14);
-      transition: opacity 0.28s ease;
-    }
-    #cinema-debug-bar.hidden { opacity: 0; pointer-events: none; }
-    #cinema-debug-bar .dbg-tag {
-      font-size: 10px; font-weight: 700; letter-spacing: 0.05em;
-      text-transform: uppercase; color: var(--accent-ink); padding: 0 2px;
-    }
-    #cinema-debug-bar button {
-      font: 600 11.5px/1 var(--font-ui);
-      padding: 7px 10px; border-radius: 8px; cursor: pointer;
-      border: 1px solid rgba(110, 76, 48, 0.25);
-      background: #fffaf0; color: var(--ink);
-      transition: transform 0.14s ease, background 0.18s ease, box-shadow 0.18s ease;
-    }
-    #cinema-debug-bar button:hover {
-      background: #ffefc8; transform: translateY(-1px);
-      box-shadow: 0 4px 12px rgba(178, 130, 52, 0.28);
-    }
-    #goddess-state-badge {
-      font: 700 11px/1 ui-monospace, SFMono-Regular, Menlo, monospace;
-      padding: 5px 8px; border-radius: 7px;
-      background: rgba(58, 46, 42, 0.10); color: var(--ink);
-      border: 1px solid rgba(58, 46, 42, 0.18);
-      letter-spacing: 0.02em;
-    }
-    #goddess-state-badge[data-state="RELEASE"],
-    #goddess-state-badge[data-state="ARRIVE"],
-    #goddess-state-badge[data-state="HANDOFF"],
-    #goddess-state-badge[data-state="BLOOM"],
-    #goddess-state-badge[data-state="RETURN"] {
-      background: rgba(132, 192, 158, 0.30); color: #1f4f38; border-color: rgba(74, 140, 108, 0.55);
-    }
 
     #sanctuary-veil {
       position: fixed; inset: 0; z-index: 54;
@@ -1278,8 +1238,7 @@
     body.bell-cinematic #hud .hud-top,
     body.bell-cinematic #hud .hud-bottom-right,
     body.bell-cinematic #hud .key-hint,
-    body.bell-cinematic #hud #interact-prompt,
-    body.bell-cinematic #cinema-debug-bar {
+    body.bell-cinematic #hud #interact-prompt {
       opacity: 0 !important;
       pointer-events: none !important;
       transition: opacity 0.35s ease;
@@ -1428,7 +1387,6 @@
     }
 
     @media (max-width: 720px) {
-      #cinema-debug-bar { top: var(--hud-top-bottom, 132px); left: 8px; right: 8px; flex-wrap: wrap; }
       #btn-sanctuary-skip {
         right: max(12px, env(safe-area-inset-right));
         bottom: max(10px, env(safe-area-inset-bottom));
@@ -1541,11 +1499,6 @@
       border: 1.5px solid rgba(58, 46, 42, 0.24);
       box-shadow: 0 14px 36px rgba(24, 18, 14, 0.26);
     }
-    body.is-mobile-touch #cinema-debug-bar {
-      left: max(12px, env(safe-area-inset-left));
-      right: auto;
-      max-width: calc(100vw - 24px - env(safe-area-inset-left) - env(safe-area-inset-right));
-    }
     .mm-section { display: flex; flex-direction: column; gap: 3px; }
     .mm-label {
       font-size: 9.6px; font-weight: 700; text-transform: uppercase;
@@ -1616,9 +1569,6 @@
     @media (max-width: 519px) {
       #gfx-group { display: none; }
       #btn-gfx-cycle { display: inline-flex; padding: 5px 7px; font-size: 11px; }
-      #cinema-debug-bar { top: var(--hud-top-bottom, 136px); left: 8px; right: 8px; gap: 4px; padding: 4px 6px; }
-      #cinema-debug-bar button { padding: 4px 7px; font-size: 10.5px; }
-      #goddess-state-badge { font-size: 10px; padding: 3px 6px; }
     }
   </style>
 </head>
@@ -1951,12 +1901,6 @@
 
   <div id="toast" role="status" aria-live="polite"></div>
 
-  <!-- Compact Test Trigger Bar for Mirror Sanctuary Cutscene -->
-  <div id="cinema-debug-bar" role="region" aria-label="Mirror Sanctuary Test Controls">
-    <span class="dbg-tag">Sanctuary</span>
-    <button id="btn-test-wish-tree" type="button">Test Mirror Sanctuary</button>
-    <span id="goddess-state-badge" data-state="IDLE" aria-live="polite">IDLE</span>
-  </div>
 
   <!-- Wish Composer Modal (ONLY accessible at Pohon Harapan) -->
   <div id="modal-write" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="write-title">
@@ -2133,11 +2077,6 @@
       <div id="drawer-list" class="drawer-list"></div>
       <div class="drawer-foot">
         <span id="drawer-count">0 kertas</span>
-        <div style="display:flex;gap:6px;">
-          <button id="btn-export-json" class="ui-btn" type="button" style="padding:5px 9px;font-size:11.5px;">Ekspor JSON</button>
-          <button id="btn-import-json" class="ui-btn" type="button" style="padding:5px 9px;font-size:11.5px;">Impor JSON</button>
-          <input id="input-import-file" type="file" accept=".json,application/json" style="display:none;" />
-        </div>
       </div>
     </div>
   </div>
@@ -8172,24 +8111,17 @@ function withTimeout(promise, ms, label) {
     const CUTSCENE_SKIP_GUARD_MS = 450;
     let skipGuardTimer = 0;
 
-    const stateBadgeEl = document.getElementById('goddess-state-badge');
     const sanctuaryVeilEl = document.getElementById('sanctuary-veil');
     const sanctuaryBarTopEl = document.getElementById('sanctuary-bar-top');
     const sanctuaryBarBotEl = document.getElementById('sanctuary-bar-bot');
     const sanctuarySubEl = document.getElementById('sanctuary-subtitle');
     const sanctuarySkipBtn = document.getElementById('btn-sanctuary-skip');
     const hudEl = document.getElementById('hud');
-    const debugBarEl = document.getElementById('cinema-debug-bar');
     const foldStageEl = document.getElementById('fold-stage');
     const foldWrapEl = foldStageEl ? foldStageEl.querySelector('.origami-wrap') : null;
     const origamiPreviewEl = document.getElementById('origami-preview');
 
-    function setSanctuaryBadge(label) {
-      if (stateBadgeEl) {
-        stateBadgeEl.textContent = label;
-        stateBadgeEl.dataset.state = label;
-      }
-    }
+    function setSanctuaryBadge() {}
 
     // Shared disposal helper for cloned cutscene player rigs (skips globally cached materials)
     function disposeCutsceneRig(root) {
@@ -9343,7 +9275,6 @@ function withTimeout(promise, ms, label) {
         if (sanctuarySubEl) sanctuarySubEl.classList.remove('show');
         if (sanctuarySkipBtn) sanctuarySkipBtn.classList.remove('show');
         if (hudEl) hudEl.classList.remove('cutscene-locked');
-        if (debugBarEl) debugBarEl.classList.remove('hidden');
         if (foldStageEl) {
           foldStageEl.classList.remove('show');
           if (foldWrapEl) foldWrapEl.classList.remove('origami-stage-1', 'origami-stage-2');
@@ -9381,7 +9312,6 @@ function withTimeout(promise, ms, label) {
         keys.arrowup = keys.arrowdown = keys.arrowleft = keys.arrowright = false;
         joyVec.x = 0; joyVec.y = 0; dragging = false;
         if (hudEl) hudEl.classList.add('cutscene-locked');
-        if (debugBarEl) debugBarEl.classList.add('hidden');
         if (document.activeElement && typeof document.activeElement.blur === 'function') {
           try { document.activeElement.blur(); } catch (_) {}
         }
@@ -9943,12 +9873,6 @@ function withTimeout(promise, ms, label) {
       return MirrorSanctuaryCutscene.cancel(opts);
     }
     if (sanctuarySkipBtn) sanctuarySkipBtn.addEventListener('click', () => skipMainCutscene({ force: false }));
-    document.getElementById('btn-test-wish-tree').addEventListener('click', () => {
-      unlockAudio();
-      if (cutsceneActive) return;
-      if (!gameStarted) startGame(true);
-      MirrorSanctuaryCutscene.start({ id: 'preview-wish', tense: 'will', message: 'I will keep blooming gently tomorrow.' });
-    });
 
     function startPaperSequence(wish) {
       MirrorSanctuaryCutscene.start(wish);
@@ -11008,7 +10932,6 @@ function withTimeout(promise, ms, label) {
         keys.arrowup = keys.arrowdown = keys.arrowleft = keys.arrowright = false;
         closeTopModal();
         if (hudEl) hudEl.classList.add('cutscene-locked');
-        if (debugBarEl) debugBarEl.classList.add('hidden');
         document.getElementById('interact-prompt')?.classList.remove('show');
 
         resetViewAndMeteors();
@@ -11045,7 +10968,6 @@ function withTimeout(promise, ms, label) {
         savedCamPos = null; savedCamQuat = null;
         if (overlayEl) overlayEl.classList.remove('open');
         if (hudEl) hudEl.classList.remove('cutscene-locked');
-        if (debugBarEl) debugBarEl.classList.remove('hidden');
         if (fadeEl) fadeEl.classList.remove('active');
         phase = 'idle';
         fadeT = 0;
@@ -12855,19 +12777,6 @@ function withTimeout(promise, ms, label) {
     const doShuffle = async () => { await rebuildWishTags(true, { flutter: true, refresh: true, random: true, limit: 45 }); sfxChime(); showToast('Kertas di Pohon Harapan telah diacak!'); };
     document.getElementById('btn-shuffle-drawer').addEventListener('click', doShuffle);
 
-    document.getElementById('btn-export-json').addEventListener('click', () => {
-      const blob = new Blob([storage.exportStateJSON()], { type: 'application/json' });
-      const url = URL.createObjectURL(blob), a = document.createElement('a');
-      a.href = url; a.download = 'pulau-harapan-3d.json'; a.click(); URL.revokeObjectURL(url);
-      showToast('Kertas harapan diekspor ke JSON.');
-    });
-    document.getElementById('btn-import-json').addEventListener('click', () => document.getElementById('input-import-file').click());
-    document.getElementById('input-import-file').addEventListener('change', async e => {
-      const f = e.target.files?.[0]; if (!f) return;
-      try { const added = storage.importStateJSON(await f.text()); await rebuildWishTags(false); renderDrawerList(); showToast(`${added} kertas baru diimpor!`); }
-      catch (_) { showToast('Format JSON tidak valid.'); }
-      e.target.value = '';
-    });
 
     // Bench, Telescope, Gender Switch, HUD Buttons
     function toggleSit(b) {
