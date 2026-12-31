@@ -1048,6 +1048,10 @@
       border-radius: 9px; padding: 8px 10px; font-size: 12px; line-height: 1.45; color: #2e4a2b;
       margin: 8px 0 10px;
     }
+    .learn-footnote {
+      font-size: 10.5px; line-height: 1.35; color: var(--ink-soft);
+      margin: -4px 0 8px; padding: 0 2px;
+    }
     .ladder-box {
       border: 1px solid rgba(58,46,42,0.18); border-radius: 10px;
       background: #fffdf7; padding: 8px 10px; margin-top: 8px;
@@ -2443,11 +2447,11 @@
         guideName: 'Pos Bintang & Harapan', targetTense: 'hope_wish',
         nuanceId: 'Ini adalah Pola Harapan (Hope & Wish), bukan tense baru. Pakai "I hope" untuk hal yang realistis & mungkin terjadi. Pakai "I wish" untuk situasi imajinatif atau hal yang ingin berbeda dari kenyataan sekarang.',
         formulas: {
-          pos: 'I hope + S + V1/will + V1  |  I wish + S + V2/were/could/would',
-          neg: 'I hope + S + don\'t/won\'t + V1  |  I wish + S + didn\'t/couldn\'t + V1',
+          pos: 'I hope + S + V1(s/es) / will + V1  |  I wish + S + V2 / were / could + V1 / would + V1',
+          neg: 'I hope + S + don\'t/doesn\'t/won\'t + V1  |  I wish + S + didn\'t + V1 / weren\'t / couldn\'t + V1 / wouldn\'t + V1',
           q: 'Do you hope...?  |  Do you ever wish...?'
         },
-        timeSignals: ['soon', 'someday', 'right now', 'for a month', 'tomorrow'],
+        timeSignals: ['soon', 'someday', 'right now', 'tomorrow'],
         examples: [
           { en: 'I hope I pass the exam. / I hope I will visit Japan soon.', id: 'Semoga aku lulus ujian. / Semoga aku segera mengunjungi Jepang. (realistis)' },
           { en: 'I wish I were braver. / I wish I had more time.', id: 'Andai aku lebih berani. / Andai aku punya lebih banyak waktu. (situasi saat ini)' },
@@ -2460,7 +2464,8 @@
           { wrong: 'I wish I would speak English.', right: 'I wish I could speak English.', why: 'Untuk kemampuan diri sendiri pakai "could"; hindari "I wish I would...".' },
           { wrong: 'I hope I could fly.', right: 'I wish I could fly. (imajinatif) / I hope I can learn to fly. (realistis)', why: 'Sesuaikan dengan apakah hal itu imajinatif atau realistis.' }
         ],
-        bonusTip: 'Catatan singkat penyesalan masa lalu (di luar fokus pulau ini): dipakai pola "I wish + had + V3", contoh: "I wish I had studied earlier."'
+        bonusTip: 'Catatan penyesalan masa lalu (di luar fokus pulau ini): "I wish + S + had + V3", contoh: "I wish I had studied earlier." Bentuk negatif: "hadn\'t + V3" (contoh: "I wish I hadn\'t missed the train.").',
+        footnote: 'Catatan singkat: I hope juga mendukung am/is/are atau to + V1, dan bentuk baku I wish memakai were/weren\'t (bukan was/wasn\'t).'
       }
     };
 
@@ -2824,7 +2829,7 @@
       'injured','married','single','fluent','bilingual','unable','eager','glad','cheerful','lonely','sleepy','upset',
       'furious','rude','wise','clever','generous','helpful','creative','active','consistent','disciplined','productive',
       'stable','certain','neat','messy','crowded','noisy','able','braver','taller','stronger','kinder','smarter','happier',
-      'richer','faster','calmer','well','here','there'
+      'richer','faster','calmer','sunny','rainy','cloudy','windy','snowy','foggy','stormy','chilly','humid','cozy','silent','well','here','there'
     ]);
 
     const DETERMINERS = new Set([
@@ -3041,24 +3046,66 @@
       return { valid: true, value: clean, code: 'OK', message: '' };
     }
 
+    function expandHopeWishContractions(s) {
+      return expandContractionsForCheck(s)
+        .replace(/\bcan[']t\b/gi, 'can not')
+        .replace(/\bcannot\b/gi, 'can not')
+        .replace(/\bwasn[']t\b/gi, 'was not')
+        .replace(/\bhasn[']t\b/gi, 'has not')
+        .replace(/\bhaven[']t\b/gi, 'have not');
+    }
+
+    function isThirdPersonSingularVerbToken(w) {
+      const c = String(w || '').toLowerCase().replace(/[^a-z]/g, '');
+      if (!c || c.length < 2) return false;
+      if (c === 'has' || c === 'is' || c === 'does') return true;
+      if (THIRD_PERSON_S_VERBS.has(c)) return true;
+      if (c.length >= 4 && c.endsWith('s') && !c.endsWith('ss') && !c.endsWith('us') && !BASE_ENDING_S.has(c) && !BASE_VERBS.has(c) && !DETERMINERS.has(c) && !ADJ_ONLY.has(c)) {
+        return true;
+      }
+      return false;
+    }
+
     function validateSingleHopeWishClause(clauseText) {
-      const norm = expandContractionsForCheck(clauseText);
-      const lower = norm.toLowerCase();
-      const pushVerb = (out, src, rx) => {
-        const m = rx.exec(src);
-        if (m) out.push(m[0].trim());
-        return m;
-      };
+      const norm = expandHopeWishContractions(clauseText);
+      const rawLow = String(clauseText || '').toLowerCase();
+      const hwAdjPat = '(?:' + Array.from(ADJ_ONLY).join('|') + '|little|worst|next|last|first|final|soft|warm|cool|calm|clear|english|wooden|paper|morning|evening|night|summer|winter|spring|autumn)';
+      const hwSubjPat = `(?:i|you|we|they|he|she|it|tomorrow|tonight|today|everyone|everybody|someone|somebody|anyone|nobody|everything|nothing|something|people|life|things|(?:my|our|your|his|her|their|the|this|that|these|those)\\s+(?:${hwAdjPat}\\s+){0,2}[a-z]+)`;
+
+      // Reject wrong trigger agreement explicitly ("he hope", "I hopes", "she wish", "they wishes")
+      const mBadHope = /\b(he|she|it)\s+(?:really\s+|truly\s+|always\s+|sincerely\s+)?hope\b|\b(i|we|you|they)\s+(?:really\s+|truly\s+|always\s+|sincerely\s+)?hopes\b/i.exec(norm);
+      if (mBadHope) {
+        const wrongSubj = (mBadHope[1] || mBadHope[2] || '').toLowerCase();
+        const rightForm = mBadHope[1] ? 'hopes' : 'hope';
+        const wrongForm = mBadHope[1] ? 'hope' : 'hopes';
+        return {
+          ok: false, code: 'HOPE_TRIGGER_AGREE',
+          message: `Subjek '${wrongSubj}' menggunakan '${rightForm}', bukan '${wrongForm}'.`,
+          fixHint: mBadHope[1] ? `Contoh: '${wrongSubj} hopes to visit Japan.'` : `Contoh: '${wrongSubj === 'i' ? 'I' : wrongSubj} hope I will pass tomorrow.'`,
+          matched: [mBadHope[0].trim()]
+        };
+      }
+      const mBadWish = /\b(he|she|it)\s+(?:really\s+|truly\s+|always\s+)?wish\b|\b(i|we|you|they)\s+(?:really\s+|truly\s+|always\s+)?wishes\b/i.exec(norm);
+      if (mBadWish) {
+        const wrongSubj = (mBadWish[1] || mBadWish[2] || '').toLowerCase();
+        const rightForm = mBadWish[1] ? 'wishes' : 'wish';
+        const wrongForm = mBadWish[1] ? 'wish' : 'wishes';
+        return {
+          ok: false, code: 'WISH_TRIGGER_AGREE',
+          message: `Subjek '${wrongSubj}' menggunakan '${rightForm}', bukan '${wrongForm}'.`,
+          fixHint: mBadWish[1] ? `Contoh: '${wrongSubj} wishes she could fly.'` : `Contoh: '${wrongSubj === 'i' ? 'I' : wrongSubj} wish I were taller.'`,
+          matched: [mBadWish[0].trim()]
+        };
+      }
 
       // Pattern A: hope
-      const mHope = /\b(i|we|you|they)\s+(?:really\s+|truly\s+|always\s+|sincerely\s+)?hope\b|\b(he|she|it)\s+(?:really\s+|truly\s+|always\s+)?hopes\b/i.exec(norm);
+      const mHope = new RegExp(`\\b(?:(?:i|we|you|they)\\s+(?:really\\s+|truly\\s+|always\\s+|sincerely\\s+)?hope|(?:he|she|it|(?:my|our|your|his|her|their|the)\\s+[a-z]+|everyone|everybody|someone|somebody)\\s+(?:really\\s+|truly\\s+|always\\s+|sincerely\\s+)?hopes)\\b`, 'i').exec(norm);
       // Pattern B: wish
-      const mWish = /\b(i|we|you|they)\s+(?:really\s+|truly\s+|always\s+)?wish\b|\b(he|she|it)\s+(?:really\s+|truly\s+|always\s+)?wishes\b/i.exec(norm);
+      const mWish = new RegExp(`\\b(?:(?:i|we|you|they)\\s+(?:really\\s+|truly\\s+|always\\s+)?wish|(?:he|she|it|(?:my|our|your|his|her|their|the)\\s+[a-z]+|everyone|everybody|someone|somebody)\\s+(?:really\\s+|truly\\s+|always\\s+)?wishes)\\b`, 'i').exec(norm);
 
       if (mWish) {
         const afterRaw = norm.slice(mWish.index + mWish[0].length).replace(/^[,\s]+/, '');
         const afterNoThat = afterRaw.replace(/^that\s+/i, '').trim();
-        const tokens = afterNoThat.split(/\s+/).filter(Boolean);
         const matched = [mWish[0].trim()];
 
         if (!afterNoThat) {
@@ -3068,9 +3115,9 @@
         if (/^(?:you|everyone|my\s+\w+|all\s+of\s+you)\s+/i.test(afterNoThat) && POSITIVE_WISH_NOUNS.test(afterNoThat)) {
           return { ok: true, code: 'OK_WISH_POLITE', message: "Pola 'wish + orang + harapan' valid.", fixHint: '', matched };
         }
-        const mSubj = /^(i|you|we|they|he|she|it|my\s+\w+|our\s+\w+|the\s+\w+|everyone|people|life|things)\s+(.+)$/i.exec(afterNoThat);
+        const mSubj = new RegExp(`^(${hwSubjPat})\\s+(.+)$`, 'i').exec(afterNoThat);
         if (!mSubj) {
-          return { ok: false, code: 'WISH_NO_SUBJ', message: "Setelah 'I wish', sertakan subjek lalu bentuk lampau (were / could / V2).", fixHint: "Contoh: 'I wish I were taller.'", matched };
+          return { ok: false, code: 'WISH_NO_SUBJ', message: "Setelah 'I wish', sertakan subjek lalu bentuk lampau (were / could / would / V2).", fixHint: "Contoh: 'I wish I were taller.'", matched };
         }
         const subj = mSubj[1].toLowerCase();
         const pred = mSubj[2].trim();
@@ -3079,37 +3126,61 @@
         const first = (pToks[0] || '').replace(/[^a-z']/g, '');
         const second = (pToks[1] || '').replace(/[^a-z']/g, '');
 
-        if (first === 'will' || first === 'won\'t') {
+        if (first === 'will' || first === "won't") {
           return { ok: false, code: 'WISH_WILL', message: "Jangan gunakan 'will' setelah 'I wish' — pakai 'I hope' untuk harapan realistis.", fixHint: "Atau ganti 'will' menjadi 'would' / 'could' untuk angan-angan.", matched };
         }
         if (first === 'can' || first === 'may') {
-          return { ok: false, code: 'WISH_CAN', message: "Setelah 'I wish', ganti 'can' menjadi 'could'.", fixHint: "Contoh: 'I wish I could fly.'", matched };
+          const isNegCan = second === 'not';
+          return {
+            ok: false, code: 'WISH_CAN',
+            message: isNegCan ? "Setelah 'I wish', ganti 'can't' menjadi 'couldn't'." : "Setelah 'I wish', ganti 'can' menjadi 'could'.",
+            fixHint: isNegCan ? "Contoh: 'I wish I couldn't hear that noise.'" : "Contoh: 'I wish I could fly.'",
+            matched
+          };
         }
         if (first === 'am' || first === 'is' || first === 'are') {
           return { ok: false, code: 'WISH_PRESENT_BE', message: `Setelah 'I wish', ganti '${first}' menjadi 'were'.`, fixHint: "Contoh: 'I wish I were taller.'", matched };
         }
         if (first === 'was') {
-          return { ok: false, code: 'WISH_WAS', message: "Untuk bentuk baku, gunakan 'were' setelah 'I wish'.", fixHint: "Contoh: 'I wish I were taller.'", matched };
+          const isWasnt = second === 'not' || /\bwasn['’]t\b/.test(rawLow);
+          return {
+            ok: false, code: isWasnt ? 'WISH_WASNT' : 'WISH_WAS',
+            message: "Untuk bentuk baku, gunakan 'were' / 'weren't' setelah 'I wish'.",
+            fixHint: isWasnt ? "Contoh: 'I wish I weren't late.'" : "Contoh: 'I wish I were taller.'",
+            matched
+          };
         }
         if (subj === 'i' && first === 'would' && second !== 'not') {
           return { ok: false, code: 'WISH_I_WOULD', message: "Hindari 'I wish I would...' untuk kemampuan sendiri.", fixHint: "Gunakan 'I wish I could + V1'. Contoh: 'I wish I could speak English.'", matched };
         }
         if (first === 'were') {
-          matched.push('were');
+          matched.push(second === 'not' ? "weren't" : 'were');
           return { ok: true, code: 'OK_WISH_WERE', message: '', fixHint: '', matched };
         }
         if (first === 'could') {
           const vTok = second === 'not' ? (pToks[2] || '') : second;
           const vCheck = isValidBaseVerbToken(vTok);
-          if (!vCheck.ok) return { ok: false, code: 'WISH_COULD_VERB', message: `Setelah 'could' harus diikuti V1.`, fixHint: "Contoh: 'I wish I could fly.'", matched };
-          matched.push('could ' + vTok);
+          if (!vCheck.ok) {
+            return {
+              ok: false, code: 'WISH_COULD_VERB',
+              message: second === 'not' ? "Setelah 'couldn't' harus diikuti V1." : "Setelah 'could' harus diikuti V1.",
+              fixHint: "Contoh: 'I wish I could fly.'", matched
+            };
+          }
+          matched.push((second === 'not' ? "couldn't " : 'could ') + vTok);
           return { ok: true, code: 'OK_WISH_COULD', message: '', fixHint: '', matched };
         }
         if (first === 'would') {
           const vTok = second === 'not' ? (pToks[2] || '') : second;
           const vCheck = isValidBaseVerbToken(vTok);
-          if (!vCheck.ok) return { ok: false, code: 'WISH_WOULD_VERB', message: `Setelah 'would' harus diikuti V1.`, fixHint: "Contoh: 'I wish it would stop raining.'", matched };
-          matched.push('would ' + vTok);
+          if (!vCheck.ok) {
+            return {
+              ok: false, code: 'WISH_WOULD_VERB',
+              message: second === 'not' ? "Setelah 'wouldn't' harus diikuti V1." : "Setelah 'would' harus diikuti V1.",
+              fixHint: "Contoh: 'I wish it would stop raining.'", matched
+            };
+          }
+          matched.push((second === 'not' ? "wouldn't " : 'would ') + vTok);
           return { ok: true, code: 'OK_WISH_WOULD', message: '', fixHint: '', matched };
         }
         if (first === 'did' && second === 'not') {
@@ -3121,12 +3192,22 @@
         }
         if (first === 'had') {
           if (second === 'not') {
-            const vTok = pToks[2] || '';
+            const vTok = (pToks[2] || '').replace(/[^a-z]/g, '');
+            if (COMMON_V2_ONLY[vTok]) {
+              return { ok: false, code: 'WISH_HADNT_V2', message: `Gunakan V3 '${COMMON_V2_ONLY[vTok]}', bukan V2 '${vTok}'.`, fixHint: `Contoh: 'I wish I hadn't ${COMMON_V2_ONLY[vTok]}...'`, matched };
+            }
             if (!isLikelyV3(vTok)) return { ok: false, code: 'WISH_HADNT_V3', message: "Setelah 'hadn't' gunakan V3.", fixHint: "Contoh: 'I wish I hadn't missed the train.'", matched };
             matched.push("hadn't " + vTok);
             return { ok: true, code: 'OK_WISH_HADNT', message: '', fixHint: '', matched };
           }
           if (!second) return { ok: false, code: 'WISH_HAD_INCOMPLETE', message: "Lengkapi objek atau V3 setelah 'had'.", fixHint: "Contoh: 'I wish I had more time.'", matched };
+          const secClean = second.replace(/[^a-z]/g, '');
+          if (COMMON_V2_ONLY[secClean]) {
+            return { ok: false, code: 'WISH_HAD_V2', message: `Gunakan V3 '${COMMON_V2_ONLY[secClean]}', bukan V2 '${secClean}'.`, fixHint: `Contoh: 'I wish I had ${COMMON_V2_ONLY[secClean]} earlier.'`, matched };
+          }
+          if (secClean.endsWith('ing') && !NON_ING_TRAP_WORDS.has(secClean)) {
+            return { ok: false, code: 'WISH_HAD_VING', message: "Setelah 'had' gunakan V3 atau kata benda, bukan V-ing.", fixHint: "Contoh: 'I wish I had studied earlier.'", matched };
+          }
           matched.push('had ' + second);
           return { ok: true, code: 'OK_WISH_HAD', message: '', fixHint: '', matched };
         }
@@ -3137,7 +3218,7 @@
         if (ADJ_ONLY.has(first)) {
           return { ok: false, code: 'WISH_NO_VERB', message: `Tambahkan 'were' sebelum kata sifat '${first}'.`, fixHint: `Contoh: 'I wish ${subj === 'i' ? 'I' : subj} were ${first}.'`, matched };
         }
-        return { ok: false, code: 'WISH_NOT_PAST', message: "Setelah 'I wish + subjek' gunakan were, could + V1, would + V1, had, atau V2.", fixHint: "Contoh: 'I wish I were taller.'", matched };
+        return { ok: false, code: 'WISH_NOT_PAST', message: "Setelah 'I wish + subjek' gunakan were, could + V1, would + V1, didn't + V1, had, atau V2.", fixHint: "Contoh: 'I wish I were taller.'", matched };
       }
 
       if (mHope) {
@@ -3167,20 +3248,21 @@
         // Reject bare "I hope happy"
         const firstAfter = (afterNoThat.split(/\s+/)[0] || '').toLowerCase().replace(/[^a-z]/g, '');
         if (ADJ_ONLY.has(firstAfter)) {
-          return { ok: false, code: 'HOPE_BARE_ADJ', message: `Tambahkan subjek + kata kerja setelah 'I hope'.`, fixHint: `Contoh: 'I hope I will be ${firstAfter}.'`, matched };
+          return { ok: false, code: 'HOPE_BARE_ADJ', message: "Tambahkan subjek + kata kerja setelah 'I hope'.", fixHint: `Contoh: 'I hope I will be ${firstAfter}.'`, matched };
         }
         // "I hope + subject + present/future"
-        const mSubj = /^(i|you|we|they|he|she|it|my\s+\w+|our\s+\w+|the\s+\w+|everyone|everything|people|life|things)\s+(.+)$/i.exec(afterNoThat);
+        const mSubj = new RegExp(`^(${hwSubjPat})\\s+(.+)$`, 'i').exec(afterNoThat);
         if (!mSubj) {
           return { ok: false, code: 'HOPE_NO_SUBJ', message: "Setelah 'I hope', pakai 'to + V1' atau subjek + kata kerja present/will.", fixHint: "Contoh: 'I hope I will pass tomorrow.'", matched };
         }
         const subj = mSubj[1].toLowerCase();
+        const isSing3 = expectedBeForSubject(subj) === 'is';
         const predLow = mSubj[2].trim().toLowerCase();
         const pToks = predLow.split(/\s+/).filter(Boolean);
         const w1 = (pToks[0] || '').replace(/[^a-z']/g, '');
         const w2 = (pToks[1] || '').replace(/[^a-z']/g, '');
         const w3 = (pToks[2] || '').replace(/[^a-z']/g, '');
-        if (w1 === 'were' || w1 === 'had' || w1 === 'could' || w1 === 'would' || COMMON_V2_ONLY[w1]) {
+        if (w1 === 'were' || w1 === 'had' || w1 === 'could' || w1 === 'would' || w1 === 'was' || COMMON_V2_ONLY[w1]) {
           return { ok: false, code: 'HOPE_UNREAL', message: "Untuk angan-angan tidak nyata, gunakan 'I wish', bukan 'I hope'.", fixHint: "Contoh: 'I wish I were rich.' atau 'I hope I will be happy.'", matched };
         }
         if (ADJ_ONLY.has(w1)) {
@@ -3191,7 +3273,7 @@
           while (pToks[idx] && COMMON_ADVERBS.has(pToks[idx].replace(/[^a-z]/g, ''))) idx++;
           const vt = (pToks[idx] || '').replace(/[^a-z']/g, '');
           if (vt === 'be') {
-            if (!pToks[idx + 1]) return { ok: false, code: 'HOPE_BE_INCOMPLETE', message: "Lengkapi kalimat setelah 'will be'.", fixHint: "Contoh: 'I hope I will be happy.'", matched };
+            if (!pToks[idx + 1]) return { ok: false, code: 'HOPE_BE_INCOMPLETE', message: `Lengkapi kalimat setelah '${w1} be'.`, fixHint: "Contoh: 'I hope I will be happy.'", matched };
             matched.push(w1 + ' be');
             return { ok: true, code: 'OK_HOPE_AUX_BE', message: '', fixHint: '', matched };
           }
@@ -3205,22 +3287,48 @@
           if (exp && exp !== w1) {
             return { ok: false, code: 'HOPE_BE_AGREE', message: `Subjek '${subj}' berpasangan dengan '${exp}', bukan '${w1}'.`, fixHint: `Contoh: 'I hope ${subj === 'i' ? 'I' : subj} ${exp} ...'`, matched };
           }
-          if (!w2) return { ok: false, code: 'HOPE_BE_INCOMPLETE', message: "Lengkapi kalimat setelah to be.", fixHint: "Contoh: 'I hope you are well.'", matched };
-          matched.push(w1);
+          const restIdx = w2 === 'not' ? 2 : 1;
+          if (!pToks[restIdx]) return { ok: false, code: 'HOPE_BE_INCOMPLETE', message: "Lengkapi kalimat setelah to be.", fixHint: "Contoh: 'I hope you are well.'", matched };
+          matched.push(w2 === 'not' ? `${w1} not` : w1);
           return { ok: true, code: 'OK_HOPE_BE', message: '', fixHint: '', matched };
         }
         if ((w1 === 'do' || w1 === 'does') && w2 === 'not') {
+          if (isSing3 && w1 === 'do') {
+            return { ok: false, code: 'HOPE_DO_AGREE', message: `Subjek tunggal '${subj}' memakai 'doesn't', bukan 'don't'.`, fixHint: `Contoh: 'I hope ${subj} doesn't ${w3 || 'forget'}.'`, matched };
+          }
+          if (!isSing3 && w1 === 'does') {
+            return { ok: false, code: 'HOPE_DO_AGREE', message: `Subjek '${subj}' memakai 'don't', bukan 'doesn't'.`, fixHint: `Contoh: 'I hope ${subj === 'i' ? 'I' : subj} don't ${w3 || 'forget'}.'`, matched };
+          }
           const vCheck = isValidBaseVerbToken(w3);
-          if (!vCheck.ok) return { ok: false, code: 'HOPE_NEG_VERB', message: vCheck.reason, fixHint: "Contoh: 'I hope I don't miss the train.'", matched };
+          if (!vCheck.ok) return { ok: false, code: 'HOPE_NEG_VERB', message: vCheck.reason, fixHint: `Contoh: 'I hope ${subj === 'i' ? 'I' : subj} ${w1 === 'does' ? "doesn't" : "don't"} miss the train.'`, matched };
           matched.push(`${w1} not ${w3}`);
           return { ok: true, code: 'OK_HOPE_NEG', message: '', fixHint: '', matched };
         }
-        // Present simple verb fallback (e.g. "I hope I pass the exam")
-        if (BASE_VERBS.has(w1) || THIRD_PERSON_S_VERBS.has(w1) || (w1.length >= 3 && /^[a-z]+$/.test(w1) && !DETERMINERS.has(w1))) {
+        // Present simple with strict subject-verb agreement
+        if (w1.length >= 2 && /^[a-z]+$/.test(w1) && !DETERMINERS.has(w1) && !MODALS.has(w1) && !BE_FORMS.has(w1) && !(w1.length >= 4 && w1.endsWith('ed') && !['need','feed','seed','heed','bleed','breed','speed'].includes(w1))) {
+          const is3sVerb = isThirdPersonSingularVerbToken(w1);
+          if (isSing3 && !is3sVerb) {
+            const sug = w1 === 'have' ? 'has' : (w1 === 'go' ? 'goes' : (w1 === 'do' ? 'does' : (w1.endsWith('ss') || w1.endsWith('sh') || w1.endsWith('ch') || w1.endsWith('x') || w1.endsWith('o') ? w1 + 'es' : w1 + 's')));
+            return {
+              ok: false, code: 'HOPE_SV_AGREE',
+              message: `Subjek tunggal '${subj}' butuh bentuk -s/-es ('${sug}'), bukan '${w1}'.`,
+              fixHint: `Contoh: 'I hope ${subj} ${sug} ...'`,
+              matched
+            };
+          }
+          if (!isSing3 && is3sVerb) {
+            const baseHint = w1 === 'has' ? 'have' : (w1 === 'goes' ? 'go' : (w1 === 'does' ? 'do' : w1.replace(/ies$/, 'y').replace(/es$/, '').replace(/s$/, '')));
+            return {
+              ok: false, code: 'HOPE_SV_AGREE',
+              message: `Subjek '${subj}' memakai V1 tanpa -s/-es ('${baseHint}'), bukan '${w1}'.`,
+              fixHint: `Contoh: 'I hope ${subj === 'i' ? 'I' : subj} ${baseHint} ...'`,
+              matched
+            };
+          }
           matched.push(w1);
           return { ok: true, code: 'OK_HOPE_PRESENT', message: '', fixHint: '', matched };
         }
-        return { ok: false, code: 'HOPE_INVALID', message: "Gunakan pola 'I hope + subjek + will/can/V1' atau 'I hope to + V1'.", fixHint: "Contoh: 'I hope I will pass tomorrow.'", matched };
+        return { ok: false, code: 'HOPE_INVALID', message: "Gunakan pola 'I hope + subjek + will/can/V1(s/es)' atau 'I hope to + V1'.", fixHint: "Contoh: 'I hope I will pass tomorrow.'", matched };
       }
 
       return { ok: false, code: 'NOT_HOPE_WISH', message: "Gunakan 'I hope' (harapan realistis) atau 'I wish' (angan-angan).", fixHint: "Contoh: 'I hope I will pass tomorrow.' atau 'I wish I were taller.'", matched: [] };
@@ -3693,9 +3801,9 @@
 
       // ---------- TAB 6: HOPE & WISH ----------
       if (tabKey === 'hope_wish') {
-        const hasHope = /\b(?:i|we|you|they)\s+(?:really\s+|truly\s+|always\s+)?hope\b|\b(?:he|she|it)\s+(?:really\s+|truly\s+|always\s+)?hopes\b/i.test(norm);
-        const hasWish = /\b(?:i|we|you|they)\s+(?:really\s+|truly\s+|always\s+)?wish\b|\b(?:he|she|it)\s+(?:really\s+|truly\s+|always\s+)?wishes\b/i.test(norm);
-        if (!hasHope && !hasWish) {
+        const hasHopeAny = /\b(?:i|we|you|they|he|she|it|(?:my|our|your|his|her|their|the)\s+[a-z]+|everyone|everybody|someone|somebody)\s+(?:really\s+|truly\s+|always\s+|sincerely\s+)?hopes?\b/i.test(norm);
+        const hasWishAny = /\b(?:i|we|you|they|he|she|it|(?:my|our|your|his|her|their|the)\s+[a-z]+|everyone|everybody|someone|somebody)\s+(?:really\s+|truly\s+|always\s+)?wish(?:es)?\b/i.test(norm);
+        if (!hasHopeAny && !hasWishAny) {
           if (detected !== 'unclear' && detected !== 'hope_wish') {
             suggestedTab = detected; score = 60; code = 'WRONG_TAB';
             message = `Pola ini lebih cocok di tab ${TENSES[detected].short}.`;
@@ -3708,7 +3816,7 @@
           return makeResult();
         }
         // Support dual-clause starter examples ("I hope ..., and I wish ..." or "I hope ... / I wish ...")
-        const clauses = (hasHope && hasWish)
+        const clauses = (hasHopeAny && hasWishAny)
           ? text.split(/\s*,\s*(?:and|but)\s+|\s+\/\s+/i).map(c => c.trim()).filter(Boolean)
           : [text];
         const allMatched = [];
@@ -13770,6 +13878,10 @@ function withTimeout(promise, ms, label) {
         if (lesson.bonusTip) {
           const bt = document.createElement('div'); bt.className = 'bonus-tip'; bt.textContent = lesson.bonusTip;
           polaBox.appendChild(bt);
+        }
+        if (lesson.footnote) {
+          const fn = document.createElement('div'); fn.className = 'learn-footnote'; fn.textContent = lesson.footnote;
+          polaBox.appendChild(fn);
         }
 
         const ladder = document.createElement('div'); ladder.className = 'ladder-box';

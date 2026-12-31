@@ -648,3 +648,104 @@ test('Strict offline ValidatorAdapter 6-tab rules, starter chips & submit-lock g
   assert.ok(/id="btn-submit-wish"[^>]*disabled[^>]*aria-disabled="true"/.test(html), 'Submit button must default disabled');
 });
 
+test('Pola Harapan modal copy, Kyoto duration non-highlight & strict hope_wish validator', async () => {
+  const Core = loadCore();
+  const { ValidatorAdapter: V, LEARNING_LESSONS, JAPAN_LADDER, TENSES } = Core;
+  const hw = LEARNING_LESSONS.hope_wish;
+
+  // 1. Modal formulas, timeSignals, bonusTip & footnote
+  assert.equal(hw.formulas.pos, 'I hope + S + V1(s/es) / will + V1  |  I wish + S + V2 / were / could + V1 / would + V1');
+  assert.equal(hw.formulas.neg, "I hope + S + don't/doesn't/won't + V1  |  I wish + S + didn't + V1 / weren't / couldn't + V1 / wouldn't + V1");
+  assert.equal(hw.timeSignals.includes('for a month'), false, 'for a month must be removed from timeSignals');
+  for (const sig of ['soon', 'someday', 'right now', 'tomorrow']) {
+    assert.ok(hw.timeSignals.includes(sig), `Expected timeSignal '${sig}'`);
+  }
+  assert.ok(hw.bonusTip.includes('I wish + S + had + V3'));
+  assert.ok(hw.bonusTip.includes("hadn't + V3"));
+  assert.ok(hw.footnote && hw.footnote.includes('am/is/are') && hw.footnote.includes('to + V1') && hw.footnote.includes("were/weren't"));
+
+  // 2. JAPAN_LADDER Kyoto sentence preserves 'for a month' WITHOUT marking it as a time highlight
+  const kyoto = JAPAN_LADDER.find((x: any) => x.key === 'hope_wish');
+  assert.ok(kyoto && kyoto.en.includes('for a month'), 'JAPAN_LADDER Kyoto example must keep for a month');
+  const kyotoRes = V.analyzeWish(kyoto.en, 'hope_wish');
+  assert.equal(kyotoRes.valid, true, `JAPAN_LADDER hope_wish must pass: ${kyotoRes.code} (${kyotoRes.message})`);
+  const monthIdx = kyoto.en.toLowerCase().indexOf('for a month');
+  const monthHl = (kyotoRes.highlights || []).some((h: any) => h.kind === 'time' && h.start <= monthIdx && h.end > monthIdx);
+  assert.equal(monthHl, false, 'for a month must not be highlighted as a special time marker');
+
+  // 3. Built-in starter example + ALL 8 SAMPLE_WISHES hope_wish items must pass
+  assert.equal(V.analyzeWish(TENSES.hope_wish.example, 'hope_wish').valid, true);
+  const store = Core.createStorageAdapter(makeMemStore());
+  const hwSamples = (await store.listWishes()).filter((w: any) => w.tense === 'hope_wish');
+  assert.equal(hwSamples.length, 8);
+  for (const sw of hwSamples) {
+    const res = V.analyzeWish(sw.message, 'hope_wish');
+    assert.equal(res.valid, true, `Sample ${sw.id} must pass: "${sw.message}" (${res.code}: ${res.message})`);
+  }
+
+  // 4. Comprehensive hope_wish matrix (trigger, agreement, contractions, V2/V3, polite wish)
+  const cases: Array<[string, boolean, string?]> = [
+    ['I hope I will visit Japan soon.', true],
+    ['I hope I pass the exam.', true],
+    ['I hope she passes the exam.', true],
+    ['I hope she pass the exam.', false, 'HOPE_SV_AGREE'],
+    ['I hope he go tomorrow.', false, 'HOPE_SV_AGREE'],
+    ['I hope he goes tomorrow.', true],
+    ["I hope he don't forget.", false, 'HOPE_DO_AGREE'],
+    ["I hope he doesn't forget.", true],
+    ["I hope she doesn't forgets.", false, 'HOPE_NEG_VERB'],
+    ["I hope we doesn't miss it.", false, 'HOPE_DO_AGREE'],
+    ["I hope we don't miss it.", true],
+    ['I hope they goes tomorrow.', false, 'HOPE_SV_AGREE'],
+    ['I hope you are happy.', true],
+    ['I hope tomorrow is sunny.', true],
+    ['I hope to visit Japan.', true],
+    ['I hope to happy.', false, 'HOPE_TO_ADJ'],
+    ['I hope happy.', false, 'HOPE_BARE_ADJ'],
+    ['I hope I were rich.', false, 'HOPE_UNREAL'],
+    ['I hope I went there.', false, 'HOPE_UNREAL'],
+    ['I hope I can learn to fly.', true],
+    ["I hope I can't lose.", true],
+    ['I hope I will goes.', false, 'HOPE_AUX_VERB'],
+    ['he hope he will win.', false, 'HOPE_TRIGGER_AGREE'],
+    ['I hopes I will win.', false, 'HOPE_TRIGGER_AGREE'],
+    ['she wish she could fly.', false, 'WISH_TRIGGER_AGREE'],
+    ['they wishes they were rich.', false, 'WISH_TRIGGER_AGREE'],
+    ['I wish I were taller.', true],
+    ["I wish I weren't late.", true],
+    ['I wish I was taller.', false, 'WISH_WAS'],
+    ["I wish I wasn't late.", false, 'WISH_WASNT'],
+    ['I wish I am taller.', false, 'WISH_PRESENT_BE'],
+    ['I wish I will pass.', false, 'WISH_WILL'],
+    ['I wish I can fly.', false, 'WISH_CAN'],
+    ["I wish I can't hear it.", false, 'WISH_CAN'],
+    ['I wish I could fly.', true],
+    ['I wish I could happy.', false, 'WISH_COULD_VERB'],
+    ['I wish I could went.', false, 'WISH_COULD_VERB'],
+    ['I wish I could flies.', false, 'WISH_COULD_VERB'],
+    ['I wish I could flying.', false, 'WISH_COULD_VERB'],
+    ['I wish I could to fly.', false, 'WISH_COULD_VERB'],
+    ['I wish it would stop raining.', true],
+    ['I wish it would sunny.', false, 'WISH_WOULD_VERB'],
+    ['I wish I would speak English.', false, 'WISH_I_WOULD'],
+    ["I wish I didn't forget.", true],
+    ["I wish I didn't went.", false, 'WISH_DIDNT_VERB'],
+    ["I wish she didn't goes.", false, 'WISH_DIDNT_VERB'],
+    ['I wish I had studied earlier.', true],
+    ["I wish I hadn't missed the train.", true],
+    ['I wish I had more time.', true],
+    ['I wish I had went earlier.', false, 'WISH_HAD_V2'],
+    ["I wish I hadn't went earlier.", false, 'WISH_HADNT_V2'],
+    ['I wish you luck.', true],
+    ['I wish I rich.', false, 'WISH_NO_VERB']
+  ];
+  for (const [text, expectedValid, expectedCode] of cases) {
+    const r = V.analyzeWish(text, 'hope_wish');
+    assert.equal(r.valid, expectedValid, `"${text}" expected valid=${expectedValid}, got ${r.valid} (${r.code}: ${r.message})`);
+    if (expectedCode) {
+      assert.equal(r.code, expectedCode, `"${text}" expected code=${expectedCode}, got ${r.code}`);
+    }
+  }
+});
+
+
