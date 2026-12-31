@@ -126,7 +126,12 @@
     .ui-btn:active { transform: translateY(1px); }
     .ui-btn.active { background: var(--ink); color: #fffaf0; border-color: var(--ink); }
     .ui-btn.primary { background: var(--accent); color: #fffdf8; border-color: #366447; }
-    .ui-btn.primary:hover { background: var(--accent-hover); }
+    .ui-btn.primary:hover:not(:disabled) { background: var(--accent-hover); }
+    .ui-btn.primary:disabled, .ui-btn.primary[aria-disabled="true"] {
+      opacity: 0.48; cursor: not-allowed; filter: saturate(0.45);
+      background: #8aa391; border-color: rgba(54,100,71,0.45); color: #f6f4ef;
+      transform: none; box-shadow: none;
+    }
     .ui-btn.danger { background: #fbeae7; color: var(--danger); border-color: rgba(181,76,67,0.35); }
 
     /* Lightweight 2D Pastel Glass Loading Screen + Gender Select (Option 4A — zero live 3D bg!) */
@@ -971,10 +976,37 @@
       border-top: 1px dashed rgba(58,46,42,0.18); padding-top: 7px;
     }
     .feedback-tips {
-      margin: 6px 0 0; padding-left: 16px; font-size: 12px; line-height: 1.45;
+      margin: 4px 0 0; padding-left: 16px; font-size: 11.5px; line-height: 1.4;
     }
-    .feedback-tips li { margin-bottom: 2px; }
-    .feedback-switch-row { margin-top: 8px; display: flex; gap: 6px; flex-wrap: wrap; }
+    .feedback-tips li { margin-bottom: 1px; }
+    .feedback-switch-row { margin-top: 6px; display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+    .val-head { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+    .val-pill {
+      display: inline-flex; align-items: center; gap: 4px;
+      font: 700 10.5px/1.1 var(--font-ui); letter-spacing: 0.01em;
+      padding: 3px 8px; border-radius: 999px; white-space: nowrap; flex-shrink: 0;
+    }
+    .val-pill.ok { background: #4a7c59; color: #fffdf8; }
+    .val-pill.warn { background: #c98c2b; color: #fffdf8; }
+    .val-pill.err { background: #b54c43; color: #fffdf8; }
+    .val-msg { font-size: 12px; line-height: 1.38; margin: 0; }
+    .val-soft-tip { font-size: 11px; color: #5b4924; margin-top: 3px; line-height: 1.35; }
+    .val-switch-btn {
+      font: 600 11px/1.15 var(--font-ui); cursor: pointer;
+      padding: 4px 9px; border-radius: 999px;
+      border: 1.25px solid rgba(58,46,42,0.28);
+      background: #fff9ec; color: var(--indigo);
+    }
+    .val-switch-btn:hover { background: #f2e4c7; border-color: var(--indigo); }
+    .starter-chip-row { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 5px; }
+    .starter-chip {
+      font: 500 11px/1.25 var(--font-serif); font-style: italic;
+      padding: 3px 8px; border-radius: 999px; cursor: pointer;
+      border: 1px dashed rgba(62,79,110,0.42);
+      background: rgba(255,250,240,0.88); color: var(--indigo);
+      transition: background 0.14s ease, border-color 0.14s ease;
+    }
+    .starter-chip:hover { background: #f2e6cb; border-style: solid; border-color: var(--indigo); }
 
     /* 2-Tab Kartu Belajar */
     .learn-tabs {
@@ -1958,7 +1990,7 @@
         <button id="btn-switch-tense" class="ui-btn" type="button" style="display:none;">Pindah Tab</button>
         <button id="btn-apply-fix" class="ui-btn" type="button" style="display:none;">Pakai Contoh Saran</button>
         <button id="btn-check-wish" class="ui-btn" type="button">Periksa Kalimat</button>
-        <button id="btn-submit-wish" class="ui-btn primary" type="button">Lipat &amp; Terbangkan</button>
+        <button id="btn-submit-wish" class="ui-btn primary" type="button" disabled aria-disabled="true">Lipat &amp; Terbangkan</button>
       </div>
     </div>
   </div>
@@ -2171,7 +2203,7 @@
     };
     function getCreatorCreditDisplay() {
       const rawName = (CREATOR_CREDIT && typeof CREATOR_CREDIT.name === 'string') ? CREATOR_CREDIT.name.trim() : '';
-      const name = (rawName && !rawName.startsWith('ISI_')) ? rawName : 'NekoLearnEnglish';
+      const name = (rawName && !rawName.startsWith('ISI_')) ? rawName : 'Kreator Pulau Harapan';
       const year = (CREATOR_CREDIT && typeof CREATOR_CREDIT.year === 'string' && CREATOR_CREDIT.year.trim()) ? CREATOR_CREDIT.year.trim() : '2026';
       const note = (CREATOR_CREDIT && typeof CREATOR_CREDIT.note === 'string') ? CREATOR_CREDIT.note.trim() : '';
       return { name, year, note, line: `Dibuat oleh ${name} • ${year}` };
@@ -2701,12 +2733,30 @@
       return { x, z };
     }
 
-    // ---------- ValidatorAdapter (exact 7-field JSON + rich smart coach analyzeWish) ----------
-    const BAD_WORDS = /\b(fuck|shit|bitch|asshole|bastard|damn|idiot|stupid|anjing|bangsat|kontol|memek|tolol|goblok|babi|tai)\b/i;
+    // ---------- ValidatorAdapter (Strict Rule-Based Offline Grammar Engine + Exact 7-field JSON) ----------
+    const BAD_WORDS = /\b(fuck|shit|bitch|asshole|bastard|damn|idiot|stupid|anjing|bangsat|kontol|memek|tolol|goblok|babi|tai|ngentot|jancok|perek|pelacur|slut|whore|cunt|nigger|dick|pussy|porn)\b/i;
     const EMAIL_REGEX = /[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/;
-    const PHONE_REGEX = /(\+?\d[\d\s\-()]{7,}\d)/;
-    // Word-boundary clock time avoids matching "at the pier" as a future marker
-    const FUTURE_TIME_REGEX = /\b(tomorrow|tonight|someday|later|soon|next\s+(week|month|year|monday|tuesday|wednesday|thursday|friday|saturday|sunday|morning|afternoon|evening|weekend|spring|summer|autumn|winter|time|june|july|august|september|october|november|december|january|february|march|april|may)|this\s+(evening|afternoon|morning|weekend|friday|saturday|sunday|monday|tuesday|wednesday|thursday|month|year|time\s+next\s+\w+)|in\s+(\d+|a|an|two|three|four|five|ten)\s+(minute|minutes|hour|hours|day|days|week|weeks|month|months|year|years)|on\s+(monday|tuesday|wednesday|thursday|friday|saturday|sunday|june|july|august|september|october|november|december|january|february|march|april|may)(\s+\d{1,2})?|before\s+(i\s+graduate|tomorrow|tonight|next\s+\w+|\d{4})|by\s+(tomorrow|tonight|next|december|january|february|march|april|may|june|july|august|september|october|november|the\s+end|the\s+time|\d{4}|\d{1,2}(:\d{2})?\s*(am|pm)?)|at\s+\d{1,2}(:\d{2})?\s*(am|pm|o'clock)?)\b/ig;
+    const URL_REGEX = /\b(?:https?:\/\/|www\.)\S+|\b[a-z0-9](?:[a-z0-9-]{0,40}[a-z0-9])?\.(?:com|net|org|id|co\.id|io|me|ly|gg|xyz|app|dev|edu|gov|info|biz|tv|site|online|link|click)\b(?:\/\S*)?/i;
+    const PHONE_REGEX = /(?:\+\d[\d\s\-()]{7,}\d|\b\d[\d\s\-()]{8,}\d\b|\b\d{9,}\b)/;
+
+    // Word-boundary future time expressions (safe for 2030, 8:30, 20:00)
+    const FUTURE_TIME_REGEX = /\b(tomorrow|tonight|someday|later|soon|next\s+(?:week|month|year|weekend|time|semester|spring|summer|autumn|fall|winter|morning|afternoon|evening|night|monday|tuesday|wednesday|thursday|friday|saturday|sunday|january|february|march|april|may|june|july|august|september|october|november|december)|this\s+(?:afternoon|evening|morning|night|weekend|week|month|year|semester|monday|tuesday|wednesday|thursday|friday|saturday|sunday|time\s+next\s+\w+)|in\s+(?:\d+|a|an|one|two|three|four|five|ten|few|couple\s+of)\s+(?:minute|hour|day|week|month|year)s?|at\s+(?:noon|midnight|\d{1,2}(?::\d{2})?\s?(?:am|pm|o'clock)?)|on\s+(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday|(?:january|february|march|april|may|june|july|august|september|october|november|december)(?:\s+\d{1,2})?)|after\s+(?:school|class|work|dinner|lunch|graduation)|before\s+(?:i\s+graduate|tomorrow|tonight|next\s+\w+|the\s+end|\d{4})|by\s+(?:tomorrow|tonight|then|next(?:\s+\w+)?|this(?:\s+\w+)?|monday|tuesday|wednesday|thursday|friday|saturday|sunday|january|february|march|april|may|june|july|august|september|october|november|december(?:\s+\w+)?|the\s+end|the\s+time|\d{4}|\d{1,2}(?::\d{2})?\s*(?:am|pm)?))\b/ig;
+
+    const DEADLINE_REGEX = /\b(?:by|before|when|until|till|by\s+the\s+time|tomorrow|tonight|next\s+\w+|\d{4})\b/i;
+
+    const TAB_ALIAS = {
+      will: 'will',
+      be_going_to: 'be_going_to',
+      going_to: 'be_going_to',
+      present_continuous: 'present_continuous',
+      future_continuous: 'future_continuous',
+      future_perfect: 'future_perfect',
+      hope_wish: 'hope_wish'
+    };
+    function canonTabKey(k) {
+      return TAB_ALIAS[String(k || '').toLowerCase()] || '';
+    }
+
     const IRREGULAR_V3 = new Set([
       'been','done','gone','seen','made','known','taken','given','found','felt','left','met','read','said','paid','sent',
       'built','kept','held','lost','won','cut','put','run','come','become','begun','broken','brought','bought','caught',
@@ -2714,24 +2764,261 @@
       'drawn','slept','spoken','spent','stood','swum','taught','thought','thrown','understood','worn','written','sold','told',
       'woken','sung','sat','got','gotten','shown','flown','beaten','bitten','blown','dealt','dug','dreamt','dreamed','fed',
       'fought','frozen','hung','hit','laid','led','lent','let','lit','meant','overcome','proven','proved','ridden','rung',
-      'risen','set','shaken','shone','shot','shut','struck','sworn','torn','understood','won','wound','saved','visited'
+      'risen','set','shaken','shone','shot','shut','struck','sworn','torn','wound','saved','visited','finished','completed',
+      'studied','worked','mastered','achieved','graduated','traveled','travelled','practiced','practised','passed','sunk',
+      'stolen','swept','swollen','wept','withdrawn','burnt','burned','spelt','spelled','smelt','smelled','spread','split',
+      'cost','cast','burst','broadcast','quit','shrank','shrunk','spun','stuck','stung','stunk','swung','thrust','understood',
+      'awoken','arisen','borne','born','bent','bled','bred','chosen','clung','crept','fled','flung','forbidden','foreseen',
+      'frozen','knelt','knit','leapt','leaped','mistaken','overtaken','ridden','sought','shod','slid','slung','sown','sowed',
+      'sped','spilled','spilt','striven','strived','undergone','undertaken','upset','woken','wrung'
     ]);
+
+    const COMMON_V2_ONLY = {
+      went: 'gone', saw: 'seen', ate: 'eaten', drank: 'drunk', spoke: 'spoken', wrote: 'written',
+      broke: 'broken', chose: 'chosen', drove: 'driven', flew: 'flown', forgot: 'forgotten',
+      forgave: 'forgiven', gave: 'given', grew: 'grown', hid: 'hidden', knew: 'known',
+      rode: 'ridden', rang: 'rung', rose: 'risen', sang: 'sung', sank: 'sunk',
+      shook: 'shaken', stole: 'stolen', swam: 'swum', took: 'taken', threw: 'thrown',
+      woke: 'woken', wore: 'worn', began: 'begun', did: 'done', ran: 'run', came: 'come'
+    };
+
+    const IRREGULAR_V2 = new Set([
+      'were','had','could','would','went','saw','knew','got','gave','took','made','came','bought','brought',
+      'ate','drank','spoke','wrote','read','ran','sang','swam','slept','felt','found','thought','told','heard',
+      'left','lost','met','paid','put','sat','sent','spent','stood','taught','understood','won','woke','wore',
+      'broke','chose','drove','flew','forgot','forgave','grew','held','kept','learned','learnt','meant','said',
+      'sold','shone','showed','shut','stayed','tried','became','built','caught','dealt','drew','fell','fought',
+      'hurt','lent','let','rose','set','shot','spoke','spent','began','did','hid','rode','rang','sank','shook',
+      'stole','threw','lived','worked','visited','studied','moved','owned','baked','painted','played'
+    ]);
+
     const BASE_VERBS = new Set([
       'go','do','make','learn','study','read','write','eat','drink','sleep','run','walk','visit','meet','finish','complete',
       'build','buy','sell','send','see','watch','play','practice','speak','talk','sing','paint','draw','cook','travel','help',
       'start','open','close','bring','take','give','keep','get','find','become','fly','begin','break','choose','drive','fall',
       'forget','forgive','grow','hear','hide','know','leave','lose','pay','ride','ring','rise','shake','show','sit','spend',
-      'stand','swim','teach','tell','think','throw','understand','wake','wear','win','try','live','pass','save'
+      'stand','swim','teach','tell','think','throw','understand','wake','wear','win','try','live','pass','save','clean',
+      'calm','dry','warm','cool','light','clear','free','fit','stay','bloom','smile','shine','stop','rain','move','miss',
+      'kiss','bless','cross','dress','guess','focus','press','express','discuss','relax','fix','mix','box','listen','look',
+      'love','like','want','need','believe','remember','join','create','share','achieve','master','improve','prepare','plan',
+      'graduate','arrive','depart','return','climb','explore','enjoy','celebrate','hug','thank','trust','protect','respect',
+      'support','inspire','change','choose','catch','check','dance','design','dream','enter','exercise','follow','gather',
+      'handle','heal','hold','hope','invite','laugh','lead','lend','let','lie','manage','marry','notice','offer','order',
+      'organize','paint','pick','pour','pray','promise','pull','push','put','reach','receive','record','repair','repeat',
+      'reply','rest','ride','ring','save','search','serve','set','shout','shut','sign','solve','sound','spell','stand',
+      'stretch','succeed','surprise','taste','teach','thank','tidy','touch','train','treat','turn','use','wait','wash',
+      'water','wish','wonder','work','worry','wrap'
     ]);
-    const ADV_OPT = '(?:(?:not|always|never|really|probably|definitely|still|hopefully|calmly|gently|slowly|soon|just|ever)\\s+)*';
+
+    // Strict ADJ_ONLY — excludes dual-use verbs like open, clean, calm, dry, warm, cool, light, clear, close, free, fit!
+    const ADJ_ONLY = new Set([
+      'happy','sad','ready','tired','sick','healthy','strong','brave','busy','late','early','hungry','thirsty','angry',
+      'proud','sorry','sure','safe','fine','good','great','better','best','bad','worse','rich','poor','famous','smart',
+      'kind','nice','polite','careful','quiet','loud','big','small','tall','short','fast','slow','easy','hard','difficult',
+      'cold','hot','bright','dark','dirty','full','empty','awake','asleep','alone','together','alive','dead','wrong','true',
+      'false','real','possible','impossible','important','special','successful','thankful','grateful','peaceful','hopeful',
+      'confident','nervous','scared','afraid','excited','bored','worried','stressed','relaxed','comfortable','popular',
+      'welcome','lucky','unlucky','honest','patient','lazy','cute','pretty','handsome','beautiful','ugly','old','young',
+      'new','heavy','cheap','expensive','sweet','salty','spicy','delicious','yummy','sour','bitter','weird','funny','crazy',
+      'awesome','amazing','wonderful','terrible','horrible','awful','ok','okay','fair','strict','gentle','shy','weak',
+      'injured','married','single','fluent','bilingual','unable','eager','glad','cheerful','lonely','sleepy','upset',
+      'furious','rude','wise','clever','generous','helpful','creative','active','consistent','disciplined','productive',
+      'stable','certain','neat','messy','crowded','noisy','able','braver','taller','stronger','kinder','smarter','happier',
+      'richer','faster','calmer','well','here','there'
+    ]);
+
+    const DETERMINERS = new Set([
+      'the','a','an','my','your','our','their','his','her','its','this','that','these','those'
+    ]);
+
+    const PLACE_OR_NOUN_AFTER_TO = new Set([
+      'school','home','bed','work','office','campus','university','college','library','class','classroom','market','mall',
+      'store','shop','supermarket','bank','hospital','clinic','doctor','dentist','pharmacy','church','mosque','temple',
+      'park','beach','sea','ocean','mountain','hill','forest','island','city','town','village','country','airport','station',
+      'harbor','port','hotel','cafe','restaurant','kitchen','bedroom','bathroom','room','house','garden','yard','gym','pool',
+      'stadium','cinema','theater','museum','zoo','party','concert','wedding','festival','meeting','seminar','trip',
+      'vacation','holiday','abroad','downtown','here','there','bali','jakarta','semarang','bandung','surabaya','jogja',
+      'yogyakarta','japan','tokyo','kyoto','korea','seoul','singapore','london','paris','america','usa'
+    ]);
+
+    const NON_ING_TRAP_WORDS = new Set([
+      'king','ring','sing','bring','wing','spring','string','swing','sting','cling','fling','sling','wring',
+      'thing','nothing','something','anything','everything','morning','evening','during','ceiling','sibling',
+      'darling','pudding','wedding','building','meeting'
+    ]);
+
+    const STATIVE_V_ING = new Set([
+      'knowing','wanting','needing','loving','liking','believing','understanding','remembering','forgetting',
+      'owning','belonging','seeming','hating','preferring','containing','consisting','realizing'
+    ]);
+
+    const COMMON_ADVERBS = new Set([
+      'always','never','also','definitely','probably','surely','certainly','really','truly','finally','already',
+      'just','still','even','soon','quickly','slowly','bravely','gently','happily','calmly','quietly','kindly',
+      'easily','carefully','proudly','patiently','honestly','hopefully','ever','often','sometimes','not'
+    ]);
+    const ADV_RE_PART = '(?:(?:' + Array.from(COMMON_ADVERBS).join('|') + ')\\s+)*';
+
+    const MODALS = new Set(['can','could','must','should','might','may','would','will','shall']);
+    const BE_FORMS = new Set(['am','is','are','was','were','being','been']);
+    const THIRD_PERSON_S_VERBS = new Set([
+      'studies','goes','does','eats','drinks','plays','works','makes','takes','gives','writes','reads','speaks',
+      'watches','helps','visits','buys','brings','learns','finishes','starts','keeps','stays','tries','flies','cries',
+      'loves','likes','wants','needs','knows','comes','runs','sleeps','walks','listens','feels','becomes','gets',
+      'calls','finds','tells','asks','seems','leaves','puts','means','lets','begins','shows','hears','moves','lives',
+      'believes','holds','happens','sits','stands','loses','pays','meets','includes','continues','sets','changes',
+      'leads','understands','follows','stops','creates','allows','adds','spends','grows','opens','wins','offers',
+      'remembers','considers','appears','waits','serves','dies','sends','expects','builds','reaches','remains'
+    ]);
+    const BASE_ENDING_S = new Set([
+      'pass','miss','kiss','bless','cross','dress','guess','focus','press','express','discuss','relax','fix','mix',
+      'box','yes','stress','access','process','possess','confess','impress','assess','address','progress','witness','embarrass'
+    ]);
+    const NON_BASE_AFTER_WILL_OR_TO = new Set([
+      'to','can','could','must','should','might','may','would','will','shall','am','is','are','was','were','going',
+      'has','does','did','went','saw','ate','drank','wrote','spoke','bought','brought','came','ran','gave','took',
+      'made','slept','felt','thought','told','heard','left','lost','met','said','got','began','broke','chose','drove',
+      'flew','forgot','forgave','grew','hid','knew','rode','rang','rose','sang','sank','shook','stole','swam','threw',
+      'woke','wore','finished','studied','visited','played','worked','learned','tried','started','walked','helped'
+    ]);
+
+    const POSITIVE_WISH_NOUNS = /\b(luck|happiness|peace|joy|success|health|love|all\s+the\s+best|a\s+great|a\s+happy|a\s+good|a\s+safe|well|prosperity|strength)\b/i;
+
+    function normalizeWishText(raw) {
+      return String(raw || '')
+        .replace(/[\u2018\u2019\u2032]/g, "'")
+        .replace(/[\u201C\u201D]/g, '"')
+        .replace(/\s+/g, ' ')
+        .trim();
+    }
+
+    function expandContractionsForCheck(s) {
+      return s
+        .replace(/\bi[']m\b/gi, 'i am')
+        .replace(/\byou[']re\b/gi, 'you are')
+        .replace(/\bwe[']re\b/gi, 'we are')
+        .replace(/\bthey[']re\b/gi, 'they are')
+        .replace(/\bhe[']s\b/gi, 'he is')
+        .replace(/\bshe[']s\b/gi, 'she is')
+        .replace(/\bit[']s\b/gi, 'it is')
+        .replace(/\bisn[']t\b/gi, 'is not')
+        .replace(/\baren[']t\b/gi, 'are not')
+        .replace(/\bwon[']t\b/gi, 'will not')
+        .replace(/\bi[']ll\b/gi, 'i will')
+        .replace(/\byou[']ll\b/gi, 'you will')
+        .replace(/\bwe[']ll\b/gi, 'we will')
+        .replace(/\bthey[']ll\b/gi, 'they will')
+        .replace(/\bhe[']ll\b/gi, 'he will')
+        .replace(/\bshe[']ll\b/gi, 'she will')
+        .replace(/\bit[']ll\b/gi, 'it will')
+        .replace(/\bcouldn[']t\b/gi, 'could not')
+        .replace(/\bwouldn[']t\b/gi, 'would not')
+        .replace(/\bdidn[']t\b/gi, 'did not')
+        .replace(/\bhadn[']t\b/gi, 'had not')
+        .replace(/\bweren[']t\b/gi, 'were not')
+        .replace(/\bdon[']t\b/gi, 'do not')
+        .replace(/\bdoesn[']t\b/gi, 'does not');
+    }
+
+    function expectedBeForSubject(subjPhrase) {
+      const s = String(subjPhrase || '').trim().toLowerCase();
+      if (!s) return null;
+      const tokens = s.replace(/[^a-z\s']/g, '').trim().split(/\s+/).filter(Boolean);
+      const last = tokens[tokens.length - 1] || '';
+      if (last === 'i') return 'am';
+      if (last === 'you' || last === 'we' || last === 'they' || last === 'these' || last === 'those' || last === 'people' || last === 'children') return 'are';
+      if (last === 'he' || last === 'she' || last === 'it' || last === 'this' || last === 'that' || last === 'everyone' || last === 'everybody' || last === 'someone' || last === 'somebody' || last === 'anyone' || last === 'nobody' || last === 'life' || last === 'everything' || last === 'nothing' || last === 'something') return 'is';
+      if (last === 'class' || last === 'club' || last === 'family' || last === 'team' || last === 'group' || last === 'bus' || last === 'boss' || last === 'news' || last === 'happiness' || last === 'kindness') return 'is';
+      if (last.length >= 4 && last.endsWith('s') && !last.endsWith('ss')) return 'are';
+      if (last) return 'is';
+      return null;
+    }
+
     function isLikelyV3(w) {
       if (!w) return false;
       const c = w.toLowerCase().replace(/[^a-z]/g, '');
+      if (COMMON_V2_ONLY[c]) return false;
       if (IRREGULAR_V3.has(c)) return true;
       if (c.length >= 4 && c.endsWith('ed')) return true;
-      if (c.length >= 5 && (c.endsWith('en') || c.endsWith('wn'))) return !BASE_VERBS.has(c);
+      if (c.length >= 5 && (c.endsWith('en') || c.endsWith('wn'))) return !BASE_VERBS.has(c) && !ADJ_ONLY.has(c);
       return false;
     }
+
+    function isValidVingVerb(word, fullLower, matchEndIdx) {
+      const c = String(word || '').toLowerCase().replace(/[^a-z]/g, '');
+      if (!c || c.length < 4 || !c.endsWith('ing')) return { ok: false, reason: 'not_ing' };
+      if (STATIVE_V_ING.has(c)) return { ok: false, reason: 'stative' };
+      if (c === 'meeting') {
+        // Allow "meeting" as verb ("am meeting my friend", "are meeting near...") unless preceded by determiner ("a meeting")
+        const beforeMatch = fullLower.slice(Math.max(0, matchEndIdx - 24), matchEndIdx).replace(/meeting$/, '').trim();
+        if (/\b(a|an|the|my|our|this|that)\s*$/.test(beforeMatch)) return { ok: false, reason: 'trap' };
+        return { ok: true };
+      }
+      if (c === 'building') {
+        const after = fullLower.slice(matchEndIdx).trim();
+        if (after && !/^(?:in|at|on|near|next|by|tomorrow|tonight|this)\b/.test(after)) return { ok: true };
+        return { ok: false, reason: 'trap' };
+      }
+      if (c === 'singing' || c === 'bringing' || c === 'ringing' || c === 'swinging') return { ok: true };
+      if (NON_ING_TRAP_WORDS.has(c)) return { ok: false, reason: 'trap' };
+      return { ok: true };
+    }
+
+    function isValidBaseVerbToken(word) {
+      const c = String(word || '').toLowerCase().replace(/[^a-z]/g, '');
+      if (!c || c.length < 2) return { ok: false, code: 'NOT_VERB', reason: 'Kata kerja dasar (V1) tidak ditemukan.' };
+      if (c === 'to') return { ok: false, code: 'EXTRA_TO', reason: "Hapus 'to' setelah auxiliary. Gunakan langsung kata kerja dasar (V1)." };
+      if (MODALS.has(c)) return { ok: false, code: 'DOUBLE_MODAL', reason: `Jangan tumpuk kata bantu '${c}'. Langsung gunakan kata kerja dasar (V1).` };
+      if (BE_FORMS.has(c)) return { ok: false, code: 'BAD_BE_AFTER_AUX', reason: `Gunakan kata kerja dasar (V1) atau 'be', bukan '${c}'.` };
+      if (DETERMINERS.has(c)) return { ok: false, code: 'DET_AFTER_AUX', reason: `Setelah auxiliary harus diikuti kata kerja dasar (V1), bukan kata benda ('${c}...').` };
+      if (ADJ_ONLY.has(c)) return { ok: false, code: 'ADJ_NO_BE', reason: `Kata sifat '${c}' butuh 'be' sebelumnya.` };
+      if (COMMON_V2_ONLY[c]) return { ok: false, code: 'V2_AFTER_AUX', reason: `Gunakan kata kerja dasar (V1), bukan bentuk lampau '${c}'.` };
+      if (NON_BASE_AFTER_WILL_OR_TO.has(c)) return { ok: false, code: 'NON_BASE', reason: `Gunakan kata kerja dasar (V1), bukan '${c}'.` };
+      if (c.endsWith('ing') && !['sing','bring','ring','cling','fling','sling','sting','swing','wring'].includes(c)) {
+        return { ok: false, code: 'VING_AFTER_AUX', reason: `Gunakan kata kerja dasar (V1), bukan bentuk V-ing '${c}'.` };
+      }
+      if (THIRD_PERSON_S_VERBS.has(c) || (c.length >= 4 && c.endsWith('s') && !c.endsWith('ss') && !c.endsWith('us') && !BASE_ENDING_S.has(c) && !BASE_VERBS.has(c))) {
+        return { ok: false, code: 'THIRD_PERSON_S', reason: `Kata kerja dasar tidak memakai akhiran -s/-es ('${c}').` };
+      }
+      if (c.length >= 4 && c.endsWith('ed') && !['need','feed','seed','heed','bleed','breed','speed','shed','wed','bed'].includes(c)) {
+        return { ok: false, code: 'VED_AFTER_AUX', reason: `Gunakan kata kerja dasar (V1), bukan bentuk -ed '${c}'.` };
+      }
+      if (PLACE_OR_NOUN_AFTER_TO.has(c) && !BASE_VERBS.has(c)) {
+        return { ok: false, code: 'NOUN_AFTER_TO', reason: `Setelah 'going to' / 'will' harus kata kerja dasar (V1), bukan tempat/benda '${c}'.` };
+      }
+      return { ok: true };
+    }
+
+    function hasSpamOrGibberish(text, tokens) {
+      if (/(.)\1{4,}/i.test(text)) return 'Teks berisi karakter berulang berlebihan.';
+      if (/^[^a-zA-Z]+$/.test(text)) return 'Tulis kalimat dengan huruf bahasa Inggris yang bermakna.';
+      // Non-Latin script guard (allow basic Latin, punctuation, digits, accented Latin)
+      if (/[^\u0000-\u007F\u2010-\u2027\u00C0-\u024F]/.test(text)) return 'Gunakan huruf Latin (bahasa Inggris) tanpa karakter khusus.';
+      // Repeated identical word spam (e.g., "will will will")
+      let run = 1;
+      for (let i = 1; i < tokens.length; i++) {
+        const a = tokens[i - 1].toLowerCase().replace(/[^a-z0-9]/g, '');
+        const b = tokens[i].toLowerCase().replace(/[^a-z0-9]/g, '');
+        if (a && a === b && a !== 'very' && a !== 'had') {
+          run++;
+          if (run >= 3) return 'Hindari mengulang kata yang sama berturut-turut.';
+        } else {
+          run = 1;
+        }
+      }
+      // Keyboard mash / vowel-less long consonant runs (skip abbreviations & numbers)
+      for (const raw of tokens) {
+        const w = raw.toLowerCase().replace(/[^a-z]/g, '');
+        if (w.length >= 7 && !/[aeiouy]/.test(w)) {
+          return `Kata '${raw}' tampak tidak dikenali. Periksa ejaan bahasa Inggrismu.`;
+        }
+        if (w.length >= 8 && /[bcdfghjklmnpqrstvwxz]{6,}/.test(w)) {
+          return `Kata '${raw}' tampak seperti ketikan acak. Periksa ejaanmu.`;
+        }
+      }
+      return '';
+    }
+
     function findTimeMatches(text) {
       const matches = [];
       FUTURE_TIME_REGEX.lastIndex = 0;
@@ -2742,182 +3029,723 @@
       }
       return matches;
     }
+
+    function validateNickname(rawName) {
+      const clean = normalizeWishText(rawName);
+      if (!clean) return { valid: true, value: 'Anonim', code: 'DEFAULT', message: '' };
+      if (clean.length > 32) return { valid: false, value: clean.slice(0, 32), code: 'NICK_LENGTH', message: 'Nama panggilan maksimal 32 karakter.' };
+      if (BAD_WORDS.test(clean)) return { valid: false, value: clean, code: 'NICK_PROFANITY', message: 'Nama panggilan mengandung kata yang kurang pantas.' };
+      if (EMAIL_REGEX.test(clean) || URL_REGEX.test(clean) || PHONE_REGEX.test(clean)) {
+        return { valid: false, value: clean, code: 'NICK_PII', message: 'Nama panggilan tidak boleh berisi tautan, email, atau nomor telepon.' };
+      }
+      return { valid: true, value: clean, code: 'OK', message: '' };
+    }
+
+    function validateSingleHopeWishClause(clauseText) {
+      const norm = expandContractionsForCheck(clauseText);
+      const lower = norm.toLowerCase();
+      const pushVerb = (out, src, rx) => {
+        const m = rx.exec(src);
+        if (m) out.push(m[0].trim());
+        return m;
+      };
+
+      // Pattern A: hope
+      const mHope = /\b(i|we|you|they)\s+(?:really\s+|truly\s+|always\s+|sincerely\s+)?hope\b|\b(he|she|it)\s+(?:really\s+|truly\s+|always\s+)?hopes\b/i.exec(norm);
+      // Pattern B: wish
+      const mWish = /\b(i|we|you|they)\s+(?:really\s+|truly\s+|always\s+)?wish\b|\b(he|she|it)\s+(?:really\s+|truly\s+|always\s+)?wishes\b/i.exec(norm);
+
+      if (mWish) {
+        const afterRaw = norm.slice(mWish.index + mWish[0].length).replace(/^[,\s]+/, '');
+        const afterNoThat = afterRaw.replace(/^that\s+/i, '').trim();
+        const tokens = afterNoThat.split(/\s+/).filter(Boolean);
+        const matched = [mWish[0].trim()];
+
+        if (!afterNoThat) {
+          return { ok: false, code: 'WISH_INCOMPLETE', message: "Lengkapi kalimat setelah 'I wish'.", fixHint: "Contoh: 'I wish I were taller.' atau 'I wish I could fly.'", matched };
+        }
+        // Official polite wish ("I wish you luck/happiness/all the best...")
+        if (/^(?:you|everyone|my\s+\w+|all\s+of\s+you)\s+/i.test(afterNoThat) && POSITIVE_WISH_NOUNS.test(afterNoThat)) {
+          return { ok: true, code: 'OK_WISH_POLITE', message: "Pola 'wish + orang + harapan' valid.", fixHint: '', matched };
+        }
+        const mSubj = /^(i|you|we|they|he|she|it|my\s+\w+|our\s+\w+|the\s+\w+|everyone|people|life|things)\s+(.+)$/i.exec(afterNoThat);
+        if (!mSubj) {
+          return { ok: false, code: 'WISH_NO_SUBJ', message: "Setelah 'I wish', sertakan subjek lalu bentuk lampau (were / could / V2).", fixHint: "Contoh: 'I wish I were taller.'", matched };
+        }
+        const subj = mSubj[1].toLowerCase();
+        const pred = mSubj[2].trim();
+        const predLow = pred.toLowerCase();
+        const pToks = predLow.split(/\s+/).filter(Boolean);
+        const first = (pToks[0] || '').replace(/[^a-z']/g, '');
+        const second = (pToks[1] || '').replace(/[^a-z']/g, '');
+
+        if (first === 'will' || first === 'won\'t') {
+          return { ok: false, code: 'WISH_WILL', message: "Jangan gunakan 'will' setelah 'I wish' — pakai 'I hope' untuk harapan realistis.", fixHint: "Atau ganti 'will' menjadi 'would' / 'could' untuk angan-angan.", matched };
+        }
+        if (first === 'can' || first === 'may') {
+          return { ok: false, code: 'WISH_CAN', message: "Setelah 'I wish', ganti 'can' menjadi 'could'.", fixHint: "Contoh: 'I wish I could fly.'", matched };
+        }
+        if (first === 'am' || first === 'is' || first === 'are') {
+          return { ok: false, code: 'WISH_PRESENT_BE', message: `Setelah 'I wish', ganti '${first}' menjadi 'were'.`, fixHint: "Contoh: 'I wish I were taller.'", matched };
+        }
+        if (first === 'was') {
+          return { ok: false, code: 'WISH_WAS', message: "Untuk bentuk baku, gunakan 'were' setelah 'I wish'.", fixHint: "Contoh: 'I wish I were taller.'", matched };
+        }
+        if (subj === 'i' && first === 'would' && second !== 'not') {
+          return { ok: false, code: 'WISH_I_WOULD', message: "Hindari 'I wish I would...' untuk kemampuan sendiri.", fixHint: "Gunakan 'I wish I could + V1'. Contoh: 'I wish I could speak English.'", matched };
+        }
+        if (first === 'were') {
+          matched.push('were');
+          return { ok: true, code: 'OK_WISH_WERE', message: '', fixHint: '', matched };
+        }
+        if (first === 'could') {
+          const vTok = second === 'not' ? (pToks[2] || '') : second;
+          const vCheck = isValidBaseVerbToken(vTok);
+          if (!vCheck.ok) return { ok: false, code: 'WISH_COULD_VERB', message: `Setelah 'could' harus diikuti V1.`, fixHint: "Contoh: 'I wish I could fly.'", matched };
+          matched.push('could ' + vTok);
+          return { ok: true, code: 'OK_WISH_COULD', message: '', fixHint: '', matched };
+        }
+        if (first === 'would') {
+          const vTok = second === 'not' ? (pToks[2] || '') : second;
+          const vCheck = isValidBaseVerbToken(vTok);
+          if (!vCheck.ok) return { ok: false, code: 'WISH_WOULD_VERB', message: `Setelah 'would' harus diikuti V1.`, fixHint: "Contoh: 'I wish it would stop raining.'", matched };
+          matched.push('would ' + vTok);
+          return { ok: true, code: 'OK_WISH_WOULD', message: '', fixHint: '', matched };
+        }
+        if (first === 'did' && second === 'not') {
+          const vTok = pToks[2] || '';
+          const vCheck = isValidBaseVerbToken(vTok);
+          if (!vCheck.ok) return { ok: false, code: 'WISH_DIDNT_VERB', message: "Setelah 'didn't' gunakan kata kerja dasar (V1).", fixHint: "Contoh: 'I wish it didn't rain tomorrow.'", matched };
+          matched.push("didn't " + vTok);
+          return { ok: true, code: 'OK_WISH_DIDNT', message: '', fixHint: '', matched };
+        }
+        if (first === 'had') {
+          if (second === 'not') {
+            const vTok = pToks[2] || '';
+            if (!isLikelyV3(vTok)) return { ok: false, code: 'WISH_HADNT_V3', message: "Setelah 'hadn't' gunakan V3.", fixHint: "Contoh: 'I wish I hadn't missed the train.'", matched };
+            matched.push("hadn't " + vTok);
+            return { ok: true, code: 'OK_WISH_HADNT', message: '', fixHint: '', matched };
+          }
+          if (!second) return { ok: false, code: 'WISH_HAD_INCOMPLETE', message: "Lengkapi objek atau V3 setelah 'had'.", fixHint: "Contoh: 'I wish I had more time.'", matched };
+          matched.push('had ' + second);
+          return { ok: true, code: 'OK_WISH_HAD', message: '', fixHint: '', matched };
+        }
+        if (IRREGULAR_V2.has(first) || (first.length >= 4 && first.endsWith('ed'))) {
+          matched.push(first);
+          return { ok: true, code: 'OK_WISH_V2', message: '', fixHint: '', matched };
+        }
+        if (ADJ_ONLY.has(first)) {
+          return { ok: false, code: 'WISH_NO_VERB', message: `Tambahkan 'were' sebelum kata sifat '${first}'.`, fixHint: `Contoh: 'I wish ${subj === 'i' ? 'I' : subj} were ${first}.'`, matched };
+        }
+        return { ok: false, code: 'WISH_NOT_PAST', message: "Setelah 'I wish + subjek' gunakan were, could + V1, would + V1, had, atau V2.", fixHint: "Contoh: 'I wish I were taller.'", matched };
+      }
+
+      if (mHope) {
+        const afterRaw = norm.slice(mHope.index + mHope[0].length).replace(/^[,\s]+/, '');
+        const afterNoThat = afterRaw.replace(/^that\s+/i, '').trim();
+        const matched = [mHope[0].trim()];
+        if (!afterNoThat) {
+          return { ok: false, code: 'HOPE_INCOMPLETE', message: "Lengkapi kalimat setelah 'I hope'.", fixHint: "Contoh: 'I hope I will pass tomorrow.' atau 'I hope to visit Japan.'", matched };
+        }
+        // "I hope to + V1"
+        const mTo = /^to\s+([a-z']+)(.*)$/i.exec(afterNoThat);
+        if (mTo) {
+          const nextW = mTo[1].toLowerCase().replace(/[^a-z]/g, '');
+          if (ADJ_ONLY.has(nextW)) {
+            return { ok: false, code: 'HOPE_TO_ADJ', message: `Tambahkan 'be' sebelum kata sifat '${nextW}'.`, fixHint: `Contoh: 'I hope to be ${nextW}.'`, matched };
+          }
+          if (DETERMINERS.has(nextW) || (PLACE_OR_NOUN_AFTER_TO.has(nextW) && !BASE_VERBS.has(nextW))) {
+            return { ok: false, code: 'HOPE_TO_NOUN', message: `Setelah 'hope to' harus kata kerja dasar (V1), bukan tempat/benda '${nextW}'.`, fixHint: "Contoh: 'I hope to visit the beach.'", matched };
+          }
+          const vCheck = isValidBaseVerbToken(nextW);
+          if (!vCheck.ok) {
+            return { ok: false, code: 'HOPE_TO_VERB', message: vCheck.reason, fixHint: "Contoh: 'I hope to visit Japan soon.'", matched };
+          }
+          matched.push('to ' + nextW);
+          return { ok: true, code: 'OK_HOPE_TO', message: '', fixHint: '', matched };
+        }
+        // Reject bare "I hope happy"
+        const firstAfter = (afterNoThat.split(/\s+/)[0] || '').toLowerCase().replace(/[^a-z]/g, '');
+        if (ADJ_ONLY.has(firstAfter)) {
+          return { ok: false, code: 'HOPE_BARE_ADJ', message: `Tambahkan subjek + kata kerja setelah 'I hope'.`, fixHint: `Contoh: 'I hope I will be ${firstAfter}.'`, matched };
+        }
+        // "I hope + subject + present/future"
+        const mSubj = /^(i|you|we|they|he|she|it|my\s+\w+|our\s+\w+|the\s+\w+|everyone|everything|people|life|things)\s+(.+)$/i.exec(afterNoThat);
+        if (!mSubj) {
+          return { ok: false, code: 'HOPE_NO_SUBJ', message: "Setelah 'I hope', pakai 'to + V1' atau subjek + kata kerja present/will.", fixHint: "Contoh: 'I hope I will pass tomorrow.'", matched };
+        }
+        const subj = mSubj[1].toLowerCase();
+        const predLow = mSubj[2].trim().toLowerCase();
+        const pToks = predLow.split(/\s+/).filter(Boolean);
+        const w1 = (pToks[0] || '').replace(/[^a-z']/g, '');
+        const w2 = (pToks[1] || '').replace(/[^a-z']/g, '');
+        const w3 = (pToks[2] || '').replace(/[^a-z']/g, '');
+        if (w1 === 'were' || w1 === 'had' || w1 === 'could' || w1 === 'would' || COMMON_V2_ONLY[w1]) {
+          return { ok: false, code: 'HOPE_UNREAL', message: "Untuk angan-angan tidak nyata, gunakan 'I wish', bukan 'I hope'.", fixHint: "Contoh: 'I wish I were rich.' atau 'I hope I will be happy.'", matched };
+        }
+        if (ADJ_ONLY.has(w1)) {
+          return { ok: false, code: 'HOPE_SUBJ_ADJ', message: `Tambahkan 'am/is/are' atau 'will be' sebelum '${w1}'.`, fixHint: `Contoh: 'I hope ${subj === 'i' ? 'I' : subj} will be ${w1}.'`, matched };
+        }
+        if (w1 === 'will' || w1 === 'can' || w1 === 'may') {
+          let idx = 1;
+          while (pToks[idx] && COMMON_ADVERBS.has(pToks[idx].replace(/[^a-z]/g, ''))) idx++;
+          const vt = (pToks[idx] || '').replace(/[^a-z']/g, '');
+          if (vt === 'be') {
+            if (!pToks[idx + 1]) return { ok: false, code: 'HOPE_BE_INCOMPLETE', message: "Lengkapi kalimat setelah 'will be'.", fixHint: "Contoh: 'I hope I will be happy.'", matched };
+            matched.push(w1 + ' be');
+            return { ok: true, code: 'OK_HOPE_AUX_BE', message: '', fixHint: '', matched };
+          }
+          const vCheck = isValidBaseVerbToken(vt);
+          if (!vCheck.ok) return { ok: false, code: 'HOPE_AUX_VERB', message: vCheck.reason, fixHint: "Contoh: 'I hope I will pass tomorrow.'", matched };
+          matched.push(w1 + ' ' + vt);
+          return { ok: true, code: 'OK_HOPE_AUX', message: '', fixHint: '', matched };
+        }
+        if (w1 === 'am' || w1 === 'is' || w1 === 'are') {
+          const exp = expectedBeForSubject(subj);
+          if (exp && exp !== w1) {
+            return { ok: false, code: 'HOPE_BE_AGREE', message: `Subjek '${subj}' berpasangan dengan '${exp}', bukan '${w1}'.`, fixHint: `Contoh: 'I hope ${subj === 'i' ? 'I' : subj} ${exp} ...'`, matched };
+          }
+          if (!w2) return { ok: false, code: 'HOPE_BE_INCOMPLETE', message: "Lengkapi kalimat setelah to be.", fixHint: "Contoh: 'I hope you are well.'", matched };
+          matched.push(w1);
+          return { ok: true, code: 'OK_HOPE_BE', message: '', fixHint: '', matched };
+        }
+        if ((w1 === 'do' || w1 === 'does') && w2 === 'not') {
+          const vCheck = isValidBaseVerbToken(w3);
+          if (!vCheck.ok) return { ok: false, code: 'HOPE_NEG_VERB', message: vCheck.reason, fixHint: "Contoh: 'I hope I don't miss the train.'", matched };
+          matched.push(`${w1} not ${w3}`);
+          return { ok: true, code: 'OK_HOPE_NEG', message: '', fixHint: '', matched };
+        }
+        // Present simple verb fallback (e.g. "I hope I pass the exam")
+        if (BASE_VERBS.has(w1) || THIRD_PERSON_S_VERBS.has(w1) || (w1.length >= 3 && /^[a-z]+$/.test(w1) && !DETERMINERS.has(w1))) {
+          matched.push(w1);
+          return { ok: true, code: 'OK_HOPE_PRESENT', message: '', fixHint: '', matched };
+        }
+        return { ok: false, code: 'HOPE_INVALID', message: "Gunakan pola 'I hope + subjek + will/can/V1' atau 'I hope to + V1'.", fixHint: "Contoh: 'I hope I will pass tomorrow.'", matched };
+      }
+
+      return { ok: false, code: 'NOT_HOPE_WISH', message: "Gunakan 'I hope' (harapan realistis) atau 'I wish' (angan-angan).", fixHint: "Contoh: 'I hope I will pass tomorrow.' atau 'I wish I were taller.'", matched: [] };
+    }
+
+    function detectPatternHint(normText, timeMatches) {
+      const hasTime = timeMatches.length > 0;
+      const reWillHave = new RegExp(`\\bwill\\s+${ADV_RE_PART}have\\s+${ADV_RE_PART}([a-z']+)`, 'i');
+      const reWillBe = new RegExp(`\\bwill\\s+${ADV_RE_PART}be\\s+${ADV_RE_PART}([a-z']+)`, 'i');
+      const reGoingTo = new RegExp(`\\b(?:am|is|are)\\s+${ADV_RE_PART}going\\s+to\\b`, 'i');
+      const rePresCont = new RegExp(`\\b(?:am|is|are)\\s+${ADV_RE_PART}([a-z]{3,}ing)\\b`, 'i');
+      if (/\b(?:i|we|you|they)\s+(?:really\s+|truly\s+|always\s+)?(?:hope|wish)\b|\b(?:he|she|it)\s+(?:hopes|wishes)\b/i.test(normText)) return 'hope_wish';
+      if (reWillHave.test(normText)) return 'future_perfect';
+      const mwb = reWillBe.exec(normText);
+      if (mwb && isValidVingVerb(mwb[1], normText.toLowerCase(), mwb.index + mwb[0].length).ok) return 'future_continuous';
+      if (reGoingTo.test(normText)) return 'be_going_to';
+      const mpc = rePresCont.exec(normText);
+      if (mpc && isValidVingVerb(mpc[1], normText.toLowerCase(), mpc.index + mpc[0].length).ok && hasTime) return 'present_continuous';
+      if (/\bwill\b/i.test(normText)) return 'will';
+      return 'unclear';
+    }
+
+    function findHighlightForTokens(origText, matchedTokens) {
+      const out = [];
+      const low = origText.toLowerCase();
+      for (const tok of matchedTokens) {
+        if (!tok) continue;
+        const idx = low.indexOf(tok.toLowerCase());
+        if (idx >= 0) out.push({ start: idx, end: idx + tok.length, kind: 'verb' });
+      }
+      return out;
+    }
+
     function coreInspectWish(rawText, selectedTense) {
-      const text = String(rawText || '').trim().replace(/\s+/g, ' ');
+      const text = normalizeWishText(rawText);
+      const tabKey = canonTabKey(selectedTense) || 'will';
+      if (!text) {
+        return {
+          is_safe: false, valid: false, status: 'empty', code: 'EMPTY',
+          detected: 'unclear', score: 0, matches: false, mismatch: false,
+          message: 'Tulis kalimat harapan dalam bahasa Inggris atau klik contoh di atas.',
+          correction: 'Tulis minimal satu kalimat bahasa Inggris singkat (contoh: "I will learn something new tomorrow.").',
+          fixHint: '', suggestedTab: null, matchedTokens: [], replyId: 'sp_revise', tips: [], highlights: []
+        };
+      }
       const lower = text.toLowerCase();
-      const words = text.split(/\s+/).filter(Boolean);
+      const tokens = text.split(/\s+/).filter(Boolean);
+      const failPre = (code, msg, fix) => ({
+        is_safe: false, valid: false, status: 'invalid', code,
+        detected: 'unclear', score: 0, matches: false, mismatch: false,
+        message: msg, correction: msg, fixHint: fix || '',
+        suggestedTab: null, matchedTokens: [], replyId: 'sp_revise', tips: [], highlights: []
+      });
+
+      if (text.length < 6 || text.length > 220) {
+        return failPre('LENGTH_INVALID', 'Panjang kalimat harus 6–220 karakter.', 'Tulis kalimat singkat dan jelas.');
+      }
+      if (tokens.length < 3) {
+        return failPre('TOO_SHORT', 'Tulis minimal 3 kata agar membentuk kalimat utuh.', "Contoh: 'I will smile tomorrow.'");
+      }
+      const spamErr = hasSpamOrGibberish(text, tokens);
+      if (spamErr) {
+        return failPre('SPAM_OR_GIBBERISH', spamErr, 'Tulis kalimat harapan yang wajar dalam bahasa Inggris.');
+      }
+      if (BAD_WORDS.test(lower)) {
+        return failPre('PROFANITY', 'Pulau Harapan menjaga suasana damai. Hindari kata kasar dan tulis pesan yang lembut.', '');
+      }
+      if (EMAIL_REGEX.test(text)) {
+        return failPre('EMAIL_BLOCKED', 'Demi privasi, jangan cantumkan alamat email.', '');
+      }
+      if (URL_REGEX.test(text)) {
+        return failPre('URL_BLOCKED', 'Demi keamanan, jangan cantumkan tautan atau alamat situs web.', '');
+      }
+      if (PHONE_REGEX.test(text)) {
+        return failPre('PHONE_BLOCKED', 'Demi privasi, jangan cantumkan nomor telepon.', '');
+      }
+
+      const norm = expandContractionsForCheck(text);
+      const normLow = norm.toLowerCase();
       const timeMatches = findTimeMatches(text);
       const hasFutureTime = timeMatches.length > 0;
       const highlights = timeMatches.slice();
       const tips = [];
+      let detected = detectPatternHint(norm, timeMatches);
+      let suggestedTab = null;
+      let valid = false;
+      let code = 'INVALID';
+      let message = '';
+      let fixHint = '';
+      let matchedTokens = [];
+      let score = 45;
+      let replyId = 'sp_revise';
 
-      if (text.length < 6 || words.length < 2) {
+      const makeResult = () => {
+        const matches = valid && detected === tabKey;
+        const mismatch = Boolean(suggestedTab && suggestedTab !== tabKey) || (detected !== 'unclear' && detected !== tabKey && !valid);
+        const rawHl = findHighlightForTokens(text, matchedTokens).concat(highlights);
+        rawHl.sort((a, b) => a.start - b.start || (b.end - b.start) - (a.end - a.start));
         return {
-          is_safe: false, detected: 'unclear', score: 0, matches: false,
-          correction: 'Tulis minimal satu kalimat bahasa Inggris singkat (contoh: "I will learn something new tomorrow.").',
-          replyId: 'sp_revise', tips, highlights: [], mismatch: false
+          is_safe: true,
+          valid,
+          status: valid ? 'valid' : 'invalid',
+          code,
+          detected: detected === 'unclear' ? (suggestedTab || 'unclear') : detected,
+          score: clamp(Math.round(score), 0, 100),
+          matches,
+          mismatch,
+          message,
+          correction: valid ? (fixHint && !message ? '' : message) : (message + (fixHint ? ' ' + fixHint : '')).trim(),
+          fixHint,
+          suggestedTab: suggestedTab && suggestedTab !== tabKey ? suggestedTab : null,
+          matchedTokens,
+          replyId: valid ? replyId : 'sp_revise',
+          tips,
+          highlights: rawHl
         };
-      }
-      if (/(.)\1{5,}/.test(lower) || /^[^a-zA-Z]+$/.test(text)) {
-        return {
-          is_safe: false, detected: 'unclear', score: 0, matches: false,
-          correction: 'Teks terlihat seperti karakter berulang atau simbol. Tulis kalimat harapan yang bermakna.',
-          replyId: 'sp_revise', tips, highlights: [], mismatch: false
-        };
-      }
-      if (BAD_WORDS.test(lower)) {
-        return {
-          is_safe: false, detected: 'unclear', score: 0, matches: false,
-          correction: 'Pulau Harapan menjaga suasana damai. Hindari kata kasar dan tulis pesan yang lembut.',
-          replyId: 'sp_revise', tips, highlights: [], mismatch: false
-        };
-      }
-      if (EMAIL_REGEX.test(text) || PHONE_REGEX.test(text)) {
-        return {
-          is_safe: false, detected: 'unclear', score: 0, matches: false,
-          correction: 'Demi privasi, jangan cantumkan alamat email atau nomor telepon.',
-          replyId: 'sp_revise', tips, highlights: [], mismatch: false
-        };
-      }
-
-      let detected = 'unclear', score = 55, correction = '', replyId = 'sp_peace';
-      const reWillHave = new RegExp(`\\b(?:will|'ll|won't)\\s+${ADV_OPT}have\\s+${ADV_OPT}([a-z]+)`, 'i');
-      const reWillBe = new RegExp(`\\b(?:will|'ll|won't)\\s+${ADV_OPT}be\\s+${ADV_OPT}([a-z]+)`, 'i');
-      const reGoingTo = new RegExp(`\\b(?:am|is|are|'m|'s|'re)\\s+${ADV_OPT}going\\s+to\\s+${ADV_OPT}([a-z]+)`, 'i');
-      const reMissingBeGoing = /\b(i|you|we|they|he|she|it)\s+(not\s+)?going\s+to\b/i;
-      const rePresCont = new RegExp(`\\b(?:am|is|are|'m|'s|'re)\\s+${ADV_OPT}([a-z]{2,}ing)\\b`, 'i');
-      const reWillTo = /\b(will|'ll|won't)\s+to\s+([a-z]+)/i;
-      const reWill = /\b(will|'ll|won't)\b/i;
-      const reHope = /\b(?:i|we)\s+(?:really\s+|truly\s+|always\s+)?hope\b/i;
-      const reWish = /\b(?:i|we)\s+(?:really\s+|always\s+)?wish\b/i;
-
-      const mWillHave = reWillHave.exec(text);
-      const mWillBe = reWillBe.exec(text);
-      const mGoingTo = reGoingTo.exec(text);
-      const mPresCont = rePresCont.exec(text);
-      const mWillTo = reWillTo.exec(text);
-      const mHope = reHope.exec(text);
-      const mWish = reWish.exec(text);
-      const pushVerb = (m) => { if (m) highlights.push({ start: m.index, end: m.index + m[0].length, kind: 'verb' }); };
-
-      if (mWish) {
-        detected = 'hope_wish'; replyId = 'sp_hope'; pushVerb(mWish);
-        const after = text.slice(mWish.index + mWish[0].length);
-        const mWishWill = /\b(will|'ll|won't)\b/i.exec(after);
-        const mWishAmIs = /\b(i|he|she|it)\s+(am|is)\b/i.exec(after);
-        const mWishIWould = /^\s*(?:that\s+)?i\s+would\b/i.exec(after);
-        const mWishGood = /\b(could|couldn't|would|wouldn't|were|weren't|had|didn't|knew|lived|spoke|was)\b/i.exec(after);
-        if (mWishWill) {
-          score = 62;
-          correction = 'Untuk harapan realistis ke depan, gunakan "I hope" (mis. "I hope I will pass the exam."), bukan "I wish ... will".';
-        } else if (mWishIWould) {
-          score = 66;
-          correction = 'Hindari "I wish I would..." untuk kemampuan sendiri. Gunakan "I wish I could + V1" (mis. "I wish I could speak English.").';
-        } else if (mWishAmIs) {
-          score = 68;
-          correction = 'Setelah "I wish", keadaan saat ini menggunakan bentuk lampau "were" (contoh: "I wish I were taller/braver.").';
-        } else if (mWishGood) {
-          score = 95;
-          highlights.push({ start: mWish.index + mWish[0].length + mWishGood.index, end: mWish.index + mWish[0].length + mWishGood.index + mWishGood[0].length, kind: 'verb' });
-          if (mWishGood[0].toLowerCase() === 'was') {
-            tips.push('Dalam ragam formal/belajar, "I wish I were..." lebih dianjurkan dibanding "was".');
-          }
-        } else {
-          score = 72;
-          tips.push('Pastikan setelah "I wish + S" memakai V2, were, could + V1, atau (orang/hal lain) would + V1.');
-        }
-      } else if (mHope) {
-        detected = 'hope_wish'; replyId = 'sp_hope'; pushVerb(mHope);
-        const after = text.slice(mHope.index + mHope[0].length);
-        const mHopeBad = /\b(could|were)\b/i.exec(after);
-        if (mHopeBad) {
-          score = 68;
-          correction = 'Untuk hal imajinatif ("could/were"), gunakan "I wish" (mis. "I wish I could fly."). Jika realistis, pakai "I hope + S + V1 / can / will".';
-        } else {
-          score = 95;
-          const mHopeAux = /\b(will|'ll|can|pass|passes|stays|visit|visits|becomes|get|gets|learn|learns|am|is|are)\b/i.exec(after);
-          if (mHopeAux) highlights.push({ start: mHope.index + mHope[0].length + mHopeAux.index, end: mHope.index + mHope[0].length + mHopeAux.index + mHopeAux[0].length, kind: 'verb' });
-        }
-      } else if (mWillHave) {
-        detected = 'future_perfect'; replyId = 'sp_cloud'; pushVerb(mWillHave);
-        const part = mWillHave[1].toLowerCase();
-        if (part === 'been' || isLikelyV3(part)) {
-          score = hasFutureTime ? 96 : 88;
-          if (!hasFutureTime) {
-            correction = 'Struktur tepat! Tambahkan "by ..." (mis. "by December" atau "by 2030") agar nuansa selesai makin jelas.';
-            tips.push('Saran penanda waktu: by 2030, by next month, before I graduate.');
-          }
-        } else {
-          score = 62;
-          correction = `Setelah "will have", pakai bentuk ke-3 (V3/past participle), bukan "${part}". Contoh: "I will have finished my book by May."`;
-        }
-      } else if (mWillBe) {
-        detected = 'future_continuous'; replyId = 'sp_cloud'; pushVerb(mWillBe);
-        const next = mWillBe[1].toLowerCase();
-        const adjLike = new Set(['happy','brave','kind','calm','strong','ready','safe','fine','proud','better','able','there','here','sure','fluent','peaceful','grateful','a','an','the','my','here','healthy']);
-        if (next.endsWith('ing')) {
-          score = hasFutureTime ? 95 : 88;
-          if (!hasFutureTime) {
-            correction = 'Pola "will be + V-ing" sudah tepat! Tambahkan waktu depan seperti "tomorrow at dawn" atau "at 8 PM tomorrow".';
-            tips.push('Saran penanda waktu: at 8 PM tomorrow, this time next week, this time next year.');
-          }
-        } else if (adjLike.has(next)) {
-          detected = 'will'; replyId = 'sp_will'; score = 92;
-        } else {
-          score = 62;
-          correction = `Untuk Future Continuous, ubah kata kerja setelah "will be" menjadi V-ing (contoh: "will be ${next}ing").`;
-        }
-      } else if (mWillTo) {
-        detected = 'will'; replyId = 'sp_revise'; score = 62; pushVerb(mWillTo);
-        correction = 'Setelah "will", langsung gunakan kata kerja dasar (V1) tanpa "to". Contoh: "I will try."';
-      } else if (mGoingTo) {
-        detected = 'be_going_to'; replyId = 'sp_plan'; pushVerb(mGoingTo);
-        const verb = mGoingTo[1].toLowerCase();
-        if (verb.endsWith('ing')) {
-          score = 68;
-          correction = `Setelah "going to", gunakan kata kerja dasar (V1), bukan "${verb}".`;
-        } else score = 94;
-      } else if (reMissingBeGoing.test(text)) {
-        detected = 'be_going_to'; replyId = 'sp_revise'; score = 56;
-        const mm = reMissingBeGoing.exec(text); pushVerb(mm);
-        correction = 'Tambahkan "am / is / are" sebelum "going to". Contoh: "I am going to practice every day."';
-      } else if (/\bgonna\b/i.test(text)) {
-        detected = 'be_going_to'; replyId = 'sp_plan'; score = 76;
-        const mg = /\bgonna\b/i.exec(text); pushVerb(mg);
-        correction = 'Bentuk "gonna" sangat santai. Untuk latihan, tulis lengkap "am / is / are going to".';
-      } else if (mPresCont) {
-        detected = 'present_continuous'; replyId = 'sp_schedule'; pushVerb(mPresCont);
-        if (hasFutureTime) score = 94;
-        else {
-          score = 66;
-          correction = 'Present Continuous untuk masa depan butuh penanda waktu depan (mis. "tomorrow", "next week", "at 5 PM").';
-          tips.push('Saran penanda waktu: tonight, this weekend, next Sunday, on June 12.');
-        }
-      } else if (reWill.test(text)) {
-        detected = 'will'; replyId = 'sp_will'; score = 92; pushVerb(reWill.exec(text));
-        if (/\b(he|she|it)\s+will\s+[a-z]{3,}s\b/i.test(text)) {
-          score = 72;
-          correction = 'Setelah "will", kata kerja tidak perlu akhiran -s/-es (contoh: "She will come.").';
-        }
-      } else {
-        detected = 'unclear'; replyId = 'sp_revise'; score = 45;
-        correction = 'Gunakan salah satu pola Future Tense (will + V1, be going to + V1, be + V-ing, will be + V-ing, will have + V3) atau Hope & Wish (I hope / I wish).';
-      }
-
-      const matches = detected !== 'unclear' && (!selectedTense || detected === selectedTense);
-      const mismatch = detected !== 'unclear' && Boolean(selectedTense) && detected !== selectedTense;
-      if (mismatch) {
-        if (!correction) correction = `Terdeteksi pola ${TENSES[detected].label}, berbeda dari pilihanmu (${TENSES[selectedTense].label}). Kamu bisa pindah tab atau menyesuaikan kalimat.`;
-        replyId = 'sp_revise';
-      }
-      highlights.sort((a, b) => a.start - b.start || (b.end - b.start) - (a.end - a.start));
-      return {
-        is_safe: true, detected, score: clamp(Math.round(score), 0, 100),
-        matches, mismatch, correction, replyId, tips, highlights
       };
+
+      // Find clause containing main target structure (handles "Look at those clouds. It is going to rain soon.")
+      const reSubjWill = /\b([a-z]+(?:\s+[a-z]+)?)\s+will\s+(.+)$/i;
+      const reSubjBe = /\b(i|you|we|they|he|she|it|my\s+\w+|our\s+\w+|your\s+\w+|their\s+\w+|his\s+\w+|her\s+\w+|the\s+\w+|everyone|everybody|someone|somebody|anyone|nobody|people|life|things)\s+(am|is|are)\s+(.+)$/i;
+
+      // ---------- TAB 1: WILL ----------
+      if (tabKey === 'will') {
+        if (/\bgoing\s+to\b/i.test(normLow) && /\bwill\b/i.test(normLow)) {
+          detected = 'will'; code = 'WILL_AND_GOING_TO'; score = 45;
+          message = "Jangan gabungkan 'will' dan 'going to' dalam satu klausa.";
+          fixHint = "Pilih salah satu: 'I will study.' atau 'I am going to study.'";
+          return makeResult();
+        }
+        const mWill = new RegExp(`\\bwill\\s+${ADV_RE_PART}([a-z']+)(?:\\s+([a-z']+))?`, 'i').exec(norm);
+        if (!mWill) {
+          if (detected === 'be_going_to' || detected === 'present_continuous' || detected === 'future_continuous' || detected === 'future_perfect' || detected === 'hope_wish') {
+            suggestedTab = detected;
+            message = `Pola ini lebih cocok di tab ${TENSES[detected].short}.`;
+            fixHint = `Gunakan 'will' + kata kerja dasar (V1), atau pindah ke tab ${TENSES[detected].short}.`;
+            score = 62; code = 'WRONG_TAB';
+            return makeResult();
+          }
+          code = 'MISSING_WILL'; score = 42;
+          message = "Gunakan 'will' / 'll / 'won't' + kata kerja dasar (V1).";
+          fixHint = "Contoh: 'I will smile tomorrow.'";
+          return makeResult();
+        }
+        const next1 = mWill[1].toLowerCase();
+        const next2 = (mWill[2] || '').toLowerCase();
+        matchedTokens = ['will'];
+        // Check will + have + V3 -> suggest future_perfect
+        const mWP = new RegExp(`\\bwill\\s+${ADV_RE_PART}have\\s+${ADV_RE_PART}([a-z]+)`, 'i').exec(norm);
+        if (mWP && (isLikelyV3(mWP[1]) || mWP[1].toLowerCase() === 'been')) {
+          detected = 'future_perfect'; suggestedTab = 'future_perfect'; score = 68; code = 'SUGGEST_FUTURE_PERFECT';
+          message = 'Kalimat ini memakai pola Future Perfect — pindah ke tab Future Perfect.';
+          fixHint = "Atau ubah menjadi 'will + V1' sederhana.";
+          matchedTokens = ['will have ' + mWP[1]];
+          return makeResult();
+        }
+        // Check will + be + V-ing -> suggest future_continuous
+        const mWC = new RegExp(`\\bwill\\s+${ADV_RE_PART}be\\s+${ADV_RE_PART}([a-z]+)`, 'i').exec(norm);
+        if (mWC) {
+          const vc = isValidVingVerb(mWC[1], normLow, mWC.index + mWC[0].length);
+          if (vc.ok) {
+            detected = 'future_continuous'; suggestedTab = 'future_continuous'; score = 68; code = 'SUGGEST_FUTURE_CONTINUOUS';
+            message = 'Kalimat ini memakai pola Future Continuous — pindah ke tab Future Continuous.';
+            fixHint = "Atau ubah menjadi 'will + V1' sederhana.";
+            matchedTokens = ['will be ' + mWC[1]];
+            return makeResult();
+          }
+          if (!mWC[1]) {
+            code = 'WILL_BE_INCOMPLETE'; score = 50;
+            message = "Lengkapi kata sifat atau kata benda setelah 'will be'.";
+            fixHint = "Contoh: 'I will be happy tomorrow.'";
+            return makeResult();
+          }
+          detected = 'will'; valid = true; score = 95; code = 'OK_WILL_BE'; replyId = 'sp_will';
+          matchedTokens = ['will be ' + mWC[1]];
+          return makeResult();
+        }
+        if (next1 === 'to') {
+          detected = 'will'; score = 50; code = 'WILL_EXTRA_TO';
+          message = "Hapus 'to' setelah 'will'.";
+          fixHint = `Contoh: 'I will ${next2 || 'study'}.'`;
+          return makeResult();
+        }
+        if (ADJ_ONLY.has(next1)) {
+          detected = 'will'; score = 52; code = 'WILL_ADJ_NO_BE';
+          message = `Kata sifat butuh 'be' setelah 'will'.`;
+          fixHint = `Contoh: 'I will be ${next1} tomorrow.'`;
+          return makeResult();
+        }
+        if (next1 === 'going' && next2 === 'to') {
+          detected = 'will'; score = 45; code = 'WILL_AND_GOING_TO';
+          message = "Jangan gabungkan 'will' dan 'going to' dalam satu klausa.";
+          fixHint = "Pilih salah satu: 'I will study.' atau 'I am going to study.'";
+          return makeResult();
+        }
+        const vCheck = isValidBaseVerbToken(next1);
+        if (!vCheck.ok) {
+          detected = 'will'; score = 50; code = vCheck.code;
+          message = vCheck.reason;
+          fixHint = "Contoh: 'I will open the door.' atau 'I will be happy tomorrow.'";
+          return makeResult();
+        }
+        detected = 'will'; valid = true; score = hasFutureTime ? 96 : 92; code = 'OK_WILL'; replyId = 'sp_will';
+        matchedTokens = [mWill[1]];
+        if (/\bwill\b/i.test(text)) matchedTokens.unshift('will');
+        return makeResult();
+      }
+
+      // ---------- TAB 2: BE GOING TO ----------
+      if (tabKey === 'be_going_to') {
+        if (/\bgonna\b/i.test(normLow)) {
+          detected = 'be_going_to'; score = 55; code = 'GONNA_INFORMAL';
+          message = "Tulis bentuk lengkap 'going to' agar sesuai formula baku.";
+          fixHint = "Contoh: 'I am going to study tomorrow.'";
+          matchedTokens = ['gonna'];
+          return makeResult();
+        }
+        const mRawGoing = new RegExp(`\\bgoing\\s+to\\s+${ADV_RE_PART}([a-z']+)(?:\\s+([a-z']+))?`, 'i').exec(norm);
+        if (!mRawGoing) {
+          if (detected === 'will' || detected === 'present_continuous' || detected === 'future_continuous' || detected === 'future_perfect' || detected === 'hope_wish') {
+            suggestedTab = detected; score = 62; code = 'WRONG_TAB';
+            message = `Pola ini lebih cocok di tab ${TENSES[detected].short}.`;
+            fixHint = "Gunakan 'am/is/are + going to + V1' atau pindah tab.";
+            return makeResult();
+          }
+          score = 45; code = 'MISSING_GOING_TO';
+          message = "Gunakan pola 'am / is / are + going to + V1'.";
+          fixHint = "Contoh: 'I am going to visit the beach.'";
+          return makeResult();
+        }
+        // Check be presence and agreement before "going to"
+        const mBeGoing = new RegExp(`\\b(am|is|are)\\s+${ADV_RE_PART}going\\s+to\\s+${ADV_RE_PART}([a-z']+)`, 'i').exec(norm);
+        if (!mBeGoing) {
+          detected = 'be_going_to'; score = 48; code = 'MISSING_BE_GOING_TO';
+          message = "Tambahkan 'am / is / are' sebelum 'going to'.";
+          fixHint = "Contoh: 'I am going to practice every day.'";
+          matchedTokens = ['going to'];
+          return makeResult();
+        }
+        const beUsed = mBeGoing[1].toLowerCase();
+        const beforeBe = norm.slice(0, mBeGoing.index).trim().replace(/^.*[.!?,]\s*/, '');
+        const expBe = expectedBeForSubject(beforeBe);
+        if (expBe && expBe !== beUsed) {
+          detected = 'be_going_to'; score = 50; code = 'BE_AGREEMENT';
+          message = `Subjek '${beforeBe}' berpasangan dengan '${expBe}', bukan '${beUsed}'.`;
+          fixHint = `Contoh: '${beforeBe} ${expBe} going to ${mBeGoing[2]}...'`;
+          matchedTokens = [beUsed + ' going to'];
+          return makeResult();
+        }
+        const afterTo = mBeGoing[2].toLowerCase();
+        if (DETERMINERS.has(afterTo) || (PLACE_OR_NOUN_AFTER_TO.has(afterTo) && !BASE_VERBS.has(afterTo))) {
+          detected = 'be_going_to'; score = 52; code = 'GOING_TO_PLACE';
+          message = "Setelah 'going to' harus diikuti kata kerja dasar (V1), bukan tempat atau benda.";
+          fixHint = "Contoh: 'I am going to visit the beach' atau 'I am going to go to school'.";
+          matchedTokens = ['going to ' + afterTo];
+          return makeResult();
+        }
+        if (ADJ_ONLY.has(afterTo)) {
+          detected = 'be_going_to'; score = 54; code = 'GOING_TO_ADJ_NO_BE';
+          message = `Tambahkan 'be' sebelum kata sifat '${afterTo}'.`;
+          fixHint = `Contoh: 'I am going to be ${afterTo}.'`;
+          matchedTokens = ['going to ' + afterTo];
+          return makeResult();
+        }
+        if (afterTo === 'be') {
+          detected = 'be_going_to'; valid = true; score = 95; code = 'OK_GOING_TO_BE'; replyId = 'sp_plan';
+          matchedTokens = [beUsed + ' going to be'];
+          return makeResult();
+        }
+        const vCheck = isValidBaseVerbToken(afterTo);
+        if (!vCheck.ok) {
+          detected = 'be_going_to'; score = 52; code = vCheck.code;
+          message = vCheck.reason;
+          fixHint = "Contoh: 'I am going to go to school' atau 'I am going to read.'";
+          return makeResult();
+        }
+        detected = 'be_going_to'; valid = true; score = hasFutureTime ? 96 : 94; code = 'OK_GOING_TO'; replyId = 'sp_plan';
+        matchedTokens = [beUsed + ' going to ' + afterTo];
+        return makeResult();
+      }
+
+      // ---------- TAB 3: PRESENT CONTINUOUS FOR FUTURE ----------
+      if (tabKey === 'present_continuous') {
+        const mWillBePC = new RegExp(`\\bwill\\s+${ADV_RE_PART}be\\s+${ADV_RE_PART}([a-z]+ing)\\b`, 'i').exec(norm);
+        if (mWillBePC) {
+          const vc = isValidVingVerb(mWillBePC[1], normLow, mWillBePC.index + mWillBePC[0].length);
+          if (vc.ok) {
+            detected = 'future_continuous'; suggestedTab = 'future_continuous'; score = 66; code = 'SUGGEST_FUTURE_CONTINUOUS';
+            message = 'Kalimat ini memakai pola Future Continuous — pindah ke tab Future Continuous.';
+            fixHint = "Atau hapus 'will' dan gunakan 'am/is/are + V-ing + waktu depan'.";
+          } else {
+            detected = 'present_continuous'; score = 50;
+            code = vc.reason === 'stative' ? 'STATIVE_VING' : 'TRAP_ING';
+            message = vc.reason === 'stative'
+              ? `Kata kerja '${mWillBePC[1].toLowerCase()}' bersifat statif sehingga tidak dipakai dalam bentuk continuous.`
+              : `'${mWillBePC[1].toLowerCase()}' adalah kata benda berakhiran -ing, bukan kata kerja V-ing.`;
+            fixHint = "Contoh: 'I am meeting my friend tomorrow.'";
+          }
+          return makeResult();
+        }
+        if (new RegExp(`\\b(?:am|is|are)\\s+${ADV_RE_PART}going\\s+to\\b`, 'i').test(norm)) {
+          detected = 'be_going_to'; suggestedTab = 'be_going_to'; score = 66; code = 'SUGGEST_GOING_TO';
+          message = 'Kalimat ini memakai pola Be Going To — pindah ke tab be going to.';
+          fixHint = "Atau gunakan 'am/is/are + V-ing + waktu depan'.";
+          return makeResult();
+        }
+        const mPC = new RegExp(`\\b(am|is|are)\\s+${ADV_RE_PART}([a-z]+)`, 'i').exec(norm);
+        if (!mPC) {
+          if (detected === 'will' || detected === 'hope_wish' || detected === 'future_perfect') {
+            suggestedTab = detected; score = 60; code = 'WRONG_TAB';
+            message = `Pola ini lebih cocok di tab ${TENSES[detected].short}.`;
+            fixHint = "Gunakan 'am/is/are + V-ing + penanda waktu depan'.";
+            return makeResult();
+          }
+          score = 45; code = 'MISSING_BE_VING';
+          message = "Gunakan pola 'am / is / are + V-ing + waktu depan'.";
+          fixHint = "Contoh: 'I am meeting my friend tomorrow.'";
+          return makeResult();
+        }
+        const beUsed = mPC[1].toLowerCase();
+        const beforeBe = norm.slice(0, mPC.index).trim().replace(/^.*[.!?,]\s*/, '');
+        const expBe = expectedBeForSubject(beforeBe);
+        if (expBe && expBe !== beUsed) {
+          detected = 'present_continuous'; score = 50; code = 'BE_AGREEMENT';
+          message = `Subjek '${beforeBe}' berpasangan dengan '${expBe}', bukan '${beUsed}'.`;
+          fixHint = `Contoh: '${beforeBe} ${expBe} ${mPC[2]}...'`;
+          return makeResult();
+        }
+        const cand = mPC[2].toLowerCase();
+        const vIng = isValidVingVerb(cand, normLow, mPC.index + mPC[0].length);
+        if (!vIng.ok) {
+          detected = 'present_continuous'; score = 50;
+          if (vIng.reason === 'stative') {
+            code = 'STATIVE_VING';
+            message = `Kata kerja '${cand}' bersifat statif sehingga tidak dipakai dalam bentuk continuous.`;
+            fixHint = "Ganti dengan aksi nyata seperti 'meeting', 'visiting', atau 'studying'.";
+          } else if (vIng.reason === 'trap') {
+            code = 'TRAP_ING';
+            message = `'${cand}' adalah kata benda berakhiran -ing, bukan kata kerja V-ing.`;
+            fixHint = "Contoh: 'I am meeting my friend tomorrow.'";
+          } else {
+            code = 'NOT_VING';
+            message = `Setelah '${beUsed}' harus diikuti kata kerja V-ing (berakhiran -ing).`;
+            fixHint = "Contoh: 'I am meeting my friend tomorrow.'";
+          }
+          return makeResult();
+        }
+        if (!hasFutureTime) {
+          detected = 'present_continuous'; score = 62; code = 'MISSING_FUTURE_TIME';
+          message = 'Tambahkan penanda waktu masa depan agar menjadi rencana masa depan.';
+          fixHint = 'Misalnya: tomorrow, tonight, next week, this weekend, atau later.';
+          matchedTokens = [beUsed + ' ' + cand];
+          return makeResult();
+        }
+        detected = 'present_continuous'; valid = true; score = 96; code = 'OK_PRESENT_CONT'; replyId = 'sp_schedule';
+        matchedTokens = [beUsed + ' ' + cand];
+        return makeResult();
+      }
+
+      // ---------- TAB 4: FUTURE CONTINUOUS ----------
+      if (tabKey === 'future_continuous') {
+        const mMissingBe = new RegExp(`\\bwill\\s+${ADV_RE_PART}([a-z]+ing)\\b`, 'i').exec(norm);
+        if (mMissingBe && !new RegExp(`\\bwill\\s+${ADV_RE_PART}be\\b`, 'i').test(norm)) {
+          const vc = isValidVingVerb(mMissingBe[1], normLow, mMissingBe.index + mMissingBe[0].length);
+          if (vc.ok) {
+            detected = 'future_continuous'; score = 54; code = 'FC_MISSING_BE';
+            message = "Tambahkan 'be' setelah 'will'.";
+            fixHint = `Contoh: 'I will be ${mMissingBe[1].toLowerCase()}...'`;
+            return makeResult();
+          }
+        }
+        const mFC = new RegExp(`\\bwill\\s+${ADV_RE_PART}be\\s+${ADV_RE_PART}([a-z]+)`, 'i').exec(norm);
+        if (!mFC) {
+          if (detected === 'will' || detected === 'be_going_to' || detected === 'present_continuous' || detected === 'future_perfect' || detected === 'hope_wish') {
+            suggestedTab = detected; score = 60; code = 'WRONG_TAB';
+            message = `Pola ini lebih cocok di tab ${TENSES[detected].short}.`;
+            fixHint = "Gunakan 'will be + V-ing'.";
+            return makeResult();
+          }
+          score = 45; code = 'MISSING_WILL_BE';
+          message = "Gunakan pola 'will be + V-ing'.";
+          fixHint = "Contoh: 'I will be studying at 8 pm.'";
+          return makeResult();
+        }
+        const cand = mFC[1].toLowerCase();
+        if (ADJ_ONLY.has(cand)) {
+          detected = 'will'; suggestedTab = 'will'; score = 66; code = 'SUGGEST_WILL';
+          message = `Kata '${cand}' adalah kata sifat, lebih cocok di tab will.`;
+          fixHint = "Gunakan V-ing untuk Future Continuous atau pindah ke tab will.";
+          return makeResult();
+        }
+        const vIng = isValidVingVerb(cand, normLow, mFC.index + mFC[0].length);
+        if (!vIng.ok) {
+          detected = 'future_continuous'; score = 52;
+          if (vIng.reason === 'stative') {
+            code = 'STATIVE_VING';
+            message = `Kata kerja '${cand}' bersifat statif sehingga tidak dipakai dengan 'will be + V-ing'.`;
+            fixHint = "Ganti dengan kata kerja aksi seperti 'studying' atau 'walking'.";
+          } else if (vIng.reason === 'trap') {
+            code = 'TRAP_ING';
+            message = `'${cand}' adalah kata benda berakhiran -ing, bukan kata kerja V-ing.`;
+            fixHint = "Contoh: 'I will be studying at 8 pm.'";
+          } else {
+            code = 'FC_NOT_VING';
+            message = `Ubah kata kerja setelah 'will be' menjadi bentuk V-ing.`;
+            fixHint = `Contoh: 'I will be ${cand.replace(/e$/, '')}ing at 8 pm.'`;
+          }
+          return makeResult();
+        }
+        detected = 'future_continuous'; valid = true; score = hasFutureTime ? 96 : 90; code = 'OK_FUTURE_CONT'; replyId = 'sp_cloud';
+        matchedTokens = ['will be ' + cand];
+        return makeResult();
+      }
+
+      // ---------- TAB 5: FUTURE PERFECT ----------
+      if (tabKey === 'future_perfect') {
+        if (/\bwill\s+has\b/i.test(normLow)) {
+          detected = 'future_perfect'; score = 48; code = 'WILL_HAS';
+          message = "Selalu gunakan 'will have' untuk semua subjek, bukan 'will has'.";
+          fixHint = "Contoh: 'She will have finished by Friday.'";
+          matchedTokens = ['will has'];
+          return makeResult();
+        }
+        const mFP = new RegExp(`\\bwill\\s+${ADV_RE_PART}have\\s+${ADV_RE_PART}([a-z]+)`, 'i').exec(norm);
+        if (!mFP) {
+          // Missing "have" before V3 (e.g. "I will finished by Friday")
+          const mNoHave = new RegExp(`\\bwill\\s+${ADV_RE_PART}([a-z]+)`, 'i').exec(norm);
+          if (mNoHave) {
+            const w = mNoHave[1].toLowerCase();
+            if (isLikelyV3(w) || COMMON_V2_ONLY[w]) {
+              detected = 'future_perfect'; score = 52; code = 'FP_MISSING_HAVE';
+              message = "Tambahkan 'have' sebelum V3.";
+              fixHint = `Contoh: 'I will have ${COMMON_V2_ONLY[w] || w}...'`;
+              return makeResult();
+            }
+          }
+          if (detected === 'will' || detected === 'be_going_to' || detected === 'present_continuous' || detected === 'future_continuous' || detected === 'hope_wish') {
+            suggestedTab = detected; score = 60; code = 'WRONG_TAB';
+            message = `Pola ini lebih cocok di tab ${TENSES[detected].short}.`;
+            fixHint = "Gunakan 'will have + V3'.";
+            return makeResult();
+          }
+          score = 45; code = 'MISSING_WILL_HAVE';
+          message = "Gunakan pola 'will have + V3'.";
+          fixHint = "Contoh: 'I will have finished my project by Friday.'";
+          return makeResult();
+        }
+        const part = mFP[1].toLowerCase();
+        if (COMMON_V2_ONLY[part]) {
+          detected = 'future_perfect'; score = 52; code = 'FP_V2_INSTEAD_V3';
+          message = `Gunakan V3 '${COMMON_V2_ONLY[part]}', bukan V2 '${part}'.`;
+          fixHint = `Contoh: 'I will have ${COMMON_V2_ONLY[part]}...'`;
+          matchedTokens = ['will have ' + part];
+          return makeResult();
+        }
+        if (part.endsWith('ing') || ADJ_ONLY.has(part) || !isLikelyV3(part)) {
+          detected = 'future_perfect'; score = 52; code = 'FP_NOT_V3';
+          message = `Setelah 'will have' wajib menggunakan V3 (past participle), bukan '${part}'.`;
+          fixHint = "Contoh: 'I will have finished my project by Friday.'";
+          matchedTokens = ['will have ' + part];
+          return makeResult();
+        }
+        detected = 'future_perfect'; valid = true; score = DEADLINE_REGEX.test(text) ? 96 : 90; code = 'OK_FUTURE_PERF'; replyId = 'sp_cloud';
+        matchedTokens = ['will have ' + part];
+        if (!DEADLINE_REGEX.test(text)) {
+          tips.push("Tip: Tambahkan penanda tenggat seperti 'by Friday', 'by December', atau 'before 2030'.");
+        }
+        return makeResult();
+      }
+
+      // ---------- TAB 6: HOPE & WISH ----------
+      if (tabKey === 'hope_wish') {
+        const hasHope = /\b(?:i|we|you|they)\s+(?:really\s+|truly\s+|always\s+)?hope\b|\b(?:he|she|it)\s+(?:really\s+|truly\s+|always\s+)?hopes\b/i.test(norm);
+        const hasWish = /\b(?:i|we|you|they)\s+(?:really\s+|truly\s+|always\s+)?wish\b|\b(?:he|she|it)\s+(?:really\s+|truly\s+|always\s+)?wishes\b/i.test(norm);
+        if (!hasHope && !hasWish) {
+          if (detected !== 'unclear' && detected !== 'hope_wish') {
+            suggestedTab = detected; score = 60; code = 'WRONG_TAB';
+            message = `Pola ini lebih cocok di tab ${TENSES[detected].short}.`;
+            fixHint = "Untuk tab ini, awali dengan 'I hope...' atau 'I wish...'.";
+            return makeResult();
+          }
+          score = 45; code = 'NOT_HOPE_WISH';
+          message = "Gunakan 'I hope' (realistis) atau 'I wish' (angan-angan).";
+          fixHint = "Contoh: 'I hope I will pass tomorrow.' atau 'I wish I were taller.'";
+          return makeResult();
+        }
+        // Support dual-clause starter examples ("I hope ..., and I wish ..." or "I hope ... / I wish ...")
+        const clauses = (hasHope && hasWish)
+          ? text.split(/\s*,\s*(?:and|but)\s+|\s+\/\s+/i).map(c => c.trim()).filter(Boolean)
+          : [text];
+        const allMatched = [];
+        for (const cl of clauses) {
+          const r = validateSingleHopeWishClause(cl);
+          if (!r.ok) {
+            detected = 'hope_wish'; score = 52; code = r.code;
+            message = r.message; fixHint = r.fixHint; matchedTokens = r.matched || [];
+            return makeResult();
+          }
+          if (r.matched) allMatched.push(...r.matched);
+        }
+        detected = 'hope_wish'; valid = true; score = 96; code = 'OK_HOPE_WISH'; replyId = 'sp_hope';
+        matchedTokens = allMatched;
+        return makeResult();
+      }
+
+      return makeResult();
     }
 
     const ValidatorAdapter = {
+      normalizeText: normalizeWishText,
+      validateNickname,
+
+      validateStrict(rawText, selectedTense) {
+        const res = coreInspectWish(rawText, selectedTense);
+        return {
+          valid: Boolean(res.valid),
+          status: res.status,
+          code: res.code,
+          message: res.message,
+          fixHint: res.fixHint,
+          suggestedTab: res.suggestedTab,
+          matchedTokens: res.matchedTokens
+        };
+      },
+
       validateOffline(rawText, selectedTense) {
         const res = coreInspectWish(rawText, selectedTense);
         // EXACT 7-field JSON contract (preserved for unit tests & Gemini backend drop-in)
@@ -2934,12 +3762,17 @@
 
       analyzeWish(rawText, selectedTense) {
         const res = coreInspectWish(rawText, selectedTense);
-        const catKey = res.detected !== 'unclear' ? res.detected : (selectedTense || 'will');
+        const catKey = res.detected !== 'unclear' ? res.detected : (canonTabKey(selectedTense) || 'will');
         return {
-          valid: res.is_safe && res.detected !== 'unclear' && res.score >= 70,
+          valid: Boolean(res.valid),
+          status: res.status,
+          code: res.code,
           detectedType: res.detected,
           mismatch: res.mismatch,
-          message: res.correction,
+          message: res.message,
+          fixHint: res.fixHint,
+          suggestedTab: res.suggestedTab,
+          matchedTokens: res.matchedTokens,
           tips: res.tips,
           highlights: res.highlights,
           translationHint: '',
@@ -12436,16 +13269,38 @@ function withTimeout(promise, ms, label) {
       updateWriteCue();
     }
 
+    function syncSubmitLock(analysis) {
+      const btn = document.getElementById('btn-submit-wish');
+      if (!btn || submitInFlight) return;
+      const nickRes = ValidatorAdapter.validateNickname(document.getElementById('input-name').value);
+      const canSubmit = Boolean(analysis && analysis.valid && nickRes.valid);
+      btn.disabled = !canSubmit;
+      btn.setAttribute('aria-disabled', String(!canSubmit));
+    }
+
     function updateWriteCue() {
       const key = document.getElementById('input-tense').value;
       const t = TENSES[key] || TENSES.will;
       const box = document.getElementById('write-cue-box'); box.textContent = '';
       const f = document.createElement('span'); f.className = 'cue-formula'; f.textContent = t.label;
       const rule = document.createElement('div');
-      rule.style.cssText = 'font-size:12px;color:var(--ink-soft);margin:2px 0 4px;';
+      rule.style.cssText = 'font-size:11.5px;color:var(--ink-soft);margin:2px 0 4px;';
       rule.textContent = CATEGORY_RULES_ID[key] || '';
-      const ex = document.createElement('span'); ex.className = 'cue-example'; ex.textContent = `"${t.example}"`;
-      box.append(f, rule, ex);
+      const chipRow = document.createElement('div');
+      chipRow.className = 'starter-chip-row';
+      const chip = document.createElement('button');
+      chip.type = 'button';
+      chip.className = 'starter-chip';
+      chip.textContent = `Pakai contoh: "${t.example}"`;
+      chip.addEventListener('click', () => {
+        const inputEl = document.getElementById('input-wish');
+        inputEl.value = t.example;
+        const analysis = ValidatorAdapter.analyzeWish(t.example, key);
+        renderFeedback(analysis);
+        inputEl.focus();
+      });
+      chipRow.appendChild(chip);
+      box.append(f, rule, chipRow);
     }
 
     // Strictly XSS-safe inline highlight preview using createTextNode + span only
@@ -12491,43 +13346,73 @@ function withTimeout(promise, ms, label) {
       pendingDeskTense = null;
       syncWriteTenseUI(target);
       document.getElementById('input-name').value = storage.getState().lastName || '';
-      const fb = document.getElementById('write-feedback'); fb.className = 'feedback-box'; fb.textContent = '';
       document.getElementById('btn-apply-fix').style.display = 'none';
       const swBtn = document.getElementById('btn-switch-tense');
       swBtn.style.display = 'none';
       lastMismatchTense = null;
       const curText = document.getElementById('input-wish').value;
-      renderHighlightPreview(curText, curText.trim() ? ValidatorAdapter.analyzeWish(curText, target).highlights : []);
+      const analysis = ValidatorAdapter.analyzeWish(curText, target);
+      if (curText.trim()) {
+        renderFeedback(analysis);
+      } else {
+        const fb = document.getElementById('write-feedback'); fb.className = 'feedback-box'; fb.textContent = '';
+        renderHighlightPreview('', []);
+        syncSubmitLock(analysis);
+      }
       openOverlay('modal-write'); setTimeout(() => document.getElementById('input-wish').focus(), 40);
+    }
+
+    function revalidateWriteLive(forceShowEmpty) {
+      const txt = document.getElementById('input-wish').value;
+      const sel = document.getElementById('input-tense').value;
+      const analysis = ValidatorAdapter.analyzeWish(txt, sel);
+      if (!txt.trim() && !forceShowEmpty) {
+        renderHighlightPreview('', []);
+        const nickRes = ValidatorAdapter.validateNickname(document.getElementById('input-name').value);
+        const fb = document.getElementById('write-feedback');
+        if (!nickRes.valid) {
+          fb.textContent = '';
+          fb.className = 'feedback-box show err';
+          const head = document.createElement('div'); head.className = 'val-head';
+          const pill = document.createElement('span'); pill.className = 'val-pill err'; pill.textContent = 'Belum valid';
+          const msg = document.createElement('span'); msg.className = 'val-msg'; msg.textContent = nickRes.message;
+          head.append(pill, msg); fb.appendChild(head);
+        } else {
+          fb.className = 'feedback-box'; fb.textContent = '';
+        }
+        document.getElementById('btn-switch-tense').style.display = 'none';
+        document.getElementById('btn-apply-fix').style.display = 'none';
+        syncSubmitLock(analysis);
+        return analysis;
+      }
+      renderFeedback(analysis);
+      return analysis;
     }
 
     document.querySelectorAll('#write-tense-tabs .tense-tab').forEach(btn => {
       btn.addEventListener('click', () => {
         syncWriteTenseUI(btn.dataset.tense);
-        const curText = document.getElementById('input-wish').value;
-        if (curText.trim()) {
-          const analysis = ValidatorAdapter.analyzeWish(curText, btn.dataset.tense);
-          renderHighlightPreview(curText, analysis.highlights);
-          renderFeedback(analysis);
-        } else {
-          renderHighlightPreview('', []);
-        }
+        revalidateWriteLive(false);
       });
     });
     document.getElementById('input-tense').addEventListener('change', e => {
       syncWriteTenseUI(e.target.value);
-      const curText = document.getElementById('input-wish').value;
-      if (curText.trim()) {
-        const analysis = ValidatorAdapter.analyzeWish(curText, e.target.value);
-        renderHighlightPreview(curText, analysis.highlights);
-        renderFeedback(analysis);
+      revalidateWriteLive(false);
+    });
+    document.getElementById('input-wish').addEventListener('input', () => {
+      revalidateWriteLive(false);
+    });
+    document.getElementById('input-wish').addEventListener('keydown', e => {
+      if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+        e.preventDefault();
+        const analysis = revalidateWriteLive(true);
+        const nickRes = ValidatorAdapter.validateNickname(document.getElementById('input-name').value);
+        if (!analysis.valid || !nickRes.valid) return;
+        document.getElementById('btn-submit-wish').click();
       }
     });
-    document.getElementById('input-wish').addEventListener('input', e => {
-      const txt = e.target.value;
-      const sel = document.getElementById('input-tense').value;
-      const analysis = txt.trim() ? ValidatorAdapter.analyzeWish(txt, sel) : null;
-      renderHighlightPreview(txt, analysis ? analysis.highlights : []);
+    document.getElementById('input-name').addEventListener('input', () => {
+      revalidateWriteLive(false);
     });
     document.getElementById('btn-voice-toggle').textContent = voiceOn ? 'Suara Dewi: Aktif' : 'Suara Dewi: Mati';
     document.getElementById('btn-voice-toggle').addEventListener('click', e => {
@@ -12536,10 +13421,13 @@ function withTimeout(promise, ms, label) {
     });
 
     function renderFeedback(analysisOrBase) {
+      const sel = document.getElementById('input-tense').value;
+      const rawTxt = document.getElementById('input-wish').value;
       const analysis = (analysisOrBase && analysisOrBase.base)
         ? analysisOrBase
-        : ValidatorAdapter.analyzeWish(document.getElementById('input-wish').value, document.getElementById('input-tense').value);
+        : ValidatorAdapter.analyzeWish(rawTxt, sel);
       const res = analysis.base;
+      const nickRes = ValidatorAdapter.validateNickname(document.getElementById('input-name').value);
       const fb = document.getElementById('write-feedback');
       const fixBtn = document.getElementById('btn-apply-fix');
       const swBtn = document.getElementById('btn-switch-tense');
@@ -12547,49 +13435,84 @@ function withTimeout(promise, ms, label) {
       lastMismatchTense = null;
       swBtn.style.display = 'none';
 
-      renderHighlightPreview(document.getElementById('input-wish').value, analysis.highlights);
+      renderHighlightPreview(rawTxt, analysis.highlights);
+      syncSubmitLock(analysis);
 
-      if (!res.is_safe) {
+      if (!nickRes.valid) {
         fb.className = 'feedback-box show err';
-        fb.textContent = res.correction_if_needed;
+        const head = document.createElement('div'); head.className = 'val-head';
+        const pill = document.createElement('span'); pill.className = 'val-pill err'; pill.textContent = 'Belum valid';
+        const msg = document.createElement('span'); msg.className = 'val-msg'; msg.textContent = nickRes.message;
+        head.append(pill, msg); fb.appendChild(head);
         fixBtn.style.display = 'none';
         return;
       }
 
-      const detected = res.detected_tense;
-      const lbl = detected !== 'unclear' && TENSES[detected] ? TENSES[detected].short : 'Belum jelas';
-      const tips = Array.isArray(analysis.tips) ? analysis.tips : [];
-
-      if (res.matches_target_tense && res.grammar_score >= 85 && !res.correction_if_needed) {
-        fb.className = 'feedback-box show ok';
-        const main = document.createElement('div');
-        main.textContent = `Indah sekali! Terdeteksi ${lbl} (Skor ${res.grammar_score}/100). Siap dilipat & diterbangkan.`;
-        fb.appendChild(main);
+      if (!res.is_safe || analysis.status === 'empty') {
+        fb.className = 'feedback-box show err';
+        const head = document.createElement('div'); head.className = 'val-head';
+        const pill = document.createElement('span'); pill.className = 'val-pill err'; pill.textContent = 'Belum valid';
+        const msg = document.createElement('span'); msg.className = 'val-msg';
+        msg.textContent = analysis.message || res.correction_if_needed || 'Kalimat belum valid.';
+        head.append(pill, msg); fb.appendChild(head);
+        if (analysis.fixHint) {
+          const hint = document.createElement('div'); hint.className = 'val-soft-tip';
+          hint.textContent = analysis.fixHint;
+          fb.appendChild(hint);
+        }
         fixBtn.style.display = 'none';
-      } else {
-        fb.className = 'feedback-box show warn';
-        const main = document.createElement('div');
-        main.textContent = `Terdeteksi: ${lbl} (${res.grammar_score}/100). ${res.correction_if_needed || ''}`.trim();
-        fb.appendChild(main);
-        const sel = document.getElementById('input-tense').value;
-        lastSuggestedFix = (TENSES[sel] || TENSES.will).example;
-        fixBtn.style.display = 'inline-flex';
+        return;
       }
 
-      if (tips.length) {
-        const ul = document.createElement('ul');
-        ul.className = 'feedback-tips';
-        tips.forEach(tip => {
-          const li = document.createElement('li');
-          li.textContent = tip;
-          ul.appendChild(li);
+      const tips = Array.isArray(analysis.tips) ? analysis.tips : [];
+      const sugTab = analysis.suggestedTab && TENSES[analysis.suggestedTab] ? analysis.suggestedTab : null;
+
+      if (analysis.valid) {
+        fb.className = 'feedback-box show ok';
+        const head = document.createElement('div'); head.className = 'val-head';
+        const pill = document.createElement('span'); pill.className = 'val-pill ok'; pill.textContent = 'Formula valid ✓';
+        const msg = document.createElement('span'); msg.className = 'val-msg';
+        msg.textContent = `Sesuai pola ${TENSES[sel] ? TENSES[sel].short : sel}. Siap diterbangkan!`;
+        head.append(pill, msg); fb.appendChild(head);
+        fixBtn.style.display = 'none';
+        if (tips.length) {
+          const tipEl = document.createElement('div'); tipEl.className = 'val-soft-tip';
+          tipEl.textContent = tips[0];
+          fb.appendChild(tipEl);
+        }
+        return;
+      }
+
+      fb.className = 'feedback-box show warn';
+      const head = document.createElement('div'); head.className = 'val-head';
+      const pill = document.createElement('span'); pill.className = 'val-pill warn';
+      pill.textContent = sugTab ? 'Kurang tepat' : 'Belum valid';
+      const msg = document.createElement('span'); msg.className = 'val-msg';
+      msg.textContent = analysis.message || res.correction_if_needed || 'Sesuaikan kalimat dengan formula tab ini.';
+      head.append(pill, msg); fb.appendChild(head);
+      if (analysis.fixHint) {
+        const hint = document.createElement('div'); hint.className = 'val-soft-tip';
+        hint.textContent = analysis.fixHint;
+        fb.appendChild(hint);
+      }
+
+      lastSuggestedFix = (TENSES[sel] || TENSES.will).example;
+      fixBtn.style.display = 'inline-flex';
+
+      if (sugTab) {
+        lastMismatchTense = sugTab;
+        const row = document.createElement('div'); row.className = 'feedback-switch-row';
+        const inlineSwitch = document.createElement('button');
+        inlineSwitch.type = 'button';
+        inlineSwitch.className = 'val-switch-btn';
+        inlineSwitch.textContent = `Pindah ke ${TENSES[sugTab].short}`;
+        inlineSwitch.addEventListener('click', () => {
+          syncWriteTenseUI(sugTab);
+          renderFeedback(ValidatorAdapter.analyzeWish(document.getElementById('input-wish').value, sugTab));
         });
-        fb.appendChild(ul);
-      }
-
-      if (analysis.mismatch && detected !== 'unclear' && TENSES[detected]) {
-        lastMismatchTense = detected;
-        swBtn.textContent = `Pindah ke Tab ${TENSES[detected].short}`;
+        row.appendChild(inlineSwitch);
+        fb.appendChild(row);
+        swBtn.textContent = `Pindah ke Tab ${TENSES[sugTab].short}`;
         swBtn.style.display = 'inline-flex';
       }
     }
@@ -12608,24 +13531,26 @@ function withTimeout(promise, ms, label) {
       }
     });
     document.getElementById('btn-check-wish').addEventListener('click', () => {
-      const txt = document.getElementById('input-wish').value;
-      const sel = document.getElementById('input-tense').value;
-      renderFeedback(ValidatorAdapter.analyzeWish(txt, sel));
+      revalidateWriteLive(true);
     });
     let submitInFlight = false;
     document.getElementById('btn-submit-wish').addEventListener('click', async () => {
       if (cutsceneActive || submitInFlight) return;
-      const name = document.getElementById('input-name').value.trim().slice(0, 32) || 'Anonim';
-      const text = document.getElementById('input-wish').value.trim();
+      const rawName = document.getElementById('input-name').value;
+      const nickRes = ValidatorAdapter.validateNickname(rawName);
+      const text = ValidatorAdapter.normalizeText(document.getElementById('input-wish').value);
       const sel = document.getElementById('input-tense').value;
       const analysis = ValidatorAdapter.analyzeWish(text, sel);
       const res = analysis.base;
       renderFeedback(analysis);
-      if (!res.is_safe) return;
+      // Synchronous double guard: NEVER allow bypassing disabled button via keyboard/fast tap
+      if (!nickRes.valid || !res.is_safe || !analysis.valid) return;
+      const name = nickRes.value;
 
       const btn = document.getElementById('btn-submit-wish');
       submitInFlight = true;
       btn.disabled = true;
+      btn.setAttribute('aria-disabled', 'true');
       const origLabel = btn.textContent;
       try {
         const syncBefore = storage.getSyncStatus();
@@ -12671,8 +13596,11 @@ function withTimeout(promise, ms, label) {
         fb.textContent = (err && err.userMessage) ? err.userMessage : 'Gagal mengirim harapan. Silakan coba lagi.';
       } finally {
         submitInFlight = false;
-        btn.disabled = false;
         btn.textContent = origLabel;
+        syncSubmitLock(ValidatorAdapter.analyzeWish(
+          document.getElementById('input-wish').value,
+          document.getElementById('input-tense').value
+        ));
       }
     });
 

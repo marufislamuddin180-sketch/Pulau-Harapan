@@ -590,3 +590,61 @@ test('Bench seat anchors derived from geometry with 3 clear slots & nearest-slot
     assert.ok(new RegExp(`\\b${sym}\\b`).test(destrMatch[1]), `${sym} must be destructured from Core in module script`);
   }
 });
+
+test('Strict offline ValidatorAdapter 6-tab rules, starter chips & submit-lock guards', () => {
+  const { ValidatorAdapter: V, TENSES } = loadCore();
+  const cases: Array<[string, string, boolean, string?]> = [
+    ['will', 'I will happy tomorrow', false],
+    ['will', 'I will to study', false],
+    ['will', 'I will be happy tomorrow', true],
+    ['will', 'I will open the door', true],
+    ['will', 'I will clean my room tomorrow', true],
+    ['will', 'I will be studying at 8 pm', false, 'future_continuous'],
+    ['going_to', 'I am going to school', false],
+    ['going_to', 'I is going to study', false],
+    ['going_to', 'I am going to go to school', true],
+    ['going_to', 'I am going to visit the beach', true],
+    ['going_to', 'I am going to happy', false],
+    ['present_continuous', 'I am meeting my friend', false],
+    ['present_continuous', 'I am meeting my friend tomorrow', true],
+    ['present_continuous', 'I am king tomorrow', false],
+    ['present_continuous', 'I am knowing the answer tomorrow', false],
+    ['present_continuous', 'I will be morning tomorrow', false],
+    ['future_continuous', 'I will studying tomorrow', false],
+    ['future_continuous', 'I will be studying at 8 pm', true],
+    ['future_continuous', 'I will be happy tomorrow', false, 'will'],
+    ['future_perfect', 'She will has finished', false],
+    ['future_perfect', 'I will have went home', false],
+    ['future_perfect', 'I will finished by Friday', false],
+    ['future_perfect', 'I will have finished my project by Friday', true],
+    ['future_perfect', 'I will have finished my project', true],
+    ['hope_wish', 'I wish I can fly', false],
+    ['hope_wish', 'I wish I was taller', false],
+    ['hope_wish', 'I wish I were taller', true],
+    ['hope_wish', 'I hope I were rich', false],
+    ['hope_wish', 'I hope I will pass tomorrow', true],
+    ['hope_wish', 'I hope to happy', false],
+    ['will', 'In 2030 I will visit Japan at 8:30', true],
+    ['will', 'Visit https://example.com tomorrow', false],
+    ['will', 'will will will tomorrow', false]
+  ];
+  for (const [tab, text, expectedValid, expectedSuggested] of cases) {
+    const r = V.analyzeWish(text, tab);
+    assert.equal(r.valid, expectedValid, `[${tab}] "${text}" expected valid=${expectedValid}, got ${r.valid} (${r.code})`);
+    if (expectedSuggested) {
+      assert.equal(r.suggestedTab, expectedSuggested, `[${tab}] "${text}" expected suggestedTab=${expectedSuggested}, got ${r.suggestedTab}`);
+    }
+    if (text === 'I will be morning tomorrow' && tab === 'present_continuous') {
+      assert.equal(r.suggestedTab, null, 'Trap word must not suggest future_continuous');
+    }
+  }
+  for (const [k, t] of Object.entries(TENSES) as Array<[string, any]>) {
+    const r = V.analyzeWish(t.example, k);
+    assert.equal(r.valid, true, `Starter example for ${k} must pass: "${t.example}" (${r.code}: ${r.message})`);
+  }
+  assert.equal(V.validateNickname('').value, 'Anonim');
+  assert.equal(V.validateNickname('https://spam.com').valid, false);
+  assert.equal(V.validateNickname('081234567890').valid, false);
+  assert.ok(/id="btn-submit-wish"[^>]*disabled[^>]*aria-disabled="true"/.test(html), 'Submit button must default disabled');
+});
+
