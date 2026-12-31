@@ -2171,7 +2171,7 @@
     };
     function getCreatorCreditDisplay() {
       const rawName = (CREATOR_CREDIT && typeof CREATOR_CREDIT.name === 'string') ? CREATOR_CREDIT.name.trim() : '';
-      const name = (rawName && !rawName.startsWith('ISI_')) ? rawName : 'Kreator Pulau Harapan';
+      const name = (rawName && !rawName.startsWith('ISI_')) ? rawName : 'NekoLearnEnglish';
       const year = (CREATOR_CREDIT && typeof CREATOR_CREDIT.year === 'string' && CREATOR_CREDIT.year.trim()) ? CREATOR_CREDIT.year.trim() : '2026';
       const note = (CREATOR_CREDIT && typeof CREATOR_CREDIT.note === 'string') ? CREATOR_CREDIT.note.trim() : '';
       return { name, year, note, line: `Dibuat oleh ${name} • ${year}` };
