@@ -551,3 +551,42 @@ test('External same-origin Supabase config sanitization & reconfigureSupabase sa
   assert.deepEqual(usedUrls, ['https://example.supabase.co']);
 });
 
+test('Bench seat anchors derived from geometry with 3 clear slots & nearest-slot selection', () => {
+  const Core = loadCore();
+  assert.ok(Core.BENCH_DIMS, 'Expected BENCH_DIMS export');
+  assert.equal(typeof Core.computeBenchSeatAnchor, 'function');
+  assert.equal(typeof Core.pickNearestBenchSlot, 'function');
+
+  const expectedSeatTop = Core.BENCH_DIMS.seatCenterY + Core.BENCH_DIMS.seatThickness * 0.5;
+  for (const bs of Core.BENCH_SPOTS) {
+    const anchor = Core.computeBenchSeatAnchor(bs, Core.getTerrainHeight);
+    assert.equal(anchor.benchId, bs.id);
+    assert.ok(Math.abs(anchor.seatTopY - expectedSeatTop) < 1e-6);
+    assert.ok(anchor.seatDepthZ > anchor.backFrontZ + 0.35, 'Seat depth must clear backrest');
+    assert.ok(anchor.seatDepthZ < anchor.frontEdgeZ, 'Seat depth must stay behind front edge');
+    assert.equal(anchor.slots.length, 3);
+    assert.deepEqual(Array.from(anchor.slots.map((s: any) => s.id)), ['left', 'center', 'right']);
+
+    const fwdLen = Math.hypot(anchor.forwardDir.x, anchor.forwardDir.z);
+    assert.ok(Math.abs(fwdLen - 1) < 1e-6, 'forwardDir must be unit vector');
+    assert.ok(Math.abs(anchor.yaw - Math.atan2(anchor.forwardDir.x, anchor.forwardDir.z)) < 1e-6);
+
+    // Stand position must lie cleanly in front of frontEdgeZ along forwardDir
+    const dx = anchor.standOffset.x - bs.x;
+    const dz = anchor.standOffset.z - bs.z;
+    const fwdDist = dx * anchor.forwardDir.x + dz * anchor.forwardDir.z;
+    assert.ok(fwdDist > anchor.frontEdgeZ + 0.5, 'standOffset must clear bench front edge');
+
+    // pickNearestBenchSlot returns left/center/right when standing near each
+    for (const sl of anchor.slots) {
+      const picked = Core.pickNearestBenchSlot(anchor, sl.x + anchor.forwardDir.x * 0.5, sl.z + anchor.forwardDir.z * 0.5);
+      assert.equal(picked.id, sl.id);
+    }
+  }
+
+  const destrMatch = html.match(/<script type="module">[\s\S]*?const\s*\{([\s\S]*?)\}\s*=\s*Core;/);
+  assert.ok(destrMatch, 'Expected Core destructuring in module script');
+  for (const sym of ['BENCH_DIMS', 'computeBenchSeatAnchor', 'pickNearestBenchSlot']) {
+    assert.ok(new RegExp(`\\b${sym}\\b`).test(destrMatch[1]), `${sym} must be destructured from Core in module script`);
+  }
+});

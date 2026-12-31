@@ -2511,10 +2511,76 @@
       { id: 'npc-raka', name: 'Raka', role: 'Penjaga Tebing Awan', area_id: 'cliff', x: -6.2, z: -31.2, gender: 'male', hairColor: 0x3b3545, tunicColor: 0x495674, accentColor: 0xe6c660 }
     ];
 
+    const BENCH_DIMS = {
+      width: 2.12,
+      seatThickness: 0.14,
+      seatCenterY: 0.58,
+      seatDepth: 0.72,
+      backCenterZ: -0.32,
+      backThickness: 0.12,
+      legHalfSpanX: 0.82,
+      legHeight: 0.58,
+      slotOffsetsX: [-0.56, 0, 0.56],
+      slotIds: ['left', 'center', 'right']
+    };
     const BENCH_SPOTS = [
       { id: 'bench-1', x: 24.5, z: 10.2, rotY: -0.75 },
       { id: 'bench-2', x: 33.4, z: 11.0, rotY: -2.2 }
     ];
+    function computeBenchSeatAnchor(bs, heightFn) {
+      const hFn = typeof heightFn === 'function' ? heightFn : getTerrainHeight;
+      const baseY = hFn(bs.x, bs.z);
+      const seatTopY = BENCH_DIMS.seatCenterY + BENCH_DIMS.seatThickness * 0.5;
+      const backFrontZ = BENCH_DIMS.backCenterZ + BENCH_DIMS.backThickness * 0.5;
+      const frontEdgeZ = BENCH_DIMS.seatDepth * 0.5;
+      // Sit clearly ahead of the backrest front face (-0.26) so backpacks/satchels/hair never clip
+      const seatDepthZ = clamp(backFrontZ + 0.46, 0.12, frontEdgeZ - 0.14);
+      const standLocalZ = frontEdgeZ + 0.82;
+      const sinY = Math.sin(bs.rotY);
+      const cosY = Math.cos(bs.rotY);
+      const forwardDir = { x: sinY, z: cosY };
+      const rightDir = { x: cosY, z: -sinY };
+      const slots = BENCH_DIMS.slotOffsetsX.map((localX, i) => {
+        const sx = bs.x + rightDir.x * localX + forwardDir.x * seatDepthZ;
+        const sz = bs.z + rightDir.z * localX + forwardDir.z * seatDepthZ;
+        const standX = bs.x + rightDir.x * localX + forwardDir.x * standLocalZ;
+        const standZ = bs.z + rightDir.z * localX + forwardDir.z * standLocalZ;
+        return {
+          id: BENCH_DIMS.slotIds[i],
+          localX,
+          x: sx,
+          z: sz,
+          seatWorldY: baseY + seatTopY,
+          standX,
+          standZ,
+          standY: hFn(standX, standZ)
+        };
+      });
+      const centerSlot = slots[1];
+      return {
+        benchId: bs.id,
+        baseY,
+        seatTopY,
+        backFrontZ,
+        seatDepthZ,
+        frontEdgeZ,
+        forwardDir,
+        rightDir,
+        yaw: Math.atan2(forwardDir.x, forwardDir.z),
+        standOffset: { x: centerSlot.standX, z: centerSlot.standZ, y: centerSlot.standY },
+        slots
+      };
+    }
+    function pickNearestBenchSlot(anchor, px, pz) {
+      if (!anchor || !Array.isArray(anchor.slots) || !anchor.slots.length) return null;
+      let best = anchor.slots[0], bestD = Infinity;
+      for (let i = 0; i < anchor.slots.length; i++) {
+        const sl = anchor.slots[i];
+        const d = Math.hypot(px - sl.x, pz - sl.z);
+        if (d < bestD) { bestD = d; best = sl; }
+      }
+      return best;
+    }
 
     const POND_CENTER = { x: -27.5, z: -1.5, rx: 6.2, rz: 4.8 };
     const PIER_BOUNDS = { minX: -2.6, maxX: 2.6, minZ: 36.0, maxZ: 48.2, deckY: 1.05 };
@@ -3837,7 +3903,7 @@ function withTimeout(promise, ms, label) {
       AUTH_TIMEOUT_MS, AUTH_RETRY_BACKOFF_MS, AUTH_DIAG_HINTS, classifyAuthFailure,
       isUuid, toDbTense, fromDbTense, mapSupabaseError,
       AREAS, TENSES, CATEGORY_RULES_ID, JAPAN_LADDER, IRREGULAR_V3_LIST, LEARNING_LESSONS,
-      SPIRIT_REPLIES, SAMPLE_WISHES, NPCS, BENCH_SPOTS, POND_CENTER, PIER_BOUNDS, SOLID_CIRCLES,
+      SPIRIT_REPLIES, SAMPLE_WISHES, NPCS, BENCH_DIMS, BENCH_SPOTS, computeBenchSeatAnchor, pickNearestBenchSlot, POND_CENTER, PIER_BOUNDS, SOLID_CIRCLES,
       clamp, smoothstep, getTerrainHeight, getWalkHeight, isOnPier, isInsidePond,
       getPathFactor, getAreaAt, isWalkable, resolveMovement,
       ValidatorAdapter, createStorageAdapter
@@ -3998,7 +4064,7 @@ function withTimeout(promise, ms, label) {
     const Core = window.WishIsland3DCore;
     const {
       WORLD_SIZE, WATER_LEVEL, MAX_TREE_TAGS, AREAS, TENSES, CATEGORY_RULES_ID, JAPAN_LADDER, LEARNING_LESSONS, SPIRIT_REPLIES,
-      NPCS, BENCH_SPOTS, POND_CENTER, PIER_BOUNDS, SOLID_CIRCLES,
+      NPCS, BENCH_DIMS, BENCH_SPOTS, computeBenchSeatAnchor, pickNearestBenchSlot, POND_CENTER, PIER_BOUNDS, SOLID_CIRCLES,
       clamp, getTerrainHeight, getWalkHeight, isInsidePond, getPathFactor, getAreaAt,
       isWalkable, resolveMovement, ValidatorAdapter, createStorageAdapter
     } = Core;
@@ -4120,22 +4186,22 @@ function withTimeout(promise, ms, label) {
     const GRAPHICS_PRESETS = {
       ringan: {
         id: 'ringan', label: 'Ringan',
-        dprCap: 1.0, shadowSize: 512, shadowLevel: 1,
-        waveOctaves: 2, foamDetail: 0.65,
+        dprCap: 1.0, shadowsEnabled: false, shadowSize: 0, shadowLevel: 0,
+        oceanSegs: 48, waveOctaves: 1, foamDetail: 0.45,
         grassRatio: 0.35, flowerRatio: 0.35, blossomRatio: 0.55,
         particleRatio: 0.40, rimScale: 0.0, filmGrain: false
       },
       medium: {
         id: 'medium', label: 'Medium',
-        dprCap: 1.5, shadowSize: 1024, shadowLevel: 2,
-        waveOctaves: 3, foamDetail: 0.85,
+        dprCap: 1.5, shadowsEnabled: true, shadowSize: 1024, shadowLevel: 2,
+        oceanSegs: 72, waveOctaves: 2.5, foamDetail: 0.85,
         grassRatio: 0.65, flowerRatio: 0.65, blossomRatio: 0.80,
         particleRatio: 0.70, rimScale: 0.7, filmGrain: false
       },
       tinggi: {
         id: 'tinggi', label: 'Tinggi',
-        dprCap: 2.0, shadowSize: 2048, shadowLevel: 3,
-        waveOctaves: 4, foamDetail: 1.0,
+        dprCap: 2.0, shadowsEnabled: true, shadowSize: 1536, shadowLevel: 3,
+        oceanSegs: 96, waveOctaves: 4, foamDetail: 1.0,
         grassRatio: 1.0, flowerRatio: 1.0, blossomRatio: 1.0,
         particleRatio: 1.0, rimScale: 1.0, filmGrain: true
       }
@@ -4152,10 +4218,11 @@ function withTimeout(promise, ms, label) {
     const shadowCasters = [];
     const registerShadowCaster = (obj, level) => {
       if (!obj) return obj;
+      const preset = GRAPHICS_PRESETS[graphicsQuality];
       obj.traverse(ch => {
         if (ch.isMesh && !ch.isSprite) {
           shadowCasters.push({ mesh: ch, level });
-          ch.castShadow = !isSoftwareGl && level <= GRAPHICS_PRESETS[graphicsQuality].shadowLevel;
+          ch.castShadow = !isSoftwareGl && preset.shadowsEnabled && level <= preset.shadowLevel;
         }
       });
       return obj;
@@ -4175,7 +4242,10 @@ function withTimeout(promise, ms, label) {
       return arr;
     };
     let currentAreaId = 'peak';
-    let isSitting = false, activeBench = null, telescopeActive = false;
+    let isSitting = false, sitState = 'standing', sitT = 0, activeBench = null, activeSlot = null, telescopeActive = false;
+    const SIT_DOWN_DUR = 0.34, STAND_UP_DUR = 0.30;
+    const sitStartPos = { x: 0, y: 0, z: 0 }, sitTargetPos = { x: 0, y: 0, z: 0 };
+    let sitStartYaw = 0, sitTargetYaw = 0;
     let modalOpenCount = 0, minimapDirty = true, lastMinimapDraw = 0;
     let tagSeed = Math.floor(Math.random() * 10000);
     let activeWishForRead = null, currentInteractable = null, lastSuggestedFix = '';
@@ -5290,12 +5360,21 @@ function withTimeout(promise, ms, label) {
       }
     };
 
-    // Procedural PMREMGenerator Image-Based Lighting (re-baked cleanly on Pagi/Senja/Malam)
+    // Procedural PMREMGenerator Image-Based Lighting (cached once per Pagi/Senja/Malam — never rebuilt per frame!)
     const pmremGen = new THREE.PMREMGenerator(renderer);
     pmremGen.compileEquirectangularShader();
-    let currentEnvRT = null;
+    const pmremCache = { pagi: null, senja: null, malam: null };
+    let currentEnvKey = '';
     function bakeEnvironmentIBL(todKey) {
-      const p = TOD_PRESETS[todKey] || TOD_PRESETS.pagi;
+      const key = TOD_PRESETS[todKey] ? todKey : 'pagi';
+      if (pmremCache[key]) {
+        if (currentEnvKey !== key) {
+          scene.environment = pmremCache[key].texture;
+          currentEnvKey = key;
+        }
+        return pmremCache[key];
+      }
+      const p = TOD_PRESETS[key];
       const envScene = new THREE.Scene();
       const dome = new THREE.Mesh(
         new THREE.SphereGeometry(20, 20, 14),
@@ -5319,29 +5398,34 @@ function withTimeout(promise, ms, label) {
       );
       envScene.add(dome);
       const nextRT = pmremGen.fromScene(envScene, 0.04);
+      pmremCache[key] = nextRT;
       scene.environment = nextRT.texture;
-      if (currentEnvRT) currentEnvRT.dispose();
-      currentEnvRT = nextRT;
+      currentEnvKey = key;
       dome.geometry.dispose();
       dome.material.dispose();
+      return nextRT;
     }
 
     // Lighting Rig (warm key sun + cool sky/ground bounce + subtle rim + central lantern PointLight)
     const hemiLight = new THREE.HemisphereLight(0xd2ecfc, 0x7c7458, 0.82);
     scene.add(hemiLight);
     const sunLight = new THREE.DirectionalLight(0xfff1d0, 2.15);
-    sunLight.position.set(48, 56, -42);
+    const sunOffset = new THREE.Vector3(48, 56, -42);
+    sunLight.position.copy(sunOffset);
+    scene.add(sunLight.target);
+    const SHADOW_FRUSTUM_HALF = 52;
     if (!isSoftwareGl) {
-      sunLight.castShadow = true;
-      const initShadow = GRAPHICS_PRESETS[graphicsQuality].shadowSize;
+      const initPreset = GRAPHICS_PRESETS[graphicsQuality];
+      sunLight.castShadow = initPreset.shadowsEnabled;
+      const initShadow = initPreset.shadowSize > 0 ? initPreset.shadowSize : 1024;
       sunLight.shadow.mapSize.set(initShadow, initShadow);
-      currentShadowSize = initShadow;
-      sunLight.shadow.camera.near = 10; sunLight.shadow.camera.far = 175;
-      const sd = 58;
-      sunLight.shadow.camera.left = -sd; sunLight.shadow.camera.right = sd;
-      sunLight.shadow.camera.top = sd; sunLight.shadow.camera.bottom = -sd;
-      sunLight.shadow.bias = -0.00045; sunLight.shadow.normalBias = 0.035;
+      currentShadowSize = initPreset.shadowSize;
+      sunLight.shadow.camera.near = 8; sunLight.shadow.camera.far = 165;
+      sunLight.shadow.camera.left = -SHADOW_FRUSTUM_HALF; sunLight.shadow.camera.right = SHADOW_FRUSTUM_HALF;
+      sunLight.shadow.camera.top = SHADOW_FRUSTUM_HALF; sunLight.shadow.camera.bottom = -SHADOW_FRUSTUM_HALF;
+      sunLight.shadow.bias = -0.00035; sunLight.shadow.normalBias = 0.025; sunLight.shadow.radius = 2.5;
     }
+    renderer.shadowMap.enabled = !isSoftwareGl && GRAPHICS_PRESETS[graphicsQuality].shadowsEnabled;
     scene.add(sunLight);
     const rimLight = new THREE.DirectionalLight(0xa4c9eb, 0.42);
     rimLight.position.set(-48, 30, 42);
@@ -5457,10 +5541,17 @@ function withTimeout(promise, ms, label) {
             return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x),
                        mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
           }
-          // Dynamic 2..4-octave scrolled wave normal perturbation (zero shader recompile)
+          // Dynamic 1..4-octave scrolled wave normal perturbation (single-layer fast path on Ringan, zero shader recompile)
           vec3 waveNormal(vec2 p, float t) {
-            float e = 0.22;
-            float w3 = step(2.5, uWaveOctaves);
+            float e = 0.24;
+            if (uWaveOctaves < 1.5) {
+              float hC = vnoise(p * 0.30 + vec2(t * 0.20, -t * 0.14));
+              float hX = vnoise((p + vec2(e, 0.0)) * 0.30 + vec2(t * 0.20, -t * 0.14));
+              float hZ = vnoise((p + vec2(0.0, e)) * 0.30 + vec2(t * 0.20, -t * 0.14));
+              float str = mix(0.32, 0.16, uIsPond);
+              return normalize(vec3((hC - hX) * str / e, 1.0, (hC - hZ) * str / e));
+            }
+            float w3 = step(2.4, uWaveOctaves);
             float w4 = step(3.5, uWaveOctaves);
             float hC = vnoise(p * 0.28 + vec2(t * 0.22, -t * 0.14)) * 0.45
                      + vnoise(p * 0.62 + vec2(-t * 0.30, t * 0.24)) * 0.30;
@@ -5530,9 +5621,14 @@ function withTimeout(promise, ms, label) {
       });
     }
     const oceanMat = makeWaterShader(false);
-    const oceanGeo = new THREE.CircleGeometry(250, 96);
+    oceanMat.polygonOffset = true; oceanMat.polygonOffsetFactor = 1; oceanMat.polygonOffsetUnits = 1;
+    let currentOceanSegs = GRAPHICS_PRESETS[graphicsQuality].oceanSegs;
+    let oceanGeo = new THREE.CircleGeometry(250, currentOceanSegs);
     oceanGeo.rotateX(-Math.PI / 2);
-    scene.add(new THREE.Mesh(oceanGeo, oceanMat));
+    const oceanMesh = new THREE.Mesh(oceanGeo, oceanMat);
+    oceanMesh.position.y = WATER_LEVEL - 0.015;
+    oceanMesh.receiveShadow = false;
+    scene.add(oceanMesh);
 
     // Helper: 3D noise-sculpted mossy coastal boulder (zero low-poly flat dodecahedrons!)
     const rockMatPBR = pbrMat(PBR.rock, { vertexColors: true, roughness: 0.92, normalScale: new THREE.Vector2(1.2, 1.2) });
@@ -6536,12 +6632,20 @@ function withTimeout(promise, ms, label) {
     makeLearnBoard(26.8, -4.2, -0.55, 'meadow', 'Papan Belajar: Present Continuous');
 
     BENCH_SPOTS.forEach((bs, idx) => {
-      const bg = new THREE.Group(); bg.position.set(bs.x, getTerrainHeight(bs.x, bs.z), bs.z); bg.rotation.y = bs.rotY;
-      const seat = new THREE.Mesh(new THREE.BoxGeometry(2.12, 0.14, 0.72), woodMat); seat.position.y = 0.58; seat.castShadow = !isSoftwareGl; bg.add(seat);
-      const back = new THREE.Mesh(new THREE.BoxGeometry(2.12, 0.54, 0.12), woodMat); back.position.set(0, 0.98, -0.32); back.castShadow = !isSoftwareGl; bg.add(back);
-      [-0.82, 0.82].forEach(lx => { const l = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.58, 0.62), postMat); l.position.set(lx, 0.29, 0); bg.add(l); });
-      addShadowDisc(bg, 1.25, 0.04); scene.add(bg);
-      interactables.push({ id: bs.id, x: bs.x, z: bs.z, radius: 2.5, label: `Duduk di Bangku ${idx + 1}`, action: () => toggleSit(bs) });
+      const anchor = computeBenchSeatAnchor(bs, getTerrainHeight);
+      bs.seatAnchor = anchor;
+      const bg = new THREE.Group(); bg.position.set(bs.x, anchor.baseY, bs.z); bg.rotation.y = bs.rotY;
+      bg.userData.seatAnchor = anchor;
+      const seat = new THREE.Mesh(new THREE.BoxGeometry(BENCH_DIMS.width, BENCH_DIMS.seatThickness, BENCH_DIMS.seatDepth), woodMat);
+      seat.position.y = BENCH_DIMS.seatCenterY; seat.castShadow = !isSoftwareGl; seat.receiveShadow = true; bg.add(seat);
+      const back = new THREE.Mesh(new THREE.BoxGeometry(BENCH_DIMS.width, 0.54, BENCH_DIMS.backThickness), woodMat);
+      back.position.set(0, 0.98, BENCH_DIMS.backCenterZ); back.castShadow = !isSoftwareGl; back.receiveShadow = true; bg.add(back);
+      [-BENCH_DIMS.legHalfSpanX, BENCH_DIMS.legHalfSpanX].forEach(lx => {
+        const l = new THREE.Mesh(new THREE.BoxGeometry(0.14, BENCH_DIMS.legHeight, 0.62), postMat);
+        l.position.set(lx, BENCH_DIMS.legHeight * 0.5, 0); l.castShadow = !isSoftwareGl; l.receiveShadow = true; bg.add(l);
+      });
+      addShadowDisc(bg, 1.32, 0.04); scene.add(bg);
+      interactables.push({ id: bs.id, x: bs.x, z: bs.z, radius: 2.7, label: `Duduk di Bangku ${idx + 1}`, action: () => toggleSit(bs) });
     });
 
     // 4. Tebing Pandang Awan (North — timber arch + railing + brushed-brass telescope catching PMREM!)
@@ -7380,11 +7484,34 @@ function withTimeout(promise, ms, label) {
       const accentMat = pbrMat(PBR.fabric, { color: opts.accentColor || (isF ? 0xd98090 : 0xc4604a), roughness: 0.84 });
       const leatherMat = new THREE.MeshStandardMaterial({ color: 0x5c3e2d, roughness: 0.56 });
 
-      const legL = new THREE.Mesh(new THREE.CapsuleGeometry(0.115, 0.34, 6, 12), leatherMat); legL.position.set(-0.15, 0.32, 0); legL.castShadow = !isSoftwareGl; body.add(legL);
-      const legR = new THREE.Mesh(new THREE.CapsuleGeometry(0.115, 0.34, 6, 12), leatherMat); legR.position.set(0.15, 0.32, 0); legR.castShadow = !isSoftwareGl; body.add(legR);
+      // Jointed leg rigs pivoted at true hip (y=0.56) & knee (y=-0.26) so thighs rest flat & calves bend downward cleanly
+      const hipY = 0.56, thighLen = 0.26, thighRadius = 0.11;
+      const makeLegRig = (sideX) => {
+        const hip = new THREE.Group();
+        hip.position.set(sideX, hipY, 0);
+        const thigh = new THREE.Mesh(new THREE.CapsuleGeometry(thighRadius, 0.14, 6, 12), leatherMat);
+        thigh.position.set(0, -0.14, 0); thigh.castShadow = !isSoftwareGl;
+        hip.add(thigh);
+        const knee = new THREE.Group();
+        knee.position.set(0, -thighLen, 0);
+        const calf = new THREE.Mesh(new THREE.CapsuleGeometry(0.102, 0.14, 6, 12), leatherMat);
+        calf.position.set(0, -0.13, 0); calf.castShadow = !isSoftwareGl;
+        knee.add(calf);
+        const foot = new THREE.Mesh(new THREE.BoxGeometry(0.19, 0.10, 0.25), leatherMat);
+        foot.position.set(0, -0.25, 0.055); foot.castShadow = !isSoftwareGl;
+        knee.add(foot);
+        hip.add(knee);
+        body.add(hip);
+        return { hip, knee };
+      };
+      const legRigL = makeLegRig(-0.15);
+      const legRigR = makeLegRig(0.15);
+      const legL = legRigL.hip, legR = legRigR.hip;
+      const kneeL = legRigL.knee, kneeR = legRigR.knee;
 
+      let dress = null;
       if (isF) {
-        const dress = new THREE.Mesh(new THREE.LatheGeometry([
+        dress = new THREE.Mesh(new THREE.LatheGeometry([
           new THREE.Vector2(0.52, 0.0), new THREE.Vector2(0.46, 0.25), new THREE.Vector2(0.32, 0.68), new THREE.Vector2(0.24, 0.96)
         ], 20), tunicMat);
         dress.position.y = 0.44; dress.castShadow = !isSoftwareGl; body.add(dress);
@@ -7405,10 +7532,19 @@ function withTimeout(promise, ms, label) {
         scroll.rotation.z = Math.PI / 2; scroll.position.set(0, 1.24, -0.36); body.add(scroll);
       }
 
-      const armL = new THREE.Mesh(new THREE.CapsuleGeometry(0.085, 0.36, 6, 10), tunicMat);
-      armL.position.set(-0.40, 0.98, 0); armL.rotation.z = 0.22; body.add(armL);
-      const armR = new THREE.Mesh(new THREE.CapsuleGeometry(0.085, 0.36, 6, 10), tunicMat);
-      armR.position.set(0.40, 0.98, 0); armR.rotation.z = -0.22; body.add(armR);
+      // Shoulder-pivoted arm rigs (exact hinge at y=1.20)
+      const makeArmRig = (sideX, restZ) => {
+        const shoulder = new THREE.Group();
+        shoulder.position.set(sideX, 1.20, 0);
+        shoulder.rotation.z = restZ;
+        const armMesh = new THREE.Mesh(new THREE.CapsuleGeometry(0.085, 0.34, 6, 10), tunicMat);
+        armMesh.position.set(0, -0.22, 0); armMesh.castShadow = !isSoftwareGl;
+        shoulder.add(armMesh);
+        body.add(shoulder);
+        return shoulder;
+      };
+      const armL = makeArmRig(-0.39, 0.22);
+      const armR = makeArmRig(0.39, -0.22);
 
       // Head + transparent soft-lit eye/face CanvasTexture
       const head = new THREE.Mesh(new THREE.SphereGeometry(0.39, 20, 18), skinMat);
@@ -7445,8 +7581,9 @@ function withTimeout(promise, ms, label) {
       const st1 = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.048, 0.44), accentMat); st1.position.z = -0.20; scarfTail.add(st1);
       body.add(scarfTail);
 
-      addShadowDisc(g, 0.65, 0.04);
-      return { group: g, body, legL, legR, armL, armR, scarfTail, swayHair, faceMat, isF };
+      const shadowDisc = addShadowDisc(g, 0.65, 0.04);
+      const rigMetrics = { hipY, thighLen, calfLen: 0.30, thighRadius, seatClearance: isF ? 0.015 : 0.005 };
+      return { group: g, body, dress, head, legL, legR, kneeL, kneeR, armL, armR, scarfTail, swayHair, faceMat, isF, shadowDisc, rigMetrics };
     }
 
     const playerPos = { x: 0, z: 9.6, yaw: Math.PI };
@@ -7464,13 +7601,18 @@ function withTimeout(promise, ms, label) {
       );
       player.group.position.set(playerPos.x, getWalkHeight(playerPos.x, playerPos.z), playerPos.z);
       player.group.rotation.y = playerPos.yaw;
-      const pLvl = GRAPHICS_PRESETS[graphicsQuality].shadowLevel;
+      const pPreset = GRAPHICS_PRESETS[graphicsQuality];
+      const pLvl = pPreset.shadowLevel;
       player.group.traverse(ch => {
         if (ch.isMesh && !ch.isSprite) {
           ch.userData.casterLevel = 1;
-          ch.castShadow = !isSoftwareGl && 1 <= pLvl;
+          ch.castShadow = !isSoftwareGl && pPreset.shadowsEnabled && 1 <= pLvl;
         }
       });
+      if (typeof sitState !== 'undefined' && (sitState === 'seated' || sitState === 'sitting_down') && activeSlot) {
+        sitTargetPos.y = computeSeatedGroupY(activeSlot, player);
+        if (sitState === 'seated') player.group.position.y = sitTargetPos.y;
+      }
       scene.add(player.group);
       document.getElementById('btn-gender-toggle').textContent = playerGender === 'female' ? 'Perempuan' : 'Laki-laki';
       document.getElementById('gender-male').classList.toggle('selected', playerGender === 'male');
@@ -11353,40 +11495,101 @@ function withTimeout(promise, ms, label) {
       };
     })();
 
-    // ---------- Lighting & Time-of-Day Switcher ----------
-    function applyTimeOfDay(tod, silent) {
-      timeOfDay = TOD_PRESETS[tod] ? tod : 'pagi';
-      const p = TOD_PRESETS[timeOfDay];
-      skyMat.uniforms.uTop.value.setHex(p.top);
-      skyMat.uniforms.uMid.value.setHex(p.mid);
-      skyMat.uniforms.uHorizon.value.setHex(p.horizon);
-      skyMat.uniforms.uSunDir.value.set(...p.sunDir).normalize();
-      skyMat.uniforms.uSunCol.value.setHex(p.sunCol);
-      skyMat.uniforms.uCloudTint.value.setHex(p.cloudTint);
-      skyMat.uniforms.uNight.value = p.night;
+    // ---------- Lighting & Smooth Time-of-Day Switcher (cached PMREM, zero per-frame alloc) ----------
+    const _todColA = new THREE.Color(), _todColB = new THREE.Color();
+    const _todVecA = new THREE.Vector3(), _todVecB = new THREE.Vector3();
+    const TOD_LERP_DUR = 0.90;
+    let todTransition = null;
+    function applyTodFrame(p, todKey, blendT) {
+      const isNight = todKey === 'malam';
+      const isDusk = todKey === 'senja';
+      const t = blendT;
+      if (t >= 1) {
+        skyMat.uniforms.uTop.value.setHex(p.top);
+        skyMat.uniforms.uMid.value.setHex(p.mid);
+        skyMat.uniforms.uHorizon.value.setHex(p.horizon);
+        skyMat.uniforms.uSunDir.value.set(...p.sunDir).normalize();
+        skyMat.uniforms.uSunCol.value.setHex(p.sunCol);
+        skyMat.uniforms.uCloudTint.value.setHex(p.cloudTint);
+        skyMat.uniforms.uNight.value = p.night;
+        scene.fog.color.setHex(p.fog); scene.fog.density = p.fogD;
+        sunLight.color.setHex(p.sunCol); sunLight.intensity = p.sunInt;
+        sunOffset.set(...p.sunPos);
+        hemiLight.color.setHex(p.hemiSky); hemiLight.groundColor.setHex(p.hemiGround); hemiLight.intensity = p.hemiInt;
+        rimLight.color.setHex(p.rimCol);
+        const rimScale = GRAPHICS_PRESETS[graphicsQuality].rimScale;
+        rimLight.visible = rimScale > 0;
+        rimLight.intensity = p.rimInt * rimScale;
+        plazaWarmLight.intensity = p.plazaLightInt;
+        renderer.toneMappingExposure = p.exposure;
+      } else {
+        const lerpHex = (col, targetHex) => col.lerp(_todColA.setHex(targetHex), t);
+        lerpHex(skyMat.uniforms.uTop.value, p.top);
+        lerpHex(skyMat.uniforms.uMid.value, p.mid);
+        lerpHex(skyMat.uniforms.uHorizon.value, p.horizon);
+        _todVecA.set(...p.sunDir).normalize();
+        skyMat.uniforms.uSunDir.value.lerp(_todVecA, t).normalize();
+        lerpHex(skyMat.uniforms.uSunCol.value, p.sunCol);
+        lerpHex(skyMat.uniforms.uCloudTint.value, p.cloudTint);
+        skyMat.uniforms.uNight.value += (p.night - skyMat.uniforms.uNight.value) * t;
+        lerpHex(scene.fog.color, p.fog);
+        scene.fog.density += (p.fogD - scene.fog.density) * t;
+        lerpHex(sunLight.color, p.sunCol);
+        sunLight.intensity += (p.sunInt - sunLight.intensity) * t;
+        _todVecB.set(...p.sunPos);
+        sunOffset.lerp(_todVecB, t);
+        lerpHex(hemiLight.color, p.hemiSky);
+        lerpHex(hemiLight.groundColor, p.hemiGround);
+        hemiLight.intensity += (p.hemiInt - hemiLight.intensity) * t;
+        lerpHex(rimLight.color, p.rimCol);
+        const rimScale = GRAPHICS_PRESETS[graphicsQuality].rimScale;
+        rimLight.visible = rimScale > 0;
+        rimLight.intensity += (p.rimInt * rimScale - rimLight.intensity) * t;
+        plazaWarmLight.intensity += (p.plazaLightInt - plazaWarmLight.intensity) * t;
+        renderer.toneMappingExposure += (p.exposure - renderer.toneMappingExposure) * t;
+      }
       const syncWater = (wm, isPond) => {
-        wm.uniforms.uShallow.value.setHex(isPond ? (timeOfDay === 'malam' ? 0x224c62 : timeOfDay === 'senja' ? 0x4b7e8c : 0x4ca8a4) : p.shallow);
-        wm.uniforms.uDeep.value.setHex(isPond ? (timeOfDay === 'malam' ? 0x13283d : timeOfDay === 'senja' ? 0x243b5a : 0x1e5c64) : p.deep);
-        wm.uniforms.uFoam.value.setHex(p.foam);
-        wm.uniforms.uSkyCol.value.setHex(p.mid);
-        wm.uniforms.uHorCol.value.setHex(p.horizon);
-        wm.uniforms.uSunDir.value.set(...p.sunDir).normalize();
-        wm.uniforms.uSunCol.value.setHex(p.sunCol);
-        wm.uniforms.uFogCol.value.setHex(p.fog);
-        wm.uniforms.uFogD.value = p.fogD;
+        const shallowHex = isPond ? (isNight ? 0x224c62 : isDusk ? 0x4b7e8c : 0x4ca8a4) : p.shallow;
+        const deepHex = isPond ? (isNight ? 0x13283d : isDusk ? 0x243b5a : 0x1e5c64) : p.deep;
+        if (t >= 1) {
+          wm.uniforms.uShallow.value.setHex(shallowHex);
+          wm.uniforms.uDeep.value.setHex(deepHex);
+          wm.uniforms.uFoam.value.setHex(p.foam);
+          wm.uniforms.uSkyCol.value.setHex(p.mid);
+          wm.uniforms.uHorCol.value.setHex(p.horizon);
+          wm.uniforms.uSunDir.value.set(...p.sunDir).normalize();
+          wm.uniforms.uSunCol.value.setHex(p.sunCol);
+          wm.uniforms.uFogCol.value.setHex(p.fog);
+          wm.uniforms.uFogD.value = p.fogD;
+        } else {
+          wm.uniforms.uShallow.value.lerp(_todColB.setHex(shallowHex), t);
+          wm.uniforms.uDeep.value.lerp(_todColB.setHex(deepHex), t);
+          wm.uniforms.uFoam.value.lerp(_todColB.setHex(p.foam), t);
+          wm.uniforms.uSkyCol.value.lerp(_todColB.setHex(p.mid), t);
+          wm.uniforms.uHorCol.value.lerp(_todColB.setHex(p.horizon), t);
+          _todVecA.set(...p.sunDir).normalize();
+          wm.uniforms.uSunDir.value.lerp(_todVecA, t).normalize();
+          wm.uniforms.uSunCol.value.lerp(_todColB.setHex(p.sunCol), t);
+          wm.uniforms.uFogCol.value.lerp(_todColB.setHex(p.fog), t);
+          wm.uniforms.uFogD.value += (p.fogD - wm.uniforms.uFogD.value) * t;
+        }
       };
       syncWater(oceanMat, false);
       syncWater(pondMat, true);
-      scene.fog.color.setHex(p.fog); scene.fog.density = p.fogD;
-      sunLight.color.setHex(p.sunCol); sunLight.intensity = p.sunInt; sunLight.position.set(...p.sunPos);
-      hemiLight.color.setHex(p.hemiSky); hemiLight.groundColor.setHex(p.hemiGround); hemiLight.intensity = p.hemiInt;
-      rimLight.color.setHex(p.rimCol);
-      const rimScale = GRAPHICS_PRESETS[graphicsQuality].rimScale;
-      rimLight.visible = rimScale > 0;
-      rimLight.intensity = p.rimInt * rimScale;
-      plazaWarmLight.intensity = p.plazaLightInt;
-      renderer.toneMappingExposure = p.exposure;
-      bakeEnvironmentIBL(timeOfDay);
+      sunLight.position.copy(sunLight.target.position).add(sunOffset);
+    }
+
+    function applyTimeOfDay(tod, silent, opts) {
+      const immediate = Boolean((opts && opts.immediate) || silent);
+      timeOfDay = TOD_PRESETS[tod] ? tod : 'pagi';
+      const p = TOD_PRESETS[timeOfDay];
+      if (immediate) {
+        todTransition = null;
+        applyTodFrame(p, timeOfDay, 1);
+        bakeEnvironmentIBL(timeOfDay);
+      } else {
+        todTransition = { key: timeOfDay, elapsed: 0, baked: false };
+      }
       godRayMats.forEach(m => { if (m.uniforms && m.uniforms.uOpacity) m.uniforms.uOpacity.value = p.rayOp * 1.15; else m.opacity = p.rayOp; });
       const isNight = timeOfDay === 'malam';
       lanternHalos.forEach(h => h.material.opacity = isNight ? 0.92 : timeOfDay === 'senja' ? 0.62 : 0.28);
@@ -11470,8 +11673,8 @@ function withTimeout(promise, ms, label) {
       const presetDpr = Math.min(window.devicePixelRatio || 1, preset.dprCap);
       const presetResized = updateRendererBuffer(window.innerWidth, window.innerHeight, presetDpr);
 
-      // 2. Safe dynamic shadow map resize with explicit disposal (GPU only; skip on software WebGL)
-      if (!isSoftwareGl) {
+      // 2. True 3-tier shadow scaling: Ringan OFF (contact blob discs stay), Medium 1024, Tinggi 1536
+      if (!isSoftwareGl && preset.shadowsEnabled) {
         renderer.shadowMap.enabled = true;
         sunLight.castShadow = true;
         if (currentShadowSize !== preset.shadowSize) {
@@ -11488,10 +11691,24 @@ function withTimeout(promise, ms, label) {
       } else {
         renderer.shadowMap.enabled = false;
         sunLight.castShadow = false;
+        if (sunLight.shadow.map) { sunLight.shadow.map.dispose(); sunLight.shadow.map = null; }
+        shadowCasters.forEach(item => { item.mesh.castShadow = false; });
+        if (player) {
+          player.group.traverse(ch => { if (ch.isMesh && !ch.isSprite) ch.castShadow = false; });
+        }
         currentShadowSize = preset.shadowSize;
       }
 
-      // 3. Zero-stutter ocean & pond GLSL uniform scaling
+      // 3. Ocean geometry segment density + GLSL octave scaling (proper disposal)
+      if (currentOceanSegs !== preset.oceanSegs) {
+        const prevGeo = oceanGeo;
+        const nextGeo = new THREE.CircleGeometry(250, preset.oceanSegs);
+        nextGeo.rotateX(-Math.PI / 2);
+        oceanMesh.geometry = nextGeo;
+        oceanGeo = nextGeo;
+        currentOceanSegs = preset.oceanSegs;
+        if (prevGeo) prevGeo.dispose();
+      }
       [oceanMat, pondMat].forEach(wm => {
         wm.uniforms.uWaveOctaves.value = preset.waveOctaves;
         wm.uniforms.uFoamDetail.value = preset.foamDetail;
@@ -12079,7 +12296,11 @@ function withTimeout(promise, ms, label) {
         if (deskCamActive) cancelDeskCameraEase();
       }
       keys[kl] = true;
-      if (kl === 'e' && gameStarted && modalOpenCount === 0 && !cutscene.active && !panoramaActive) {
+      if ((kl === 'e' || kl === ' ') && gameStarted && modalOpenCount === 0 && !cutscene.active && !panoramaActive) {
+        if (kl === ' ') {
+          if (isSitting && sitState === 'seated') { e.preventDefault(); standUp(); }
+          return;
+        }
         if (bellCutsceneActive) {
           cancelBellMicroCutscene({ completeShuffle: false });
           if (currentInteractable && currentInteractable.id !== 'genta-angin') currentInteractable.action();
@@ -12779,16 +13000,55 @@ function withTimeout(promise, ms, label) {
 
 
     // Bench, Telescope, Gender Switch, HUD Buttons
+    function computeSeatedGroupY(slot, rig) {
+      const m = rig && rig.rigMetrics ? rig.rigMetrics : { hipY: 0.56, thighRadius: 0.11, seatClearance: 0.008 };
+      return slot.seatWorldY + m.thighRadius + m.seatClearance - m.hipY;
+    }
     function toggleSit(b) {
-      if (isSitting) { standUp(); return; }
-      isSitting = true; activeBench = b; playerPos.x = b.x; playerPos.z = b.z + 0.1; playerPos.yaw = b.rotY;
+      if (sitState !== 'standing') {
+        if (sitState === 'seated' || sitState === 'sitting_down') standUp();
+        return;
+      }
+      const anchor = (b && b.seatAnchor) || computeBenchSeatAnchor(b, getTerrainHeight);
+      const slot = pickNearestBenchSlot(anchor, playerPos.x, playerPos.z) || anchor.slots[1];
+      activeBench = b;
+      activeSlot = slot;
+      sitState = 'sitting_down';
+      sitT = 0;
+      isSitting = true;
+      sitStartPos.x = playerPos.x;
+      sitStartPos.y = getWalkHeight(playerPos.x, playerPos.z);
+      sitStartPos.z = playerPos.z;
+      sitStartYaw = playerPos.yaw;
+      sitTargetPos.x = slot.x;
+      sitTargetPos.y = computeSeatedGroupY(slot, player);
+      sitTargetPos.z = slot.z;
+      sitTargetYaw = anchor.yaw;
       document.getElementById('btn-sit-stand').style.display = 'inline-flex';
       showToast('Menikmati semilir angin padang bunga...');
     }
     function standUp() {
-      if (!isSitting) return; isSitting = false;
-      if (activeBench) { playerPos.x = activeBench.x + Math.sin(activeBench.rotY) * 1.1; playerPos.z = activeBench.z + Math.cos(activeBench.rotY) * 1.1; }
-      activeBench = null; document.getElementById('btn-sit-stand').style.display = 'none';
+      if (sitState === 'standing' || sitState === 'standing_up') return;
+      const anchor = (activeBench && activeBench.seatAnchor) || (activeBench ? computeBenchSeatAnchor(activeBench, getTerrainHeight) : null);
+      const slot = activeSlot || (anchor ? anchor.slots[1] : null);
+      sitState = 'standing_up';
+      sitT = 0;
+      isSitting = true;
+      sitStartPos.x = player.group.position.x;
+      sitStartPos.y = player.group.position.y;
+      sitStartPos.z = player.group.position.z;
+      sitStartYaw = player.group.rotation.y;
+      if (slot) {
+        sitTargetPos.x = slot.standX;
+        sitTargetPos.z = slot.standZ;
+        sitTargetPos.y = getWalkHeight(slot.standX, slot.standZ);
+      } else {
+        sitTargetPos.x = playerPos.x;
+        sitTargetPos.z = playerPos.z;
+        sitTargetPos.y = getWalkHeight(playerPos.x, playerPos.z);
+      }
+      sitTargetYaw = sitStartYaw;
+      document.getElementById('btn-sit-stand').style.display = 'none';
     }
     document.getElementById('btn-sit-stand').addEventListener('click', standUp);
     function toggleTelescope() {
@@ -13141,11 +13401,28 @@ function withTimeout(promise, ms, label) {
 
     function tick() {
       const now = performance.now(), dt = Math.min(0.05, Math.max(0.001, (now - lastT) / 1000)); lastT = now;
+      if (document.hidden) {
+        if (isSoftwareGl) frameId = window.setTimeout(tick, 200); else frameId = requestAnimationFrame(tick);
+        return;
+      }
       elapsed += dt; blinkTimer += dt;
       syncBgmMix();
       skyMat.uniforms.uTime.value = elapsed;
       oceanMat.uniforms.uTime.value = elapsed;
       pondMat.uniforms.uTime.value = elapsed;
+
+      if (todTransition) {
+        todTransition.elapsed += dt;
+        const p = TOD_PRESETS[todTransition.key];
+        const blend = Math.min(1, 1 - Math.exp(-4.6 * dt));
+        if (todTransition.elapsed >= TOD_LERP_DUR) {
+          applyTodFrame(p, todTransition.key, 1);
+          bakeEnvironmentIBL(todTransition.key);
+          todTransition = null;
+        } else {
+          applyTodFrame(p, todTransition.key, blend);
+        }
+      }
 
       if (autoCycle && gameStarted && !cutscene.active) {
         autoCycleTimer += dt;
@@ -13394,17 +13671,21 @@ function withTimeout(promise, ms, label) {
       const isBlink = (blinkTimer % 3.8) > 3.65;
       player.faceMat.map = player.isF ? (isBlink ? eyeFemaleBlink : eyeFemaleOpen) : (isBlink ? eyeMaleBlink : eyeMaleOpen);
 
-      // Player Movement (paused during mobile portrait lock; supports Panorama WASD on PC)
+      // Player Movement (paused during mobile portrait lock; supports initiating stand-up from seated!)
       let moving = false;
-      if (gameStarted && modalOpenCount === 0 && !isSitting && !telescopeActive && !cutscene.active && !flyingWish && !wishLoader.isPortraitLocked()) {
-        let ix = joyVec.x, iz = joyVec.y;
-        if (keys['w'] || keys['arrowup']) iz -= 1;
-        if (keys['s'] || keys['arrowdown']) iz += 1;
-        if (keys['a'] || keys['arrowleft']) ix -= 1;
-        if (keys['d'] || keys['arrowright']) ix += 1;
-        const mag = Math.hypot(ix, iz);
-        if (mag > 0.08) {
-          moving = true; ix /= Math.max(1, mag); iz /= Math.max(1, mag);
+      let wantIx = joyVec.x, wantIz = joyVec.y;
+      if (keys['w'] || keys['arrowup']) wantIz -= 1;
+      if (keys['s'] || keys['arrowdown']) wantIz += 1;
+      if (keys['a'] || keys['arrowleft']) wantIx -= 1;
+      if (keys['d'] || keys['arrowright']) wantIx += 1;
+      const wantMag = Math.hypot(wantIx, wantIz);
+      if (sitState === 'seated' && gameStarted && modalOpenCount === 0 && !telescopeActive && !cutscene.active && !wishLoader.isPortraitLocked() && wantMag > 0.25) {
+        standUp();
+      }
+      if (gameStarted && modalOpenCount === 0 && sitState === 'standing' && !telescopeActive && !cutscene.active && !flyingWish && !wishLoader.isPortraitLocked()) {
+        if (wantMag > 0.08) {
+          moving = true;
+          const ix = wantIx / Math.max(1, wantMag), iz = wantIz / Math.max(1, wantMag);
           const sp = 9.4 * dt, sy = Math.sin(camState.yaw), cy = Math.cos(camState.yaw);
           const dx = (ix * cy + iz * sy) * sp, dz = (-ix * sy + iz * cy) * sp;
           const res = resolveMovement(playerPos.x, playerPos.z, dx, dz);
@@ -13415,30 +13696,110 @@ function withTimeout(promise, ms, label) {
         }
       }
       const py = getWalkHeight(playerPos.x, playerPos.z);
-      const hopY = joyHopTimer > 0 ? Math.abs(Math.sin(joyHopTimer * 8)) * 0.65 : 0;
+      const hopY = (sitState === 'standing' && joyHopTimer > 0) ? Math.abs(Math.sin(joyHopTimer * 8)) * 0.65 : 0;
       if (joyHopTimer > 0) joyHopTimer = Math.max(0, joyHopTimer - dt);
-      player.group.position.set(playerPos.x, (isSitting ? py - 0.12 : py) + hopY, playerPos.z);
-      player.group.rotation.y = playerPos.yaw;
-      if (isSitting) {
-        player.legL.rotation.x = player.legR.rotation.x = -1.25;
-        player.armL.rotation.x = player.armR.rotation.x = -0.22;
-      } else if (joyHopTimer > 0) {
-        player.armL.rotation.z = 2.4; player.armR.rotation.z = -2.4;
-      } else if (moving) {
-        const wc = elapsed * 10.5;
-        player.legL.rotation.x = Math.sin(wc) * 0.55; player.legR.rotation.x = -Math.sin(wc) * 0.55;
-        player.armL.rotation.x = -Math.sin(wc) * 0.45; player.armR.rotation.x = Math.sin(wc) * 0.45;
-        player.armL.rotation.z = 0.22; player.armR.rotation.z = -0.22;
-        player.body.position.y = Math.abs(Math.sin(wc)) * 0.12;
-        player.scarfTail.rotation.x = 0.55 + Math.sin(elapsed * 11) * 0.2;
+
+      const angleDiff = (a, b) => { let d = b - a; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2; return d; };
+      const applySeatedLimbs = (w) => {
+        const kneeTarget = activeSlot && activeSlot.standY !== undefined
+          ? clamp(1.50 - clamp((activeSlot.seatWorldY - activeSlot.standY - 0.55) * -0.18, -0.12, 0.12), 1.38, 1.56)
+          : 1.50;
+        const breathe = Math.sin(elapsed * 1.9) * 0.015;
+        player.legL.rotation.x = (-Math.PI / 2) * w;
+        player.legR.rotation.x = (-Math.PI / 2) * w;
+        if (player.kneeL) player.kneeL.rotation.x = kneeTarget * w;
+        if (player.kneeR) player.kneeR.rotation.x = kneeTarget * w;
+        player.armL.rotation.x = -0.34 * w;
+        player.armR.rotation.x = -0.34 * w;
+        player.armL.rotation.z = 0.22 + (0.16 - 0.22) * w;
+        player.armR.rotation.z = -0.22 + (-0.16 + 0.22) * w;
+        player.body.rotation.x = -0.04 * w + breathe * w;
+        player.body.position.y = 0; // Keep hips pinned flush onto seat plank!
+        if (player.dress) player.dress.rotation.x = 0;
+        if (player.head) player.head.rotation.x = breathe * 0.6 * w;
+        player.scarfTail.rotation.x = 0.08 + Math.sin(elapsed * 2.2) * 0.06;
+      };
+
+      if (sitState === 'sitting_down') {
+        sitT = Math.min(1, sitT + dt / SIT_DOWN_DUR);
+        const s = sitT * sitT * (3 - 2 * sitT);
+        playerPos.x = sitStartPos.x + (sitTargetPos.x - sitStartPos.x) * s;
+        playerPos.z = sitStartPos.z + (sitTargetPos.z - sitStartPos.z) * s;
+        const sy = sitStartPos.y + (sitTargetPos.y - sitStartPos.y) * s;
+        playerPos.yaw = sitStartYaw + angleDiff(sitStartYaw, sitTargetYaw) * s;
+        player.group.position.set(playerPos.x, sy, playerPos.z);
+        player.group.rotation.y = playerPos.yaw;
+        applySeatedLimbs(s);
+        if (sitT >= 1) sitState = 'seated';
+      } else if (sitState === 'seated') {
+        playerPos.x = sitTargetPos.x;
+        playerPos.z = sitTargetPos.z;
+        playerPos.yaw = sitTargetYaw;
+        player.group.position.set(playerPos.x, sitTargetPos.y, playerPos.z);
+        player.group.rotation.y = playerPos.yaw;
+        applySeatedLimbs(1);
+      } else if (sitState === 'standing_up') {
+        sitT = Math.min(1, sitT + dt / STAND_UP_DUR);
+        const s = sitT * sitT * (3 - 2 * sitT);
+        playerPos.x = sitStartPos.x + (sitTargetPos.x - sitStartPos.x) * s;
+        playerPos.z = sitStartPos.z + (sitTargetPos.z - sitStartPos.z) * s;
+        const sy = sitStartPos.y + (sitTargetPos.y - sitStartPos.y) * s;
+        player.group.position.set(playerPos.x, sy, playerPos.z);
+        player.group.rotation.y = playerPos.yaw;
+        applySeatedLimbs(1 - s);
+        if (sitT >= 1) {
+          sitState = 'standing';
+          isSitting = false;
+          activeBench = null;
+          activeSlot = null;
+          player.legL.rotation.x = player.legR.rotation.x = 0;
+          if (player.kneeL) player.kneeL.rotation.x = 0;
+          if (player.kneeR) player.kneeR.rotation.x = 0;
+          player.armL.rotation.x = player.armR.rotation.x = 0;
+          player.armL.rotation.z = 0.22; player.armR.rotation.z = -0.22;
+          player.body.rotation.x = 0;
+          if (player.dress) player.dress.rotation.x = 0;
+          if (player.head) player.head.rotation.x = 0;
+          minimapDirty = true;
+          updateAreaHud();
+        }
       } else {
-        player.legL.rotation.x *= 0.85; player.legR.rotation.x *= 0.85;
-        player.armL.rotation.x *= 0.85; player.armR.rotation.x *= 0.85;
-        player.armL.rotation.z = 0.22; player.armR.rotation.z = -0.22;
-        player.body.position.y = Math.sin(elapsed * 2.1) * 0.035;
-        player.scarfTail.rotation.x = 0.18 + Math.sin(elapsed * 3.1) * 0.1;
+        player.group.position.set(playerPos.x, py + hopY, playerPos.z);
+        player.group.rotation.y = playerPos.yaw;
+        player.body.rotation.x *= 0.85;
+        if (player.dress) player.dress.rotation.x *= 0.85;
+        if (player.head) player.head.rotation.x *= 0.85;
+        if (joyHopTimer > 0) {
+          player.armL.rotation.z = 2.4; player.armR.rotation.z = -2.4;
+        } else if (moving) {
+          const wc = elapsed * 10.5;
+          player.legL.rotation.x = Math.sin(wc) * 0.55; player.legR.rotation.x = -Math.sin(wc) * 0.55;
+          if (player.kneeL) player.kneeL.rotation.x = Math.max(0, -Math.sin(wc) * 0.52);
+          if (player.kneeR) player.kneeR.rotation.x = Math.max(0, Math.sin(wc) * 0.52);
+          player.armL.rotation.x = -Math.sin(wc) * 0.45; player.armR.rotation.x = Math.sin(wc) * 0.45;
+          player.armL.rotation.z = 0.22; player.armR.rotation.z = -0.22;
+          player.body.position.y = Math.abs(Math.sin(wc)) * 0.12;
+          player.scarfTail.rotation.x = 0.55 + Math.sin(elapsed * 11) * 0.2;
+        } else {
+          player.legL.rotation.x *= 0.85; player.legR.rotation.x *= 0.85;
+          if (player.kneeL) player.kneeL.rotation.x *= 0.85;
+          if (player.kneeR) player.kneeR.rotation.x *= 0.85;
+          player.armL.rotation.x *= 0.85; player.armR.rotation.x *= 0.85;
+          player.armL.rotation.z = 0.22; player.armR.rotation.z = -0.22;
+          player.body.position.y = Math.sin(elapsed * 2.1) * 0.035;
+          player.scarfTail.rotation.x = 0.18 + Math.sin(elapsed * 3.1) * 0.1;
+        }
       }
       if (player.swayHair) player.swayHair.rotation.z = Math.sin(elapsed * 2.6) * (moving ? 0.14 : 0.06);
+
+      // Texel-snapped directional shadow target to eliminate crawling/shimmering edges while moving
+      if (sunLight.castShadow && currentShadowSize > 0) {
+        const texelWorld = (SHADOW_FRUSTUM_HALF * 2) / currentShadowSize;
+        const tx = Math.round((playerPos.x * 0.35) / texelWorld) * texelWorld;
+        const tz = Math.round((playerPos.z * 0.35) / texelWorld) * texelWorld;
+        sunLight.target.position.set(tx, 0, tz);
+        sunLight.position.set(tx + sunOffset.x, sunOffset.y, tz + sunOffset.z);
+      }
 
       // Update in-world 3D stardust particles
       for (let i = fxParticles.length - 1; i >= 0; i--) {
@@ -13569,7 +13930,8 @@ function withTimeout(promise, ms, label) {
         camState.pitch += (camState.targetPitch - camState.pitch) * damp;
         camState.dist += (camState.targetDist - camState.dist) * damp;
         camState.lookX += (playerPos.x - camState.lookX) * damp;
-        camState.lookY += (py + 2.25 - camState.lookY) * damp;
+        const targetLookY = (sitState === 'seated' && activeSlot ? activeSlot.seatWorldY + 1.05 : py + 2.25);
+        camState.lookY += (targetLookY - camState.lookY) * damp;
         camState.lookZ += (playerPos.z - camState.lookZ) * damp;
         const hz = Math.cos(camState.pitch) * camState.dist;
         const cx = camState.lookX + Math.sin(camState.yaw) * hz;
