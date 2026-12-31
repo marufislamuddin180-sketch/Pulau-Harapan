@@ -4,6 +4,7 @@
  */
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { Analytics } from '@vercel/analytics/react';
 import {
   supabaseConfigError,
   supabasePublicConfig,
@@ -106,6 +107,7 @@ export default function App() {
           </button>
         </div>
       )}
+      <Analytics />
     </main>
   );
 }
